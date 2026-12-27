@@ -65,6 +65,7 @@ rows.forEach((row,i)=>{
 });
 
 const padsSection=secs[0];
+padsSection.classList.add('drum-pad-card');
 const deck=div('performance-deck',faderPanel,padsSection);
 quick.hidden=true;lb.hidden=true;st.hidden=true;
 const tools=div('play-tools',
@@ -73,7 +74,7 @@ const tools=div('play-tools',
   action('Gravar loop',()=>$('recb').click()),
   action('Parar tudo',()=>$('panic').click(),'danger-action')
 );
-const play=el('section',{id:'play',className:'play-console'},trackBar,dialPanel,deck,tools);
+const play=el('section',{id:'performance-console',className:'play-console'},trackBar,dialPanel,deck,tools);
 document.querySelector('main').prepend(play);
 
 function refreshKnobs(){

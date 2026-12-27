@@ -137,3 +137,18 @@ open=i=>{
   if(pad)pad.name=before;
 };
 decoratePads();refreshKnobs();
+
+$('status').dataset.state='info';
+const midiStatusBase=window.__midiStatus;
+window.__midiStatus=message=>{
+  midiStatusBase?.(message);
+  const audio=window.Android?(Android.audioReady()?'Áudio ativo':'Áudio aguardando'):(ac?'Áudio local ativo':'Áudio não iniciado');
+  $('status').textContent=message+' · '+audio;
+  $('status').dataset.state=/conectado/i.test(message)?'connected':/falha|erro|não foi possível/i.test(message)?'error':'info';
+};
+const audioErrorBase=window.__audioError;
+window.__audioError=message=>{
+  audioErrorBase?.(message);
+  $('status').textContent='Falha de áudio · '+message;
+  $('status').dataset.state='error';
+};

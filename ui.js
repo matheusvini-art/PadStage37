@@ -1,4 +1,14 @@
 const SHORT={master:'Master',drums:'Bateria',pad:'Teclado',delay:'Delay',reverb:'Reverb',ambiencia:'Ambiência',bright:'Brilho',bpm:'BPM'};
+const PAD_LABELS={kick:'BUMBO',snare:'CAIXA',clap:'PALMAS',hat:'CHIMBAL FECHADO',open:'CHIMBAL ABERTO',tom:'TOM',ride:'PRATO',808:'808'};
+const SOUND_LABELS={kick:'Bumbo',snare:'Caixa',clap:'Palmas',hat:'Chimbal fechado',open:'Chimbal aberto',tom:'Tom',ride:'Prato',808:'808'};
+const MIX_LABELS={master:'Master',drums:'Bateria',pad:'Teclado e pads',delay:'Delay',reverb:'Reverb',ambiencia:'Ambiência'};
+const decoratePads=()=>{
+  const current=S.pads.slice(bank*8,bank*8+8);
+  [...$('drums').children].forEach((node,i)=>{
+    const pad=current[i];if(!pad)return;
+    node.textContent=(PAD_LABELS[pad.sound]&&(pad.name===pad.sound.toUpperCase()||pad.name===pad.sound))?PAD_LABELS[pad.sound]:pad.name;
+  });
+};
 const div=(className,...children)=>el('div',{className},...children);
 const action=(label,fn,kind='')=>el('button',{type:'button',textContent:label,className:kind,onclick:fn});
 const valueFor=f=>f==='bpm'?Math.max(0,Math.min(1,((S.bpm||90)-40)/200)):f==='bright'?(S.bright??1):f&&S.mix[f]!=null?S.mix[f]:0;
@@ -92,7 +102,7 @@ function refreshKnobs(){
   $('quick-bpm').textContent=(S.bpm||90)+' BPM';
 }
 const drawBase=draw;
-draw=()=>{drawBase();refreshKnobs()};
+draw=()=>{drawBase();decoratePads();refreshKnobs()};
 setInterval(()=>{if(!play.hidden)refreshKnobs()},180);
 
 const PAGES={
@@ -113,4 +123,17 @@ $('bpm').addEventListener('input',refreshKnobs);
 $('set').addEventListener('change',refreshKnobs);
 window.__padStageNavigate=go2;
 go2('Tocar');
-fill();kfill();refreshKnobs();
+fill();kfill();
+[...$('es').options].forEach(option=>option.textContent=SOUND_LABELS[option.value]||option.value);
+[...$('mix').querySelectorAll('label')].forEach(label=>{
+  const input=label.querySelector('input');const key=input&&input.id.slice(2);
+  if(key&&MIX_LABELS[key]&&label.firstChild)label.firstChild.nodeValue=MIX_LABELS[key];
+});
+const openBase=open;
+open=i=>{
+  const pad=S.pads[i],before=pad&&pad.name;
+  if(pad&&PAD_LABELS[pad.sound]&&(before===pad.sound.toUpperCase()||before===pad.sound))pad.name=PAD_LABELS[pad.sound];
+  openBase(i);
+  if(pad)pad.name=before;
+};
+decoratePads();refreshKnobs();

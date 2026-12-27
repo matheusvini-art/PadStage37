@@ -1,4 +1,4 @@
-name: PadStage 37 - Android APK v10
+name: PadStage 37 - Android APK v11
 on:
   push:
     branches: [main]
@@ -41,7 +41,14 @@ jobs:
           printf '%s  %s\n' '9df4326ee34bc141a924a2af4919dae96744dfcc6a4bcef62932b57a2a2b2be4' "$RUNNER_TEMP/PadStage37-Android-v10-source.tar.bz2" | sha256sum -c -
           mkdir -p "$RUNNER_TEMP/padstage-v10"
           tar -xjf "$RUNNER_TEMP/PadStage37-Android-v10-source.tar.bz2" -C "$RUNNER_TEMP/padstage-v10"
+          # Preserve the reviewed commercial UI updates from the repository.
+          cp design.css "$RUNNER_TEMP/padstage-design.css"
+          cp knobs.js "$RUNNER_TEMP/padstage-knobs.js"
+          cp faders.js "$RUNNER_TEMP/padstage-faders.js"
           rsync -a "$RUNNER_TEMP/padstage-v10/padstage_v10/" ./
+          cp "$RUNNER_TEMP/padstage-design.css" design.css
+          cp "$RUNNER_TEMP/padstage-knobs.js" knobs.js
+          cp "$RUNNER_TEMP/padstage-faders.js" faders.js
 
       - name: Corrigir tipos Java para compilação Android
         run: |

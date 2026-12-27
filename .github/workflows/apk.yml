@@ -1,4 +1,4 @@
-name: PadStage 37 - Android APK v14
+name: PadStage 37 - Android APK v15
 on:
   push:
     branches: [main]
@@ -43,6 +43,7 @@ jobs:
           tar -xjf "$RUNNER_TEMP/PadStage37-Android-v10-source.tar.bz2" -C "$RUNNER_TEMP/padstage-v10"
           # Preserve the reviewed commercial UI updates from the repository.
           cp design.css "$RUNNER_TEMP/padstage-design.css"
+          cp app.js "$RUNNER_TEMP/padstage-app.js"
           cp knobs.js "$RUNNER_TEMP/padstage-knobs.js"
           cp faders.js "$RUNNER_TEMP/padstage-faders.js"
           cp ui.js "$RUNNER_TEMP/padstage-ui.js"
@@ -53,6 +54,7 @@ jobs:
           cp app/src/main/res/drawable/icon.xml "$RUNNER_TEMP/padstage-android-icon.xml"
           rsync -a "$RUNNER_TEMP/padstage-v10/padstage_v10/" ./
           cp "$RUNNER_TEMP/padstage-design.css" design.css
+          cp "$RUNNER_TEMP/padstage-app.js" app.js
           cp "$RUNNER_TEMP/padstage-knobs.js" knobs.js
           cp "$RUNNER_TEMP/padstage-faders.js" faders.js
           cp "$RUNNER_TEMP/padstage-ui.js" ui.js
@@ -84,11 +86,54 @@ jobs:
               raise SystemExit("Não encontrei a expressão de onda do timbre 4.")
           audio.write_text(source)
 
+          # Complete audio graph nodes required by the advanced mixer, so the
+          # EQ/delay/reverb controls never dereference missing AudioNodes.
+          app_file = Path("app.js")
+          app_source = app_file.read_text()
+          old_graph = "const dl=ac.createDelay(2),fb=gain(.35,dl);bus.dtime=dl;bus.delay=gain(S.mix.delay,dl);dl.connect(fb);dl.connect(bus.master);dl.delayTime.value=45/S.bpm;"
+          new_graph = "const dl=ac.createDelay(2),fb=gain(.35,dl);bus.dtime=dl;bus.fb=fb;bus.out=comp;bus.delay=gain(S.mix.delay,dl);dl.connect(fb);dl.connect(bus.master);dl.delayTime.value=45/S.bpm;"
+          if old_graph in app_source:
+              app_source = app_source.replace(old_graph, new_graph, 1)
+          elif "bus.fb=fb;bus.out=comp" not in app_source:
+              raise SystemExit("Não encontrei o grafo de delay/saída do mixer.")
+          app_file.write_text(app_source)
+
+          # The repertoire and sound-settings panel need a local button helper.
+          # v10's extra.js used btn() without defining it, aborting the remainder
+          # of the script and hiding Repertoire, tone controls and diagnostics.
+          extra_file = Path("extra.js")
+          extra_source = extra_file.read_text()
+          if "const btn=(label,fn)" not in extra_source:
+              helper_anchor = "const O=()=>"
+              if helper_anchor not in extra_source:
+                  raise SystemExit("Não encontrei o início da configuração extra.")
+              extra_source = extra_source.replace(
+                  helper_anchor,
+                  "const btn=(label,fn)=>el('button',{type:'button',textContent:label,onclick:fn});\n" + helper_anchor,
+                  1
+              )
+          if "sound-settings-card" not in extra_source:
+              list_anchor = "const list=el('div'),search=el('input',{placeholder:'Buscar música'}),memo=el('textarea',{placeholder:'Anotações desta música',rows:3});"
+              if list_anchor not in extra_source:
+                  raise SystemExit("Não encontrei a montagem do repertório.")
+              extra_source = extra_source.replace(
+                  list_anchor,
+                  "soundCard.classList.add('sound-settings-card');\n" +
+                  list_anchor + "\n" +
+                  "list.className='repertoire-list';search.className='repertoire-search';",
+                  1
+              )
+              set_anchor = "const setCard=el('section',{},el('h2',{textContent:'Repertório'}),search,list,memo);"
+              if set_anchor not in extra_source:
+                  raise SystemExit("Não encontrei a montagem do cartão de repertório.")
+              extra_source = extra_source.replace(set_anchor, set_anchor + "\nsetCard.classList.add('repertoire-card');", 1)
+          extra_file.write_text(extra_source)
+
           gradle_file = Path("app/build.gradle")
           gradle_source = gradle_file.read_text()
           import re
-          gradle_source = re.sub(r"versionCode\s+\d+", "versionCode 14", gradle_source, count=1)
-          gradle_source = re.sub(r"versionName\s+['\"][^'\"]+['\"]", "versionName '14.0'", gradle_source, count=1)
+          gradle_source = re.sub(r"versionCode\s+\d+", "versionCode 15", gradle_source, count=1)
+          gradle_source = re.sub(r"versionName\s+['\"][^'\"]+['\"]", "versionName '15.0'", gradle_source, count=1)
           gradle_file.write_text(gradle_source)
 
           activity = Path("app/src/main/java/com/padstage/app/MainActivity.java")
@@ -285,6 +330,22 @@ jobs:
             node --check "$file"
           done
 
+      - name: Validar montagem do mixer e repertório
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          app = Path("app.js").read_text()
+          extra = Path("extra.js").read_text()
+          if "bus.fb=fb;bus.out=comp" not in app:
+              raise SystemExit("Nó de saída/feedback do mixer não está conectado.")
+          if "const btn=(label,fn)" not in extra:
+              raise SystemExit("Helper de botões do repertório não foi aplicado.")
+          if "sound-settings-card" not in extra or "repertoire-card" not in extra:
+              raise SystemExit("Os painéis profissionais não foram configurados.")
+          print("Mixer, repertório e painéis avançados verificados.")
+          PY
+
       - name: Preparar assets locais do WebView
         run: |
           set -euo pipefail
@@ -299,13 +360,13 @@ jobs:
           from pathlib import Path
           import re
           s = Path("app/build.gradle").read_text()
-          if not re.search(r"versionCode\s+14", s):
-              raise SystemExit("versionCode não foi atualizado para 14")
-          if not re.search(r"versionName\s+['\"]14\.0['\"]", s):
-              raise SystemExit("versionName não foi atualizado para 14.0")
-          print("Metadados v14 conferidos.")
+          if not re.search(r"versionCode\s+15", s):
+              raise SystemExit("versionCode não foi atualizado para 15")
+          if not re.search(r"versionName\s+['\"]15\.0['\"]", s):
+              raise SystemExit("versionName não foi atualizado para 15.0")
+          print("Metadados v15 conferidos.")
           PY
-          zip -qr "$RUNNER_TEMP/PadStage37-source-v14.zip" app index.html *.js *.css manifest.json icon.svg
+          zip -qr "$RUNNER_TEMP/PadStage37-source-v15.zip" app index.html *.js *.css manifest.json icon.svg
 
       - name: Compilar APK de teste
         run: gradle --no-daemon :app:assembleDebug
@@ -313,15 +374,15 @@ jobs:
       - name: Publicar código-fonte efetivamente compilado
         uses: actions/upload-artifact@v4
         with:
-          name: PadStage37-source-v14
-          path: ${{ runner.temp }}/PadStage37-source-v14.zip
+          name: PadStage37-source-v15
+          path: ${{ runner.temp }}/PadStage37-source-v15.zip
           if-no-files-found: error
           retention-days: 14
 
       - name: Publicar APK debug
         uses: actions/upload-artifact@v4
         with:
-          name: PadStage37-Android-v14-debug
+          name: PadStage37-Android-v15-debug
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
@@ -342,7 +403,7 @@ jobs:
         if: env.KEYSTORE_B64 != '' && env.KEYSTORE_PASSWORD != '' && env.KEY_ALIAS != '' && env.KEY_PASSWORD != ''
         uses: actions/upload-artifact@v4
         with:
-          name: PadStage37-Android-v14-release-assinado
+          name: PadStage37-Android-v15-release-assinado
           path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 30

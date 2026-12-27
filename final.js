@@ -1,0 +1,23 @@
+const card=(t,...k)=>el('section',{},el('h2',{textContent:t}),...k);
+const logBox=el('pre',{textContent:'Toque uma tecla, pad ou botão.'}),info2=el('p'),lines=[];
+const test=el('button',{textContent:'Testar som'});test.onclick=async()=>{await init();await ac.resume();hit(0);[0,4,7].forEach((i,n)=>setTimeout(keyNote(60+i,.9),900,.4))};
+const redo=el('button',{textContent:'Reiniciar áudio e MIDI'});redo.onclick=()=>location.reload();
+const diag=card('Diagnóstico',info2,el('p',{},test,' ',redo),logBox);
+setInterval(()=>{if(diag.hidden)return;info2.textContent='Áudio: '+(ac?ac.state:'desligado')+' · Teclado: '+$('status').textContent+(window.Android?' · Saídas: '+Android.outputs():'')},1000);
+const STEPS=[...[0,1,2,3,4,5,6,7].map(i=>['k',i,'Gire o botão K'+(i+1)]),...[1,2,3,4].map(n=>['f',n,'Mova o fader '+n])];
+let step2=-1,used=new Set();const msg=el('p'),skip=el('button',{textContent:'Pular'}),stop=el('button',{textContent:'Fechar'});
+const wiz=el('dialog',{},el('h2',{textContent:'Configurar SMK37'}),msg,skip,' ',stop);document.body.append(wiz);
+const next=()=>{step2++;if(step2>=STEPS.length){step2=-1;wiz.close();draw();return}msg.textContent=STEPS[step2][2]};
+skip.onclick=next;stop.onclick=()=>{step2=-1;wiz.close();draw()};
+const go=el('button',{textContent:'Configurar teclado passo a passo'});go.onclick=async()=>{await init();used=new Set();step2=-1;next();wiz.showModal()};
+const midi3=midi;midi=e=>{const [s,a,v]=e.data,t=s&240;
+ lines.unshift((t===176?'Controle CC ':t===144?'Nota ':t===128?'Solta nota ':t===224?'Pitch ':'Tipo '+t+' ')+a+' · valor '+v+' · canal '+((s&15)+1));lines.length=Math.min(lines.length,10);logBox.textContent=lines.join('\n');
+ if(step2>=0){if(t===176&&!used.has(a)){const [kind,i]=STEPS[step2];used.add(a);knobs().forEach(k=>{if(k.cc===a)k.cc=null});delete S.cc[a];if(kind==='k')knobs()[i].cc=a;else{for(const c in S.cc)if(S.cc[c]==='f'+i)delete S.cc[c];S.cc[a]='f'+i}save();next()}return}
+ midi3(e)};
+document.querySelector('main').append(diag);TABS.Ajustes.push(diag);cfg.append(go);
+let active=null;const apply1=apply;apply=async n=>{active=null;await apply1(n);active=n};
+const draw3=draw;draw=()=>{const n=$('set').value;draw3();if(sets[n])$('set').value=n};
+$('save').addEventListener('click',()=>{active=sets[$('set').value]?$('set').value:active});
+setInterval(()=>{if(active&&sets[active]){sets[active]=structuredClone({...S,key:drone?drone.n:S.key});store('sets',sets)}},3000);
+show('Tocar');
+if(window.Android)init().catch(e=>logBox.textContent='Erro ao iniciar: '+e.message);

@@ -100,6 +100,13 @@ public class MainActivity extends Activity {
   private void close(Closeable c) { try { if (c != null) c.close(); } catch (IOException ignored) {} }
 
   class Bridge {
+    @JavascriptInterface public String outputs() {
+      android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
+      StringBuilder b = new StringBuilder();
+      for (android.media.AudioDeviceInfo d : am.getDevices(android.media.AudioManager.GET_DEVICES_OUTPUTS))
+        b.append(d.getProductName()).append(d.getType() == 11 || d.getType() == 22 ? " (USB); " : "; ");
+      return b.toString();
+    }
     @JavascriptInterface public void scan() {
       ui.post(() -> {
         if (midi != null) for (MidiDeviceInfo d : midi.getDevices()) connect(d);

@@ -287,11 +287,11 @@ jobs:
           from pathlib import Path
           import re
           s = Path("app/build.gradle").read_text()
-          if not re.search(r"versionCode\s+12", s):
-              raise SystemExit("versionCode não foi atualizado para 12")
-          if not re.search(r"versionName\s+['\"]12\.0['\"]", s):
-              raise SystemExit("versionName não foi atualizado para 12.0")
-          print("Metadados v12 conferidos.")
+          if not re.search(r"versionCode\s+13", s):
+              raise SystemExit("versionCode não foi atualizado para 13")
+          if not re.search(r"versionName\s+['\"]13\.0['\"]", s):
+              raise SystemExit("versionName não foi atualizado para 13.0")
+          print("Metadados v13 conferidos.")
           PY
           zip -qr "$RUNNER_TEMP/PadStage37-source-v13.zip" app index.html *.js *.css manifest.json icon.svg
 

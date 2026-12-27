@@ -1,1 +1,15 @@
-{"name":"PadStage 37","short_name":"PadStage","start_url":".","display":"standalone","background_color":"#0d0f14","theme_color":"#0d0f14","icons":[{"src":"icon.svg","sizes":"any","type":"image/svg+xml"}]}
+{
+  "name": "PadStage 37 — Performance Control",
+  "short_name": "PadStage 37",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#0a0d12",
+  "theme_color": "#0a0d12",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

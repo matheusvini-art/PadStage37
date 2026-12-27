@@ -1,4 +1,4 @@
-name: PadStage 37 - Android APK v12
+name: PadStage 37 - Android APK v13
 on:
   push:
     branches: [main]
@@ -75,8 +75,8 @@ jobs:
           gradle_file = Path("app/build.gradle")
           gradle_source = gradle_file.read_text()
           import re
-          gradle_source = re.sub(r"versionCode\s+\d+", "versionCode 12", gradle_source, count=1)
-          gradle_source = re.sub(r"versionName\s+['\"][^'\"]+['\"]", "versionName '12.0'", gradle_source, count=1)
+          gradle_source = re.sub(r"versionCode\s+\d+", "versionCode 13", gradle_source, count=1)
+          gradle_source = re.sub(r"versionName\s+['\"][^'\"]+['\"]", "versionName '13.0'", gradle_source, count=1)
           gradle_file.write_text(gradle_source)
 
           activity = Path("app/src/main/java/com/padstage/app/MainActivity.java")
@@ -91,6 +91,179 @@ jobs:
           catch_pos = source.index("catch (IOException e)", midi_start)
           source = source[:catch_pos] + source[catch_pos:].replace("catch (IOException e)", "catch (RuntimeException e)", 1)
           activity.write_text(source)
+
+          # Harden the privileged WebView bridge: app pages must stay on the
+          # packaged HTTPS asset origin; file/content URLs and mixed content are disabled.
+          activity_source = activity.read_text()
+          old_settings = """        settings.setAllowFileAccess(true);
+        settings.setAllowContentAccess(true);"""
+          new_settings = """        settings.setAllowFileAccess(false);
+        settings.setAllowContentAccess(false);
+        settings.setAllowFileAccessFromFileURLs(false);
+        settings.setAllowUniversalAccessFromFileURLs(false);
+        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        settings.setJavaScriptCanOpenWindowsAutomatically(false);
+        settings.setSupportMultipleWindows(false);"""
+          if old_settings in activity_source:
+              activity_source = activity_source.replace(old_settings, new_settings, 1)
+          elif new_settings not in activity_source:
+              raise SystemExit("Não encontrei as permissões de acesso WebView para endurecer.")
+
+          client_anchor = """            @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                return loader.shouldInterceptRequest(request.getUrl());
+            }"""
+          client_replacement = """            @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                return loader.shouldInterceptRequest(request.getUrl());
+            }
+            @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                return !isTrustedAppUrl(request.getUrl());
+            }"""
+          if client_anchor in activity_source:
+              activity_source = activity_source.replace(client_anchor, client_replacement, 1)
+          elif "shouldOverrideUrlLoading(WebView view, WebResourceRequest request)" not in activity_source:
+              raise SystemExit("Não encontrei o cliente WebView para restringir navegação.")
+
+          page_anchor = """            @Override public void onPageFinished(WebView view, String url) {
+                pageReady = true;"""
+          page_replacement = """            @Override public void onPageFinished(WebView view, String url) {
+                if (!isTrustedAppUrl(Uri.parse(url))) {
+                    view.stopLoading();
+                    return;
+                }
+                pageReady = true;"""
+          if page_anchor in activity_source:
+              activity_source = activity_source.replace(page_anchor, page_replacement, 1)
+          elif "if (!isTrustedAppUrl(Uri.parse(url)))" not in activity_source:
+              raise SystemExit("Não encontrei onPageFinished para validar a origem.")
+
+          helper_anchor = """    private void handleAudioDeviceChange() {"""
+          helper_code = """    private boolean isTrustedAppUrl(Uri uri) {
+        return uri != null
+                && "https".equalsIgnoreCase(uri.getScheme())
+                && "appassets.androidplatform.net".equalsIgnoreCase(uri.getHost())
+                && uri.getPath() != null
+                && uri.getPath().startsWith("/assets/");
+    }
+
+    private boolean isMidiDevicePresent(int id) {
+        if (midi == null) return false;
+        for (MidiDeviceInfo current : midi.getDevices()) if (current.getId() == id) return true;
+        return false;
+    }
+
+    private void handleAudioDeviceChange() {"""
+          if helper_anchor in activity_source:
+              activity_source = activity_source.replace(helper_anchor, helper_code, 1)
+          elif "private boolean isTrustedAppUrl(Uri uri)" not in activity_source:
+              raise SystemExit("Não encontrei a posição para os validadores locais.")
+
+          opened_anchor = """            openDevices.put(info.getId(), device);
+            List<MidiOutputPort> ports = new ArrayList<>();"""
+          opened_replacement = """            if (!wantedDevices.contains(info.getId()) || !isMidiDevicePresent(info.getId())) {
+                wantedDevices.remove(info.getId());
+                close(device);
+                return;
+            }
+            openDevices.put(info.getId(), device);
+            List<MidiOutputPort> ports = new ArrayList<>();"""
+          if opened_anchor in activity_source:
+              activity_source = activity_source.replace(opened_anchor, opened_replacement, 1)
+          elif "if (!wantedDevices.contains(info.getId()) || !isMidiDevicePresent(info.getId()))" not in activity_source:
+              raise SystemExit("Não encontrei o retorno de abertura MIDI para tratar remoção concorrente.")
+
+          disconnect_anchor = """        MidiDevice device = openDevices.remove(id);
+        close(device);
+        announceMidiDevices();"""
+          disconnect_replacement = """        MidiDevice device = openDevices.remove(id);
+        close(device);
+        if (audioEngine != null) audioEngine.stopAll();
+        announceMidiDevices();"""
+          if disconnect_anchor in activity_source:
+              activity_source = activity_source.replace(disconnect_anchor, disconnect_replacement, 1)
+          elif "if (audioEngine != null) audioEngine.stopAll();" not in activity_source:
+              raise SystemExit("Não encontrei o encerramento MIDI para liberar notas.")
+
+          activity.write_text(activity_source)
+
+          # Make the renderer belong to one AudioTrack generation. This prevents
+          # an old render thread from writing into a newly started track on restart.
+          engine = Path("app/src/main/java/com/padstage/app/PadAudioEngine.java")
+          engine_source = engine.read_text()
+          engine_source = engine_source.replace("    private AudioTrack track;", "    private volatile AudioTrack track;", 1)
+          thread_anchor = """            renderThread = new Thread(this::renderLoop, "PadStage-Audio");"""
+          thread_replacement = """            final AudioTrack outputTrack = track;
+            renderThread = new Thread(() -> this.renderLoop(outputTrack), "PadStage-Audio");"""
+          if thread_anchor in engine_source:
+              engine_source = engine_source.replace(thread_anchor, thread_replacement, 1)
+          elif "this.renderLoop(outputTrack)" not in engine_source:
+              raise SystemExit("Não encontrei a criação da thread de áudio.")
+          engine_source = engine_source.replace("    private void renderLoop() {", "    private void renderLoop(AudioTrack outputTrack) {", 1)
+          engine_source = engine_source.replace("        while (running) {", "        while (running && track == outputTrack) {", 1)
+          engine_source = engine_source.replace("            AudioTrack current = track;", "            AudioTrack current = outputTrack;", 1)
+          engine_source = engine_source.replace("                while (running && off < pcm.length) {", "                int zeroWrites = 0;\n                while (running && track == outputTrack && off < pcm.length) {", 1)
+          old_write = """                    if (n < 0) { report("A saída de áudio foi interrompida (" + n + ")."); running = false; break; }
+                    off += n;"""
+          new_write = """                    if (n < 0) {
+                        report("A saída de áudio foi interrompida (" + n + ").");
+                        running = false;
+                        break;
+                    }
+                    if (n == 0) {
+                        if (++zeroWrites >= 3) {
+                            report("A saída de áudio não está aceitando dados. Reinicie a rota de áudio.");
+                            running = false;
+                            break;
+                        }
+                        Thread.yield();
+                        continue;
+                    }
+                    zeroWrites = 0;
+                    off += n;"""
+          if old_write in engine_source:
+              engine_source = engine_source.replace(old_write, new_write, 1)
+          elif "if (++zeroWrites >= 3)" not in engine_source:
+              raise SystemExit("Não encontrei o loop de escrita AudioTrack.")
+
+          old_stop = """    private synchronized void stopTrack() {
+        running = false;
+        Thread t = renderThread; renderThread = null;
+        if (t != null && t != Thread.currentThread()) {
+            try { t.join(400); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+        }
+        if (track != null) {
+            try { if (track.getPlayState() == AudioTrack.PLAYSTATE_PLAYING) track.stop(); } catch (Throwable ignored) {}
+            try { track.release(); } catch (Throwable ignored) {}
+            track = null;
+        }
+        voices.clear(); commands.clear();
+    }"""
+          new_stop = """    private synchronized void stopTrack() {
+        running = false;
+        AudioTrack oldTrack = track;
+        track = null; // invalidate the previous renderer before a new track can start
+        Thread t = renderThread;
+        renderThread = null;
+        if (oldTrack != null) {
+            try {
+                if (oldTrack.getPlayState() == AudioTrack.PLAYSTATE_PLAYING) oldTrack.pause();
+            } catch (Throwable ignored) {}
+            try { oldTrack.flush(); } catch (Throwable ignored) {}
+            try { oldTrack.stop(); } catch (Throwable ignored) {}
+        }
+        if (t != null && t != Thread.currentThread()) {
+            try { t.join(800); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+        }
+        if (oldTrack != null) {
+            try { oldTrack.release(); } catch (Throwable ignored) {}
+        }
+        voices.clear();
+        commands.clear();
+    }"""
+          if old_stop in engine_source:
+              engine_source = engine_source.replace(old_stop, new_stop, 1)
+          elif "invalidate the previous renderer" not in engine_source:
+              raise SystemExit("Não encontrei stopTrack para endurecer encerramento.")
+          engine.write_text(engine_source)
           PY
 
       - name: Validar scripts JavaScript
@@ -120,7 +293,7 @@ jobs:
               raise SystemExit("versionName não foi atualizado para 12.0")
           print("Metadados v12 conferidos.")
           PY
-          zip -qr "$RUNNER_TEMP/PadStage37-source-v12.zip" app index.html *.js *.css manifest.json icon.svg
+          zip -qr "$RUNNER_TEMP/PadStage37-source-v13.zip" app index.html *.js *.css manifest.json icon.svg
 
       - name: Compilar APK de teste
         run: gradle --no-daemon :app:assembleDebug
@@ -128,15 +301,15 @@ jobs:
       - name: Publicar código-fonte efetivamente compilado
         uses: actions/upload-artifact@v4
         with:
-          name: PadStage37-source-v12
-          path: ${{ runner.temp }}/PadStage37-source-v12.zip
+          name: PadStage37-source-v13
+          path: ${{ runner.temp }}/PadStage37-source-v13.zip
           if-no-files-found: error
           retention-days: 14
 
       - name: Publicar APK debug
         uses: actions/upload-artifact@v4
         with:
-          name: PadStage37-Android-v12-debug
+          name: PadStage37-Android-v13-debug
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
@@ -157,7 +330,7 @@ jobs:
         if: env.KEYSTORE_B64 != '' && env.KEYSTORE_PASSWORD != '' && env.KEY_ALIAS != '' && env.KEY_PASSWORD != ''
         uses: actions/upload-artifact@v4
         with:
-          name: PadStage37-Android-v12-release-assinado
+          name: PadStage37-Android-v13-release-assinado
           path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 30

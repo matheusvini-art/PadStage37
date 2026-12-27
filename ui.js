@@ -75,6 +75,7 @@ rows.forEach((row,i)=>{
 });
 
 const padsSection=secs[0];
+secs[1].classList.add('continuous-pad-card');
 padsSection.classList.add('drum-pad-card');
 // The original fader scaffold only retains the channel-10 option after its
 // controls are moved into the performance deck. Present it as MIDI input setup.

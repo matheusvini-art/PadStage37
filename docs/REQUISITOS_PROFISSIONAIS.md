@@ -194,3 +194,29 @@ A interface foi reorganizada para operar como console de palco, mantendo as fun�
 - Confirmar que seletor de camada e controles K não desaparecem ao alternar abas.
 - Validar manualmente a apresentação do status MIDI e da saída de áudio nos cenários conectado, aguardando, USB removido e volume zero.
 - Fazer inspeção visual no Android WebView real: a renderização Chromium de desktop não substitui validação do WebView/Android.
+
+## 13. Melhorias funcionais e de navegação v15
+
+- Navegação principal com ícones vetoriais inline, rótulos e estado acessível da aba selecionada.
+- Contexto de tela com título e descrição atualizados por aba.
+- Indicadores separados de conexão MIDI e estado/rota de áudio.
+- Atalhos de palco para modo palco, edição de pads, MIDI Learn e parada global.
+- Ajuste de layout da área de trabalho para as telas Pads, Mixer, Músicas e Ajustes.
+- Repertório com filtro de busca, seleção, reordenação, renomear, duplicar, excluir e anotações.
+- Painel de configuração do teclado organizado separadamente da área de performance.
+- Helper de criação de botões acrescentado ao script adicional, que anteriormente chamava btn() sem definição e interrompia a montagem da tela de repertório/configurações/diagnóstico.
+- Grafo de áudio expõe o nó de feedback do delay e o compressor de saída para que os ajustes de EQ/delay/reverb não tentem usar AudioNodes inexistentes.
+- O CI valida a presença dessas dependências antes de compilar.
+
+## 14. Critérios de aprovação visual v15
+
+- Verificar se o status MIDI e o status de áudio não se confundem quando o teclado está desconectado, o áudio está ativo ou a rota USB foi removida.
+- Navegar pelas cinco abas e confirmar o título/contexto correto, ícone ativo e retorno visual de toque.
+- Em Pads, confirmar que os pads contínuos e a opção de canal MIDI aparecem sem controles vazios duplicados.
+- Em Músicas, confirmar busca, notas, reordenação, renomear, duplicar e excluir.
+- Em Ajustes, confirmar que configurações de split, transpose, curva de velocity, EQ, delay, reverb, mono e diagnóstico abrem sem erro.
+- Em Mixer, confirmar que os controles de nível, mute/solo, medidor e efeitos respondem.
+- Em celular compacto, confirmar que nenhum controle crítico fica escondido atrás da navegação inferior; em tablet/paisagem, confirmar espaçamento e leitura à distância.
+- Confirmar funcionamento das funções em modo avião, sem dependência de bibliotecas externas.
+
+**Observação de qualidade:** aprovação do workflow comprova integridade estática e compilação. Não comprova qualidade tímbrica, toque expressivo, latência ponta a ponta ou estabilidade do Android em equipamento real.

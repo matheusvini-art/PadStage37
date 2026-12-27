@@ -129,7 +129,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: PadStage37-source-v12
-          path: \${{ runner.temp }}/PadStage37-source-v12.zip
+          path: ${{ runner.temp }}/PadStage37-source-v12.zip
           if-no-files-found: error
           retention-days: 14
 

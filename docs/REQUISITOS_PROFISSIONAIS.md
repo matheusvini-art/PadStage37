@@ -147,3 +147,27 @@ Não liberar como “pronto para venda” enquanto qualquer item P0 estiver sem 
 - Android MIDI: https://developer.android.com/reference/android/media/midi/package-summary
 - Google Play — target API: https://support.google.com/googleplay/android-developer/answer/11926878
 - Android Gradle Plugin — compatibilidade por API: https://developer.android.com/build/releases/about-agp
+
+## 9. Correções introduzidas na v13
+
+A automação de build aplica e valida estas proteções no código reconstruído que é compilado:
+
+- WebView: desativa acesso direto a arquivos e conteúdo; desativa acesso de URLs file:// a outros arquivos/origens; bloqueia conteúdo misto e abertura automática de janelas.
+- Navegação: permite páginas apenas no domínio HTTPS local do WebViewAssetLoader e bloqueia navegação principal para outras origens.
+- MIDI: após abertura assíncrona, confirma que o dispositivo ainda está conectado e que a solicitação de conexão continua válida; fecha o dispositivo se ele tiver sido removido durante a abertura.
+- Desconexão MIDI: envia parada global às vozes para evitar notas sustentadas presas quando o controlador é removido.
+- Áudio: cada thread de renderização fica vinculada à instância AudioTrack que a criou, para não escrever numa nova rota após reinicialização.
+- Áudio: escrita com retorno zero consecutivo gera falha controlada em vez de loop ocupado infinito.
+- Encerramento de áudio: invalida a instância antiga, pausa/esvazia/interrompe a saída e aguarda a thread antes de liberar o recurso.
+
+Essas proteções melhoram os cenários estáticos e o tratamento de estados, mas ainda precisam ser exercitadas em aparelhos reais. O portão P0 não está fechado até a homologação física.
+
+## 10. Pendências de lançamento
+
+- Migrar compileSdk/targetSdk para API 36 ou superior com AGP/Gradle compatíveis e teste completo de edge-to-edge.
+- Avaliar Oboe/AAudio em aparelho real para latência e comparar com AudioTrack; não trocar o motor sem ensaio A/B e sem confirmar compatibilidade.
+- Testar sample rate nativo do dispositivo/rota e o ajuste de buffers por modelo.
+- Acrescentar testes automatizados de protocolo MIDI (Note On/Off, running status, velocity zero, CC, pitch bend e aftertouch), ciclo de vida do áudio e validação de backup.
+- Completar testes de acessibilidade, dimensionamento e layouts em pelo menos um celular e um tablet reais.
+- Configurar assinatura release privada e gerar pacote release; não distribuir o APK debug.
+- Revisar licenças, termos, política de privacidade, nome e identidade visual com a empresa responsável.

@@ -7,7 +7,7 @@ function keyNote(n,vel){setup();const t=ac.currentTime,f=440*2**((n-69)/12);
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.22*vel,t+att);g.gain.setTargetAtTime(.22*vel*sus,t+att,.8);
   const os=[a,b].map(([type,mult,lv])=>{const o=ac.createOscillator();o.type=type;o.frequency.value=f*mult;o.connect(gain(lv,lp));o.start();return o});return {g,os}});
  return rel=>{const now=ac.currentTime;parts.forEach(({g,os})=>{g.gain.cancelAndHoldAtTime?g.gain.cancelAndHoldAtTime(now):g.gain.cancelScheduledValues(now);g.gain.setTargetAtTime(0,now,rel/3);os.forEach(o=>o.stop(now+rel*2))})}}
-const box=el('section',{},el('h2',{textContent:'Teclado: 4 faders'}));
+const box=el('section',{},el('h2',{textContent:'Camadas de som · 4 faders'}));box.className='control-surface fader-panel';
 const rows=[1,2,3,4].map(n=>{const sel=el('select'),r=el('input',{type:'range',min:0,max:1,step:.01}),learn=el('button',{textContent:'Aprender fader'});
  sel.append(...Object.keys(TIMBRES).map(x=>new Option(x)));
  sel.onchange=()=>{$('panic').click();layers()[n-1].t=sel.value;save()};r.oninput=()=>setMix('f'+n,+r.value);

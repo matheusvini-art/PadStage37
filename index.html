@@ -1,11 +1,93 @@
-<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PadStage 37</title><link rel="manifest" href="manifest.json"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="plus.css"><link rel="stylesheet" href="design.css">
-<header><h1>PadStage <b>37</b></h1><button id="start">Ligar áudio e MIDI</button><span id="status">desligado</span><select id="out" hidden></select></header>
-<div id="splash"><img src="icon.svg" alt="">PadStage 37</div><main>
-<section><h2>Drum pads <button id="bank">Banco A</button> <button id="learn">MIDI Learn</button> <button id="edit">Editar</button></h2><div id="drums" class="grid"></div></section>
-<section><h2>Pads contínuos <select id="timbre"><option value="sawtooth">Worship</option><option value="triangle">Suave</option><option value="square">Analógico</option><option value="sine">Órgão</option></select></h2><div id="keys" class="grid six"></div></section>
-<section><h2>Mixer</h2><div id="mix"></div></section>
-<section><h2>Metrônomo e sets</h2><label>BPM <input id="bpm" type="number" min="40" max="240"></label> <button id="metro">Iniciar</button><p><select id="set"></select> <button id="save">Salvar set</button> <button id="panic">Parar tudo</button></p></section>
-<section><h2>Palco</h2><p><select id="kit"><option value="">Kit…</option></select> <button id="stage">Modo palco</button></p><p><button id="recb">Gravar loop</button> <button id="play">Tocar loop</button> <button id="clear">Limpar</button></p><p><button id="prev">◀ Set</button> <button id="next">Set ▶</button> <button id="del">Excluir set</button></p><p><button id="exp">Fazer backup</button> <label>Restaurar <input id="imp" type="file" accept=".json"></label></p><button id="help">Tutorial</button></section></main>
-<dialog id="tut"><h2>Como começar</h2><ol><li>Conecte o SMK37 por USB.</li><li>Toque em “Ligar áudio e MIDI”.</li><li>Use MIDI Learn para mapear pads e faders.</li><li>Ajuste o BPM, grave um loop de 2 compassos e salve o set.</li></ol><form method="dialog"><button>Entendi</button></form></dialog>
-<dialog id="dlg"><h2>Editar pad</h2><label>Nome <input id="en" maxlength="16"></label><label>Cor <input id="ec" type="color"></label><label>Som <select id="es"></select></label><label>Volume <input id="ev" type="range" min="0" max="1.5" step=".01"></label><label>Afinação <input id="ep" type="range" min=".5" max="2" step=".01"></label><label>Graves <input id="elo" type="range" min="-12" max="12"></label><label>Agudos <input id="ehi" type="range" min="-12" max="12"></label><label>Panorama <input id="epan" type="range" min="-1" max="1" step=".1"></label><label>Importar áudio <input id="ef" type="file" accept="audio/*"></label><button id="ok">Salvar</button></dialog>
-<script src="bridge.js"></script><script src="app.js"></script><script src="pro.js"></script><script src="plus.js"></script><script src="faders.js"></script><script src="knobs.js"></script><script src="final.js"></script></html>
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0a0d12">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="PadStage 37 — controle de palco, instrumentos e pads para o M-Vave SMK37.">
+  <title>PadStage 37 | Performance Control</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="plus.css">
+  <link rel="stylesheet" href="design.css">
+  <link rel="stylesheet" href="ui.css">
+</head>
+<body>
+  <header class="app-header">
+    <h1 class="brand-name">PadStage <b>37</b><small>PERFORMANCE CONTROL</small></h1>
+    <div class="header-actions">
+      <span id="status" role="status" aria-live="polite">Preparando o sistema…</span>
+      <select id="out" aria-label="Saída de áudio" hidden></select>
+      <button id="start" class="primary-action" type="button">Iniciar áudio</button>
+    </div>
+  </header>
+
+  <div id="splash" aria-hidden="true"><img src="icon.svg" alt=""><span>PadStage 37</span></div>
+
+  <main id="main-content">
+    <section aria-label="Pads de disparo">
+      <h2>Pads de disparo <button id="bank" type="button">Banco A</button> <button id="learn" type="button">MIDI Learn</button> <button id="edit" type="button">Editar</button></h2>
+      <div id="drums" class="grid"></div>
+    </section>
+
+    <section aria-label="Pads contínuos">
+      <h2>Pads contínuos <select id="timbre" aria-label="Timbre dos pads contínuos"><option value="sawtooth">Worship</option><option value="triangle">Suave</option><option value="square">Analógico</option><option value="sine">Órgão</option></select></h2>
+      <div id="keys" class="grid six"></div>
+    </section>
+
+    <section aria-label="Mixer de áudio">
+      <h2>Mixer</h2>
+      <div id="mix"></div>
+    </section>
+
+    <section aria-label="Tempo e sessão">
+      <h2>Tempo e sessão</h2>
+      <label for="bpm">Andamento (BPM) <input id="bpm" type="number" min="40" max="240" inputmode="numeric"></label>
+      <button id="metro" type="button">Iniciar metrônomo</button>
+      <p><select id="set" aria-label="Selecionar música"></select><button id="save" type="button">Salvar música</button><button id="panic" class="danger-action" type="button">Parar tudo</button></p>
+    </section>
+
+    <section aria-label="Ferramentas de palco">
+      <h2>Palco</h2>
+      <p><select id="kit" aria-label="Selecionar kit de pads"><option value="">Selecionar kit…</option></select><button id="stage" type="button">Modo palco</button></p>
+      <p><button id="recb" type="button">Gravar loop</button><button id="play" type="button">Tocar loop</button><button id="clear" type="button">Limpar loop</button></p>
+      <p><button id="prev" type="button">Música anterior</button><button id="next" type="button">Próxima música</button><button id="del" type="button">Excluir música</button></p>
+      <p><button id="exp" type="button">Exportar backup</button><label class="file-label" for="imp">Restaurar backup<input id="imp" type="file" accept=".json,application/json"></label></p>
+      <button id="help" type="button">Ajuda e tutorial</button>
+    </section>
+  </main>
+
+  <dialog id="tut">
+    <h2>Primeiros passos</h2>
+    <ol><li>Conecte o SMK37 ao celular/tablet por USB.</li><li>Inicie o áudio e confirme a saída selecionada.</li><li>Use MIDI Learn para associar pads, faders e controles físicos.</li><li>Ajuste os níveis, escolha os sons e salve sua música.</li></ol>
+    <form method="dialog"><button type="submit">Entendi</button></form>
+  </dialog>
+
+  <dialog id="dlg">
+    <h2>Editar pad</h2>
+    <label for="en">Nome <input id="en" maxlength="16"></label>
+    <label for="ec">Cor <input id="ec" type="color"></label>
+    <label for="es">Som <select id="es"></select></label>
+    <label for="ev">Volume <input id="ev" type="range" min="0" max="1.5" step=".01"></label>
+    <label for="ep">Afinação <input id="ep" type="range" min=".5" max="2" step=".01"></label>
+    <label for="elo">Graves <input id="elo" type="range" min="-12" max="12"></label>
+    <label for="ehi">Agudos <input id="ehi" type="range" min="-12" max="12"></label>
+    <label for="epan">Panorama <input id="epan" type="range" min="-1" max="1" step=".1"></label>
+    <label for="ef">Importar áudio <input id="ef" type="file" accept="audio/*"></label>
+    <button id="ok" type="button">Salvar alterações</button>
+  </dialog>
+
+  <script src="bridge.js"></script>
+  <script src="app.js"></script>
+  <script src="pro.js"></script>
+  <script src="plus.js"></script>
+  <script src="faders.js"></script>
+  <script src="knobs.js"></script>
+  <script src="native-audio.js"></script>
+  <script src="final.js"></script>
+  <script src="ui.js"></script>
+  <script src="extra.js"></script>
+  <script src="runtime.js"></script>
+</body>
+</html>

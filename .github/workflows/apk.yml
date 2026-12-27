@@ -73,6 +73,22 @@ jobs:
               source = source.replace(old_route, new_route)
           elif new_route not in source:
               raise SystemExit("Não encontrei o teste da rota USB Audio.")
+          route_anchor = """                    });
+                } catch (IOException e) {
+                    close(port);
+                    ports.remove(port);
+                    onAudioError("Falha ao conectar a porta MIDI: " + e.getMessage());
+                }"""
+          route_fixed = """                    });
+                } catch (RuntimeException e) {
+                    close(port);
+                    ports.remove(port);
+                    onAudioError("Falha ao conectar a porta MIDI: " + e.getMessage());
+                }"""
+          if route_anchor in source:
+              source = source.replace(route_anchor, route_fixed)
+          elif route_fixed not in source:
+              raise SystemExit("Não encontrei o catch de conexão da porta MIDI.")
           activity.write_text(source)
           PY
 

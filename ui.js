@@ -112,13 +112,72 @@ const PAGES={
   Músicas:[secs[3],secs[4]],
   Ajustes:[cfg,diag]
 };
+const pageMeta={
+  Tocar:['Performance','Controle principal · camadas, K1–K8 e pads.'],
+  Pads:['Pads e disparos','Bancos, timbres contínuos e mapeamento MIDI.'],
+  Mixer:['Mixer de palco','Níveis, efeitos e monitoramento do sinal.'],
+  Músicas:['Repertório','Músicas, sets, anotações e cópias de segurança.'],
+  Ajustes:['Configurações','Som, teclado, diagnóstico e preferências.']
+};
+const pageContext=div('page-context',
+  div('page-context-copy',el('span',{className:'eyebrow',textContent:'PADSTAGE 37  /  STAGE WORKSPACE'}),
+    el('h2',{id:'page-title',textContent:'Performance'}),
+    el('p',{id:'page-description',textContent:'Controle principal · camadas, K1–K8 e pads.')),
+  div('page-context-right',el('span',{className:'workspace-live'},el('i'),el('b',{textContent:'LOCAL'})),el('span',{id:'workspace-clock',textContent:'--:--'}))
+);
+document.querySelector('main').prepend(pageContext);
+const svgNs='http://www.w3.org/2000/svg';
+const navPaths={
+  Tocar:'M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z',
+  Pads:'M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z',
+  Mixer:'M4 6h16 M4 12h16 M4 18h16 M8 3v6 M16 9v6 M10 15v6',
+  Músicas:'M9 18V5l12-2v13 M9 18a3 3 0 1 1-3-3c1.66 0 3 1.34 3 3z M21 16a3 3 0 1 1-3-3c1.66 0 3 1.34 3 3z',
+  Ajustes:'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M4 12h2 M18 12h2 M12 4v2 M12 18v2 M6.3 6.3l1.4 1.4 M16.3 16.3l1.4 1.4 M17.7 6.3l-1.4 1.4 M7.7 16.3l-1.4 1.4'
+};
+[...nav.children].forEach(button=>{
+  const name=button.textContent.trim();
+  const svg=document.createElementNS(svgNs,'svg');
+  svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');
+  svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');
+  svg.setAttribute('stroke-width','1.7');svg.setAttribute('stroke-linecap','round');svg.setAttribute('stroke-linejoin','round');
+  const path=document.createElementNS(svgNs,'path');path.setAttribute('d',navPaths[name]||'M5 12h14');svg.append(path);
+  button.replaceChildren(svg,el('span',{textContent:name}));
+  button.dataset.page=name;button.setAttribute('aria-label',name);button.setAttribute('title',name);
+});
+nav.setAttribute('aria-label','Navegação principal');
+const headerActions=document.querySelector('.header-actions');
+const audioChip=el('span',{id:'audio-state',className:'audio-state','aria-live':'polite'},el('i'),el('span',{textContent:'ÁUDIO OFF'}));
+const midiLabel=el('span',{className:'status-label',textContent:'MIDI'});
+headerActions.insertBefore(midiLabel,$('status'));
+headerActions.insertBefore(audioChip,$('out'));
+const refreshAudioState=()=>{
+  let ready=false,route='';
+  try{
+    ready=!!(window.Android&&Android.audioReady());
+    if(window.Android&&Android.routedOutputName)route=Android.routedOutputName()||'';
+    if(!window.Android)ready=!!(ac&&ac.state==='running');
+  }catch(_){}
+  audioChip.dataset.state=ready?'ready':'off';
+  audioChip.querySelector('span').textContent=ready?(route&&/usb|smk/i.test(route)?'USB AUDIO':'ÁUDIO ON'):'ÁUDIO OFF';
+};
+setInterval(()=>{
+  const now=new Date();$('workspace-clock').textContent=now.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+  refreshAudioState();
+},1200);
 const go2=name=>{
   document.querySelectorAll('main>section').forEach(section=>section.hidden=!PAGES[name].includes(section));
   document.body.dataset.page=name;
-  [...nav.children].forEach(b=>b.classList.toggle('on',b.textContent===name));
+  [...nav.children].forEach(b=>{
+    const active=b.dataset.page===name;b.classList.toggle('on',active);
+    if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
+  });
+  const meta=pageMeta[name]||pageMeta.Tocar;
+  $('page-title').textContent=meta[0];$('page-description').textContent=meta[1];
+  pageContext.dataset.page=name;
   if(name==='Tocar'||name==='Pads')refreshKnobs();
+  refreshAudioState();
 };
-[...nav.children].forEach(b=>b.onclick=()=>go2(b.textContent));
+[...nav.children].forEach(b=>b.onclick=()=>go2(b.dataset.page));
 $('bpm').addEventListener('input',refreshKnobs);
 $('set').addEventListener('change',refreshKnobs);
 window.__padStageNavigate=go2;
@@ -152,3 +211,13 @@ window.__audioError=message=>{
   $('status').textContent='Falha de áudio · '+message;
   $('status').dataset.state='error';
 };
+// Stage shortcuts and explicit live controls.
+tools.append(action('Modo palco',()=>$('stage').click(),'stage-action'));
+tools.append(action('Editar pads',()=>$('edit').click(),'utility-action'));
+tools.append(action('Aprender MIDI',()=>$('learn').click(),'utility-action'));
+$('status').setAttribute('aria-label','Estado da conexão MIDI');
+$('status').dataset.state='info';
+$('start').textContent='Iniciar áudio';
+$('lock').setAttribute('aria-label','Bloquear controles de edição');
+$('lock').title='Bloqueio de controles para uso ao vivo';
+window.__padStageNavigate=go2;

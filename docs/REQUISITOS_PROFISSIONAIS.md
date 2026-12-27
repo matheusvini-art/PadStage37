@@ -171,3 +171,26 @@ Essas proteções melhoram os cenários estáticos e o tratamento de estados, ma
 - Completar testes de acessibilidade, dimensionamento e layouts em pelo menos um celular e um tablet reais.
 - Configurar assinatura release privada e gerar pacote release; não distribuir o APK debug.
 - Revisar licenças, termos, política de privacidade, nome e identidade visual com a empresa responsável.
+
+## 11. Melhorias de experiência entregues na v14
+
+A interface foi reorganizada para operar como console de palco, mantendo as funções existentes:
+- Cabeçalho compacto com marca, estado de conexão, seletor de saída e ação para iniciar áudio.
+- Console Tocar com identificação da sessão atual, BPM e navegação entre músicas.
+- Controles K1–K8 no mesmo contexto, mostrando função selecionada, valor atual, ajuste virtual e acionamento de MIDI Learn.
+- Faders com nome de camada, seleção de instrumento, valor percentual, controle de nível e MIDI Learn juntos.
+- Pads de disparo com maior área útil; tela Pads separa os controles de execução dos pads contínuos e das opções de canal.
+- Mixer, Músicas e Ajustes com navegação principal consistente.
+- Identidade visual original e unificada entre splash screen, ícone Android e interface.
+- Labels padrão de pads/mixer localizados para português brasileiro.
+- Acessibilidade básica nos controles virtuais, foco visível, status anunciado e suporte a movimento reduzido.
+- Correção da colisão de identificador entre a tela do console e o botão do looper, para preservar o comando de tocar/parar loop.
+
+## 12. Verificações necessárias após a v14
+
+- Revisar a tela Tocar em celular compacto, tablet e paisagem; confirmar que todos os quatro faders e oito controles são utilizáveis sem rolagem excessiva.
+- Conferir que o MIDI Learn de cada K/fader persiste após fechar e reabrir o app.
+- Tocar, pausar e limpar loop pelo botão principal e pelo atalho no console; confirmar que o botão de loop continua distinto do container da tela.
+- Confirmar que seletor de camada e controles K não desaparecem ao alternar abas.
+- Validar manualmente a apresentação do status MIDI e da saída de áudio nos cenários conectado, aguardando, USB removido e volume zero.
+- Fazer inspeção visual no Android WebView real: a renderização Chromium de desktop não substitui validação do WebView/Android.

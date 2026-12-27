@@ -14,7 +14,7 @@ async function init(){
  ac=new AudioContext({latencyHint:'interactive'});
  const comp=ac.createDynamicsCompressor();comp.connect(ac.destination);
  bus.master=gain(S.mix.master,comp);bus.drums=gain(S.mix.drums,bus.master);bus.pad=gain(S.mix.pad,bus.master);
- const dl=ac.createDelay(2),fb=gain(.35,dl);bus.dtime=dl;bus.delay=gain(S.mix.delay,dl);dl.connect(fb);dl.connect(bus.master);dl.delayTime.value=45/S.bpm;
+ const dl=ac.createDelay(2),fb=gain(.35,dl);bus.dtime=dl;bus.fb=fb;bus.out=comp;bus.delay=gain(S.mix.delay,dl);dl.connect(fb);dl.connect(bus.master);dl.delayTime.value=45/S.bpm;
  for(const [k,s] of [['reverb',2],['ambiencia',5]]){const c=ac.createConvolver();c.buffer=impulse(s);c.connect(bus.master);bus[k]=gain(S.mix[k],c)}
  for(const src of [bus.drums,bus.pad])for(const k of ['delay','reverb','ambiencia'])src.connect(bus[k]);
  noise=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;

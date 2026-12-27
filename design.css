@@ -83,9 +83,11 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#cbd3df;background:#0d1219
  .knobs-panel,.fader-panel,main>section:first-child{grid-column:1;grid-row:auto}
  .knobs-panel>label{grid-template-columns:28px minmax(0,1fr) 44px auto;gap:6px;padding:7px}
  .knobs-panel button{grid-column:auto;min-height:36px;padding:6px 8px}
- .knobs-panel{order:-1}\n .fader-panel{order:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .knobs-panel{order:-1}
+ .fader-panel{order:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
  .fader-panel h2{grid-column:1/-1}
- .fader-panel label{min-height:82px;margin:0}\n main>section:first-child{order:1}
+ .fader-panel label{min-height:82px;margin:0}
+ main>section:first-child{order:1}
  .six{grid-template-columns:repeat(4,minmax(0,1fr))}
  #mix{grid-template-columns:1fr}
  nav{bottom:max(6px,env(safe-area-inset-bottom));width:calc(100% - 12px)}

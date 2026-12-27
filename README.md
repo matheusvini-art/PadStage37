@@ -4,7 +4,7 @@ Aplicativo Android para usar o M-Vave SMK37 como controlador MIDI USB, com instr
 
 ## Estado do produto
 
-- Linha de desenvolvimento: **v13**.
+- Linha de desenvolvimento: **v14**.
 - Artefato do CI: APK debug para avaliação interna.
 - Requisitos e critérios de homologação: [docs/REQUISITOS_PROFISSIONAIS.md](docs/REQUISITOS_PROFISSIONAIS.md).
 - A compilação confirma a construção do pacote, não comprova latência, resposta física do SMK37 nem estabilidade no aparelho final.
@@ -16,13 +16,13 @@ Aplicativo Android para usar o M-Vave SMK37 como controlador MIDI USB, com instr
 - Interface local HTML/CSS/JavaScript em WebView com WebViewAssetLoader.
 - Motor de áudio PCM por AudioTrack em thread dedicada, com perfil de baixa latência solicitado ao Android.
 - Configurações, sets e samples ficam locais; backup/exportação é acionado pelo usuário.
-- WebView carrega conteúdo empacotado no domínio local HTTPS do WebViewAssetLoader; navegação para outras origens é bloqueada na v13.
+- WebView carrega conteúdo empacotado no domínio local HTTPS do WebViewAssetLoader; navegação para outras origens é bloqueada na v14.
 
 ## Build
 
 O workflow usa JDK 17, Gradle 8.7 e Android Gradle Plugin 8.5.2 na configuração atual. Cada push na branch main executa a reconstrução do pacote-fonte versionado, valida hashes, aplica correções, valida scripts e compila APK debug. A fonte que efetivamente foi reconstruída/compilada também é publicada como artefato separado para auditoria.
 
-Artefato de teste: `PadStage37-Android-v13-debug`.
+Artefato de teste: `PadStage37-Android-v14-debug`.
 
 A distribuição comercial deve utilizar APK release assinado com uma keystore privada configurada nos GitHub Actions Secrets:
 - `KEYSTORE_BASE64`
@@ -54,3 +54,16 @@ Referências oficiais:
 3. Testar 32 vozes, pads e camadas simultâneas e sessão contínua de 30 minutos.
 4. Testar gravação, loop, sets, importação/restauração de backup e modo avião.
 5. Migrar targetSdk para API 36, assinar release, revisar política de privacidade e comprovar licenças comerciais de samples e marca antes da distribuição.
+
+## Interface v14
+
+A tela principal foi reorganizada como console de performance:
+- faixa de sessão com música atual, navegação anterior/próxima e BPM;
+- oito controles K1–K8 com indicação de função, valor, ajuste virtual e MIDI Learn;
+- quatro faders com seleção de camada, valor numérico e MIDI Learn no mesmo painel;
+- pads de disparo com área de toque maior e painel de camadas separado;
+- navegação por Tocar, Pads, Mixer, Músicas e Ajustes;
+- layout adaptável para celular, tablet e paisagem, com respeito à área segura e preferência por movimento reduzido;
+- rótulos padrão dos pads e mixer em português e identidade de app/ícone unificada.
+
+O sistema visual vive em `ui.css`; a lógica de montagem da tela está em `ui.js`. O workflow preserva esses arquivos e o HTML/ícones ao reconstruir a base histórica, e empacota os assets no APK. O redesign não substitui os testes de áudio/MIDI e não constitui certificação comercial.

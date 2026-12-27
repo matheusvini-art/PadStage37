@@ -6,7 +6,7 @@ function turn(f,v){if(!f)return;
  if(f==='bpm'){S.bpm=Math.round(40+v*200);$('bpm').value=S.bpm;if(ac)bus.dtime.delayTime.value=45/S.bpm;info();save()}
  else if(f==='bright'){S.bright=v;bright(v);save()}
  else setMix(f,v)}
-const kbox=el('section',{},el('h2',{textContent:'Botões K1 a K8'}));
+const kbox=el('section',{},el('h2',{textContent:'Controles físicos K1 a K8'}));kbox.className='control-surface knobs-panel';
 const krows=[...Array(8)].map((_,i)=>{const sel=el('select'),b=el('button');sel.append(...Object.entries(FN).map(([n,f])=>new Option(n,f||'')));
  sel.onchange=()=>{knobs()[i].f=sel.value;save()};
  b.onclick=async()=>{await init();kwait=i;kfill();b.textContent='Gire o K'+(i+1)};
@@ -18,4 +18,4 @@ const midi2=midi;midi=e=>{const [s,a,v]=e.data;if((s&240)===176){
  if(waiting){knobs().forEach(k=>{if(k.cc===a)k.cc=null});kfill()}
  else{const k=knobs().find(k=>k.cc===a);if(k)return turn(k.f,v/127)}}
  midi2(e)};
-document.querySelector('main').append(kbox);TABS.Mixer.push(kbox);show('Tocar');kfill();
+document.querySelector('main').append(kbox);TABS.Tocar.push(kbox);show('Tocar');kfill();

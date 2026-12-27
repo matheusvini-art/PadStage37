@@ -49,6 +49,7 @@ jobs:
           cp ui.css "$RUNNER_TEMP/padstage-ui.css"
           cp index.html "$RUNNER_TEMP/padstage-index.html"
           cp icon.svg "$RUNNER_TEMP/padstage-icon.svg"
+          cp manifest.json "$RUNNER_TEMP/padstage-manifest.json"
           cp app/src/main/res/drawable/icon.xml "$RUNNER_TEMP/padstage-android-icon.xml"
           rsync -a "$RUNNER_TEMP/padstage-v10/padstage_v10/" ./
           cp "$RUNNER_TEMP/padstage-design.css" design.css
@@ -58,6 +59,7 @@ jobs:
           cp "$RUNNER_TEMP/padstage-ui.css" ui.css
           cp "$RUNNER_TEMP/padstage-index.html" index.html
           cp "$RUNNER_TEMP/padstage-icon.svg" icon.svg
+          cp "$RUNNER_TEMP/padstage-manifest.json" manifest.json
           cp "$RUNNER_TEMP/padstage-android-icon.xml" app/src/main/res/drawable/icon.xml
 
       - name: Corrigir tipos Java para compilação Android

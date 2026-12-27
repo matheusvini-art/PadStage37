@@ -76,6 +76,13 @@ rows.forEach((row,i)=>{
 
 const padsSection=secs[0];
 padsSection.classList.add('drum-pad-card');
+// The original fader scaffold only retains the channel-10 option after its
+// controls are moved into the performance deck. Present it as MIDI input setup.
+box.classList.add('midi-input-settings');
+const midiHeading=box.querySelector('h2');if(midiHeading)midiHeading.textContent='Entrada MIDI';
+[...box.querySelectorAll('label')].forEach(label=>{
+  if(!label.querySelector('input[type="checkbox"]'))label.remove();
+});
 const deck=div('performance-deck',faderPanel,padsSection);
 quick.hidden=true;lb.hidden=true;st.hidden=true;
 const tools=div('play-tools',

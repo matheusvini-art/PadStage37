@@ -201,9 +201,9 @@ jobs:
           engine_source = engine_source.replace("        while (running) {", "        while (running && track == outputTrack) {", 1)
           engine_source = engine_source.replace("            AudioTrack current = track;", "            AudioTrack current = outputTrack;", 1)
           engine_source = engine_source.replace("                while (running && off < pcm.length) {", "                int zeroWrites = 0;\n                while (running && track == outputTrack && off < pcm.length) {", 1)
-                    old_write = """                    if (n < 0) { report("A saída de áudio foi interrompida (" + n + ")."); running = false; break; }
-                    off += n;"""
-                    new_write = """                    if (n < 0) {
+          old_write = """                    if (n < 0) { report("A saída de áudio foi interrompida (" + n + ")."); running = false; break; }
+                              off += n;"""
+          new_write = """                    if (n < 0) {
                                   report("A saída de áudio foi interrompida (" + n + ").");
                                   running = false;
                                   break;

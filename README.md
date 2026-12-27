@@ -1,26 +1,33 @@
-# PadStage 37
+# PadStage 37 — v9
+
 Drum pads e pads contínuos para o M-Vave SMK37.
 
-## Publicar no GitHub Pages
-1. Settings > Pages > Deploy from a branch > main / root.
-2. Abra o link gerado no Chrome e use "Instalar app" / "Adicionar à tela inicial".
+## Versão ativa
 
-## Uso
-- Ligue o SMK37 por USB, toque em "Ligar áudio e MIDI" e permita o acesso.
-- MIDI Learn: toque no botão, depois num pad da tela (ou fader da tela) e acione o pad/fader do teclado.
-- Editar: nome, cor, som, volume, afinação e áudio próprio.
+O pacote-fonte v9 foi recebido como `PadStage37-v9-GitHub.zip` e está armazenado no repositório em `source/package-parts/` em fragmentos Base64 comprimidos. O workflow reconstrói o ZIP, verifica seu SHA-256, aplica o código-fonte v9 ao ambiente de build e compila o aplicativo Android.
 
-## Limites
-- Versão web: Web MIDI funciona no Chrome/Edge (Android e computador); não no Safari do iPhone/iPad.
-- A escolha de saída de áudio só aparece em navegadores compatíveis; nos demais vale a saída do sistema.
-- LEDs RGB do teclado não são controlados.
-- Testar no aparelho real antes de vender. Use somente áudios com licença comercial.
+Pacote reconstruído esperado (SHA-256):
 
-## Gerar o APK Android
-O GitHub Actions compila automaticamente o APK a cada push na branch `main`.
-1. Abra a aba **Actions**.
-2. Selecione a execução **Gerar APK PadStage37**.
-3. Quando a execução terminar com sucesso, baixe o artefato **PadStage37-APK**.
-4. Extraia o ZIP do artefato e instale `app-debug.apk` no Android.
+`0e7dc5c3938a3c7137be9962549d81c2f0776fe8e63df6f09e1bc45612cd3252`
 
-APK de teste: cada compilação pode ter assinatura diferente; para instalar uma versão nova, pode ser necessário desinstalar a anterior (faça backup antes).
+## Gerar e baixar o APK
+
+1. Abra **Actions**.
+2. Entre na execução **Gerar APK PadStage37 v9**.
+3. Baixe o artefato **PadStage37-v9-APK** quando estiver concluído.
+4. Extraia o arquivo e instale `app-debug.apk` no Android.
+
+## Assinatura para distribuição
+
+A compilação de teste é `debug`. Para criar um APK de distribuição que possa receber atualizações mantendo a mesma assinatura, configure os quatro segredos do repositório em **Settings → Secrets and variables → Actions**:
+
+- `KEYSTORE_BASE64`: conteúdo Base64 do arquivo keystore (.jks).
+- `KEYSTORE_PASSWORD`: senha da keystore.
+- `KEY_ALIAS`: alias da chave.
+- `KEY_PASSWORD`: senha da chave.
+
+O workflow só tenta compilar e publicar a variante `release` quando todos os quatro segredos estão presentes. Não compartilhe nem coloque essas credenciais no código-fonte.
+
+## Observações
+
+A compilação aprovada confirma que o projeto gera o APK. Ainda é necessário testar no dispositivo real, com o SMK37 conectado por USB, antes de considerar a versão pronta para uso em palco ou distribuição comercial.

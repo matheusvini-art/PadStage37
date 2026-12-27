@@ -1,40 +1,88 @@
-name: Gerar APK PadStage37
-on: [push, workflow_dispatch]
+name: Gerar APK PadStage37 v9
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
 jobs:
   apk:
     runs-on: ubuntu-latest
     env:
-      KS: ${{ secrets.KEYSTORE_BASE64 }}
+      KEYSTORE_B64: ${{ secrets.KEYSTORE_BASE64 }}
+      KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+      KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+      KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: '17' }
-      - uses: gradle/actions/setup-gradle@v4
-        with: { gradle-version: '8.7' }
-      - name: Copiar o app web
-        run: mkdir -p app/src/main/assets && cp index.html style.css app.js pro.js bridge.js plus.js faders.js knobs.js final.js design.css plus.css sw.js manifest.json icon.svg app/src/main/assets/
-      - name: Compilar APK de teste
-        run: gradle assembleDebug --no-daemon
+      - name: Baixar o repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Configurar Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Reconstruir o pacote-fonte v9
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat source/package-parts/part-*.b64 | base64 --decode > "$RUNNER_TEMP/padstage37-v9.zip.zlib"
+          python3 - "$RUNNER_TEMP/padstage37-v9.zip.zlib" "$RUNNER_TEMP/padstage37-v9.zip" <<'PY'
+          import pathlib, sys, zlib
+          compressed = pathlib.Path(sys.argv[1]).read_bytes()
+          pathlib.Path(sys.argv[2]).write_bytes(zlib.decompress(compressed))
+          PY
+          printf '%s  %s\n' '0e7dc5c3938a3c7137be9962549d81c2f0776fe8e63df6f09e1bc45612cd3252' "$RUNNER_TEMP/padstage37-v9.zip" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/padstage37-v9"
+          unzip -q "$RUNNER_TEMP/padstage37-v9.zip" -d "$RUNNER_TEMP/padstage37-v9"
+          rsync -a --exclude='.github/' "$RUNNER_TEMP/padstage37-v9/" ./
+
+      - name: Validar JavaScript
+        run: |
+          set -e
+          for f in app.js bridge.js pro.js plus.js faders.js knobs.js final.js ui.js extra.js sw.js; do
+            node --check "$f"
+          done
+
+      - name: Preparar assets Android
+        run: |
+          mkdir -p app/src/main/assets
+          cp index.html style.css app.js pro.js bridge.js plus.js faders.js knobs.js final.js ui.js extra.js design.css plus.css sw.js manifest.json icon.svg app/src/main/assets/
+
+      - name: Compilar APK de teste v9
+        run: gradle --no-daemon :app:assembleDebug
+
       - name: Publicar APK de teste
         uses: actions/upload-artifact@v4
         with:
-          name: PadStage37-APK
+          name: PadStage37-v9-APK
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
-      - name: APK assinado (somente com os segredos configurados)
-        if: env.KS != ''
+
+      - name: Preparar keystore (se configurada)
+        if: env.KEYSTORE_B64 != '' && env.KEYSTORE_PASSWORD != '' && env.KEY_ALIAS != '' && env.KEY_PASSWORD != ''
+        run: echo "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/padstage37-release.jks"
+
+      - name: Compilar APK assinado v9
+        if: env.KEYSTORE_B64 != '' && env.KEYSTORE_PASSWORD != '' && env.KEY_ALIAS != '' && env.KEY_PASSWORD != ''
         env:
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: |
-          echo "$KS" | base64 -d > "$RUNNER_TEMP/key.jks"
-          KEYSTORE_FILE="$RUNNER_TEMP/key.jks" gradle assembleRelease --no-daemon
-      - if: env.KS != ''
+          KEYSTORE_FILE: ${{ runner.temp }}/padstage37-release.jks
+        run: gradle --no-daemon :app:assembleRelease
+
+      - name: Publicar APK assinado
+        if: env.KEYSTORE_B64 != '' && env.KEYSTORE_PASSWORD != '' && env.KEY_ALIAS != '' && env.KEY_PASSWORD != ''
         uses: actions/upload-artifact@v4
         with:
-          name: PadStage37-APK-assinado
+          name: PadStage37-v9-APK-assinado
           path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 14

@@ -130,7 +130,7 @@ const pageMeta={
 const pageContext=div('page-context',
   div('page-context-copy',el('span',{className:'eyebrow',textContent:'PADSTAGE 37  /  STAGE WORKSPACE'}),
     el('h2',{id:'page-title',textContent:'Performance'}),
-    el('p',{id:'page-description',textContent:'Controle principal · camadas, K1–K8 e pads.'}),
+    el('p',{id:'page-description',textContent:'Controle principal · camadas, K1–K8 e pads.'})),
   div('page-context-right',el('span',{className:'workspace-live'},el('i'),el('b',{textContent:'LOCAL'})),el('span',{id:'workspace-clock',textContent:'--:--'}))
 );
 document.querySelector('main').prepend(pageContext);

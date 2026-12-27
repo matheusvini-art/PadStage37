@@ -1,1 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="#0d0f14"/><path fill="#ff8a3d" d="M18 18h28v28H18zM54 54h28v28H54z"/><path fill="#4f9dff" d="M54 18h28v28H54zM18 54h28v28H18z"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="PadStage 37">
+  <rect width="100" height="100" rx="24" fill="#0a0d12"/>
+  <rect x="16" y="17" width="27" height="27" rx="8" fill="#f2b451"/>
+  <rect x="57" y="17" width="27" height="27" rx="8" fill="#273443" stroke="#617184" stroke-width="2"/>
+  <rect x="16" y="56" width="27" height="27" rx="8" fill="#273443" stroke="#617184" stroke-width="2"/>
+  <path d="M56 70h7l5-13 7 27 6-14h5" fill="none" stroke="#ffd58a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

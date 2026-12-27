@@ -96,14 +96,14 @@ jobs:
           # packaged HTTPS asset origin; file/content URLs and mixed content are disabled.
           activity_source = activity.read_text()
           old_settings = """        settings.setAllowFileAccess(true);
-        settings.setAllowContentAccess(true);"""
+                  settings.setAllowContentAccess(true);"""
           new_settings = """        settings.setAllowFileAccess(false);
-        settings.setAllowContentAccess(false);
-        settings.setAllowFileAccessFromFileURLs(false);
-        settings.setAllowUniversalAccessFromFileURLs(false);
-        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-        settings.setJavaScriptCanOpenWindowsAutomatically(false);
-        settings.setSupportMultipleWindows(false);"""
+                  settings.setAllowContentAccess(false);
+                  settings.setAllowFileAccessFromFileURLs(false);
+                  settings.setAllowUniversalAccessFromFileURLs(false);
+                  settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+                  settings.setJavaScriptCanOpenWindowsAutomatically(false);
+                  settings.setSupportMultipleWindows(false);"""
           if old_settings in activity_source:
               activity_source = activity_source.replace(old_settings, new_settings, 1)
           elif new_settings not in activity_source:
@@ -138,20 +138,20 @@ jobs:
 
           helper_anchor = """    private void handleAudioDeviceChange() {"""
           helper_code = """    private boolean isTrustedAppUrl(Uri uri) {
-        return uri != null
-                && "https".equalsIgnoreCase(uri.getScheme())
-                && "appassets.androidplatform.net".equalsIgnoreCase(uri.getHost())
-                && uri.getPath() != null
-                && uri.getPath().startsWith("/assets/");
-    }
+                  return uri != null
+                          && "https".equalsIgnoreCase(uri.getScheme())
+                          && "appassets.androidplatform.net".equalsIgnoreCase(uri.getHost())
+                          && uri.getPath() != null
+                          && uri.getPath().startsWith("/assets/");
+              }
 
-    private boolean isMidiDevicePresent(int id) {
-        if (midi == null) return false;
-        for (MidiDeviceInfo current : midi.getDevices()) if (current.getId() == id) return true;
-        return false;
-    }
+              private boolean isMidiDevicePresent(int id) {
+                  if (midi == null) return false;
+                  for (MidiDeviceInfo current : midi.getDevices()) if (current.getId() == id) return true;
+                  return false;
+              }
 
-    private void handleAudioDeviceChange() {"""
+              private void handleAudioDeviceChange() {"""
           if helper_anchor in activity_source:
               activity_source = activity_source.replace(helper_anchor, helper_code, 1)
           elif "private boolean isTrustedAppUrl(Uri uri)" not in activity_source:
@@ -172,12 +172,12 @@ jobs:
               raise SystemExit("Não encontrei o retorno de abertura MIDI para tratar remoção concorrente.")
 
           disconnect_anchor = """        MidiDevice device = openDevices.remove(id);
-        close(device);
-        announceMidiDevices();"""
+                  close(device);
+                  announceMidiDevices();"""
           disconnect_replacement = """        MidiDevice device = openDevices.remove(id);
-        close(device);
-        if (audioEngine != null) audioEngine.stopAll();
-        announceMidiDevices();"""
+                  close(device);
+                  if (audioEngine != null) audioEngine.stopAll();
+                  announceMidiDevices();"""
           if disconnect_anchor in activity_source:
               activity_source = activity_source.replace(disconnect_anchor, disconnect_replacement, 1)
           elif "if (audioEngine != null) audioEngine.stopAll();" not in activity_source:

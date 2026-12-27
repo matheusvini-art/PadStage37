@@ -43,6 +43,39 @@ jobs:
           tar -xjf "$RUNNER_TEMP/PadStage37-Android-v10-source.tar.bz2" -C "$RUNNER_TEMP/padstage-v10"
           rsync -a "$RUNNER_TEMP/padstage-v10/padstage_v10/" ./
 
+      - name: Corrigir tipos Java para compilação Android
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+
+          audio = Path("app/src/main/java/com/padstage/app/PadAudioEngine.java")
+          source = audio.read_text()
+          old3 = "case 3: wave = (float) (saw(phase) * .65 + saw(phase * 1.003) * .35); break;"
+          new3 = "case 3: wave = saw(phase) * .65f + saw(phase * 1.003f) * .35f; break;"
+          old4 = "case 4: wave = (float) (saw(phase) * .55 + Math.signum(Math.sin(phase)) * .25 + Math.sin(phase * 2) * .20); break;"
+          new4 = "case 4: wave = saw(phase) * .55f + Math.signum((float) Math.sin(phase)) * .25f + (float) Math.sin(phase * 2f) * .20f; break;"
+          if old3 in source:
+              source = source.replace(old3, new3)
+          elif new3 not in source:
+              raise SystemExit("Não encontrei a expressão de onda do timbre 3.")
+          if old4 in source:
+              source = source.replace(old4, new4)
+          elif new4 not in source:
+              raise SystemExit("Não encontrei a expressão de onda do timbre 4.")
+          audio.write_text(source)
+
+          activity = Path("app/src/main/java/com/padstage/app/MainActivity.java")
+          source = activity.read_text()
+          old_route = "for (AudioDeviceInfo device : outputs()) if (device.isSink() && isUsbAudio(device)) return true;"
+          new_route = "for (AudioDeviceInfo device : MainActivity.this.outputs()) if (device.isSink() && isUsbAudio(device)) return true;"
+          if old_route in source:
+              source = source.replace(old_route, new_route)
+          elif new_route not in source:
+              raise SystemExit("Não encontrei o teste da rota USB Audio.")
+          activity.write_text(source)
+          PY
+
       - name: Validar scripts JavaScript
         run: |
           set -euo pipefail

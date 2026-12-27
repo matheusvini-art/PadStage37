@@ -1,33 +1,44 @@
-# PadStage 37 — v9
+# PadStage 37 — Android / M-Vave SMK37
 
-Drum pads e pads contínuos para o M-Vave SMK37.
+Aplicativo Android para controlar o SMK37 por MIDI USB e gerar áudio no celular/tablet.
 
-## Versão ativa
+## Arquitetura
 
-O pacote-fonte v9 foi recebido como `PadStage37-v9-GitHub.zip` e está armazenado no repositório em `source/package-parts/` em fragmentos Base64 comprimidos. O workflow reconstrói o ZIP, verifica seu SHA-256, aplica o código-fonte v9 ao ambiente de build e compila o aplicativo Android.
+- Interface HTML/CSS/JavaScript em WebView local, servida por AndroidX WebViewAssetLoader.
+- MIDI USB nativo pelo MidiManager, com encaminhamento de notas, CC, pitch bend e aftertouch para o motor de áudio.
+- Motor sintetizador PCM nativo em Java com AudioTrack estéreo e solicitação de PERFORMANCE_MODE_LOW_LATENCY.
+- Áudio encaminhado para uma saída selecionada pelo usuário: alto-falante do aparelho, fone com fio detectado ou saída USB Audio enumerada pelo Android.
+- Seleção de rota feita com AudioTrack.setPreferredDevice e verificação da rota efetiva com getRoutedDevice.
+- Importação de samples e exportação de backups/gravações pelo seletor nativo de arquivos.
 
-Pacote reconstruído esperado (SHA-256):
+## Atenção: saída P2 do SMK37
 
-`0e7dc5c3938a3c7137be9962549d81c2f0776fe8e63df6f09e1bc45612cd3252`
+A entrada MIDI USB e a saída USB Audio são funções distintas. A P2 do SMK37 só pode receber o áudio do app se o Android listar o SMK37 como saída USB Audio. Se o teclado aparecer apenas no MidiManager, mas não na lista de saídas de áudio, o app não consegue mandar o som à P2 usando AudioTrack; nesse caso, selecione o alto-falante ou outro dispositivo de áudio listado. A versão informa quando a saída USB de áudio não é encontrada.
 
-## Gerar e baixar o APK
+O modo low latency e a preferência de rota dependem do driver, da taxa de amostragem e do aparelho. A solicitação de AudioTrack não garante uma latência idêntica em todos os modelos.
 
-1. Abra **Actions**.
-2. Entre na execução **Gerar APK PadStage37 v9**.
-3. Baixe o artefato **PadStage37-v9-APK** quando estiver concluído.
-4. Extraia o arquivo e instale `app-debug.apk` no Android.
+## Compilar
 
-## Assinatura para distribuição
+O GitHub Actions usa JDK 17, Gradle 8.7 e Android Gradle Plugin 8.5.2. Cada push na branch main:
 
-A compilação de teste é `debug`. Para criar um APK de distribuição que possa receber atualizações mantendo a mesma assinatura, configure os quatro segredos do repositório em **Settings → Secrets and variables → Actions**:
+1. Reconstrói o pacote-fonte v10 a partir dos fragmentos versionados.
+2. Confere os hashes SHA-256 do Base64 e do arquivo-fonte compactado.
+3. Valida a sintaxe JavaScript.
+4. Compila e publica o APK debug como artefato `PadStage37-Android-v10-debug`.
 
-- `KEYSTORE_BASE64`: conteúdo Base64 do arquivo keystore (.jks).
-- `KEYSTORE_PASSWORD`: senha da keystore.
-- `KEY_ALIAS`: alias da chave.
-- `KEY_PASSWORD`: senha da chave.
+Para gerar também APK de distribuição assinado, configure estes quatro segredos do repositório em Settings → Secrets and variables → Actions:
 
-O workflow só tenta compilar e publicar a variante `release` quando todos os quatro segredos estão presentes. Não compartilhe nem coloque essas credenciais no código-fonte.
+- `KEYSTORE_BASE64`
+- `KEYSTORE_PASSWORD`
+- `KEY_ALIAS`
+- `KEY_PASSWORD`
 
-## Observações
+A keystore é privada; não a coloque no repositório.
 
-A compilação aprovada confirma que o projeto gera o APK. Ainda é necessário testar no dispositivo real, com o SMK37 conectado por USB, antes de considerar a versão pronta para uso em palco ou distribuição comercial.
+## Limites de validação
+
+A aprovação do GitHub Actions valida o build e a sintaxe dos scripts, mas não substitui o teste físico. Validar com o SMK37 e o dispositivo Android finais: MIDI USB, mapa dos controles físicos, pedal, seleção/rota USB Audio e P2, latência, interrupções de áudio, gravação e reconexão. Os timbres demonstrativos são sintetizados por código próprio; sons/sample packs fornecidos pela empresa precisam ter licença de uso comercial e ser testados nos aparelhos-alvo.
+
+## Privacidade e comercialização
+
+A execução local de MIDI e áudio não exige conta nem servidor. As preferências, sets e arquivos importados ficam no dispositivo; o usuário exporta backup e gravações sob demanda. A política de privacidade é um modelo técnico e precisa ser revisada e preenchida com os dados da empresa antes da venda. Marca, logo e samples da empresa devem ser fornecidos e autorizados pelo titular.

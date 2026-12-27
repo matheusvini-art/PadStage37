@@ -1,44 +1,56 @@
-# PadStage 37 — Android / M-Vave SMK37
+# PadStage 37
 
-Aplicativo Android para controlar o SMK37 por MIDI USB e gerar áudio no celular/tablet.
+Aplicativo Android para uso do M-Vave SMK37 como controlador MIDI USB, com instrumentos e pads gerados no celular/tablet. O foco do produto é execução local, uso em palco e operação sem depender de internet.
 
-## Arquitetura
+## Estado do projeto
 
-- Interface HTML/CSS/JavaScript em WebView local, servida por AndroidX WebViewAssetLoader.
-- MIDI USB nativo pelo MidiManager, com encaminhamento de notas, CC, pitch bend e aftertouch para o motor de áudio.
-- Motor sintetizador PCM nativo em Java com AudioTrack estéreo e solicitação de PERFORMANCE_MODE_LOW_LATENCY.
-- Áudio encaminhado para uma saída selecionada pelo usuário: alto-falante do aparelho, fone com fio detectado ou saída USB Audio enumerada pelo Android.
-- Seleção de rota feita com AudioTrack.setPreferredDevice e verificação da rota efetiva com getRoutedDevice.
-- Importação de samples e exportação de backups/gravações pelo seletor nativo de arquivos.
+- Linha de desenvolvimento: v12.
+- Artefato gerado pelo CI: APK debug para validação interna.
+- A compilação não substitui a homologação com SMK37, cabo/hub, aparelho e saída de áudio reais.
+- O projeto ainda não deve ser anunciado como pronto para venda até a aprovação dos portões P0/P1 documentados em [Requisitos profissionais](docs/REQUISITOS_PROFISSIONAIS.md).
 
-## Atenção: saída P2 do SMK37
+## Arquitetura de build
 
-A entrada MIDI USB e a saída USB Audio são funções distintas. A P2 do SMK37 só pode receber o áudio do app se o Android listar o SMK37 como saída USB Audio. Se o teclado aparecer apenas no MidiManager, mas não na lista de saídas de áudio, o app não consegue mandar o som à P2 usando AudioTrack; nesse caso, selecione o alto-falante ou outro dispositivo de áudio listado. A versão informa quando a saída USB de áudio não é encontrada.
+O workflow reconstitui o pacote-fonte versionado em source/v10/package-parts, verifica os hashes SHA-256, reaplica a camada de UI customizada versionada na raiz, valida sintaxe dos scripts e compila o app Android. Para evitar divergência, o CI também publica um artefato contendo a fonte reconstruída que efetivamente foi compilada.
 
-O modo low latency e a preferência de rota dependem do driver, da taxa de amostragem e do aparelho. A solicitação de AudioTrack não garante uma latência idêntica em todos os modelos.
+Stack identificada no projeto:
+- Android nativo em Java para integração MIDI USB e ponte com a interface.
+- Interface local HTML/CSS/JavaScript em WebView.
+- Motor de áudio local e recursos de instrumentos/pads; a implementação efetiva deve ser auditada no pacote reconstruído do build.
+- Preferências, repertório e samples importados armazenados localmente, com backup/exportação.
 
-## Compilar
+## Build
 
-O GitHub Actions usa JDK 17, Gradle 8.7 e Android Gradle Plugin 8.5.2. Cada push na branch main:
+O workflow usa JDK 17, Gradle 8.7 e Android Gradle Plugin 8.5.2 na configuração atual. O artefato debug é publicado no GitHub Actions com o nome PadStage37-Android-v12-debug.
 
-1. Reconstrói o pacote-fonte v10 a partir dos fragmentos versionados.
-2. Confere os hashes SHA-256 do Base64 e do arquivo-fonte compactado.
-3. Valida a sintaxe JavaScript.
-4. Compila e publica o APK debug como artefato `PadStage37-Android-v10-debug`.
+A assinatura de distribuição exige uma keystore privada guardada em GitHub Actions Secrets:
+- KEYSTORE_BASE64
+- KEYSTORE_PASSWORD
+- KEY_ALIAS
+- KEY_PASSWORD
 
-Para gerar também APK de distribuição assinado, configure estes quatro segredos do repositório em Settings → Secrets and variables → Actions:
+Nunca inclua a keystore no repositório. O APK debug não é o pacote indicado para distribuição comercial.
 
-- `KEYSTORE_BASE64`
-- `KEYSTORE_PASSWORD`
-- `KEY_ALIAS`
-- `KEY_PASSWORD`
+## Compatibilidade e publicação
 
-A keystore é privada; não a coloque no repositório.
+A configuração-base atual ainda usa compileSdk/targetSdk 34. Isso precisa ser migrado e homologado antes de uma publicação na Google Play: desde 31 de agosto de 2026, novos apps e atualizações em geral precisam direcionar ao Android 16 / API 36 ou superior. A migração requer atualizar Android Gradle Plugin/Gradle e testar especialmente o comportamento de janela/insets e as mudanças da plataforma.
 
-## Limites de validação
+A documentação oficial está em:
+- https://support.google.com/googleplay/android-developer/answer/11926878
+- https://developer.android.com/build/releases/about-agp
 
-A aprovação do GitHub Actions valida o build e a sintaxe dos scripts, mas não substitui o teste físico. Validar com o SMK37 e o dispositivo Android finais: MIDI USB, mapa dos controles físicos, pedal, seleção/rota USB Audio e P2, latência, interrupções de áudio, gravação e reconexão. Os timbres demonstrativos são sintetizados por código próprio; sons/sample packs fornecidos pela empresa precisam ter licença de uso comercial e ser testados nos aparelhos-alvo.
+## Integração de áudio e SMK37
 
-## Privacidade e comercialização
+MIDI USB e USB Audio são recursos diferentes. O SMK37 só pode receber o áudio do app pela própria P2 se o Android enumerar o teclado como dispositivo USB Audio de saída e o motor confirmar que a rota foi aberta. Se o Android expuser apenas MIDI, o som precisa sair pelo alto-falante/fone do dispositivo ou por outra interface de áudio compatível. Não anunciar rota P2 sem validar a rota efetiva.
 
-A execução local de MIDI e áudio não exige conta nem servidor. As preferências, sets e arquivos importados ficam no dispositivo; o usuário exporta backup e gravações sob demanda. A política de privacidade é um modelo técnico e precisa ser revisada e preenchida com os dados da empresa antes da venda. Marca, logo e samples da empresa devem ser fornecidos e autorizados pelo titular.
+Latência baixa depende de aparelho, driver, taxa de amostragem, tamanho dos buffers e rota física. A meta de até 20 ms P95 definida nos requisitos só pode ser afirmada após medição de loopback nos aparelhos homologados.
+
+## Requisitos e qualidade
+
+Consulte [docs/REQUISITOS_PROFISSIONAIS.md](docs/REQUISITOS_PROFISSIONAIS.md) para requisitos funcionais, não funcionais, testes de homologação e critérios de lançamento.
+
+Antes de comercializar, completar:
+1. Teste físico de MIDI, sustain, pitch bend, CC e reconexão com o SMK37.
+2. Medição de latência e estabilidade de áudio em celular/tablet homologados.
+3. Teste de saída P2/USB Audio, gravação, looper e restauração de backup.
+4. Revisão de privacidade, licenças de sons/identidade visual e geração de APK release assinado.

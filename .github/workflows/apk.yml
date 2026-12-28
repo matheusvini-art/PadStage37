@@ -558,6 +558,7 @@ jobs:
               "agendamento de flush único": "private void scheduleMidiFlush()" in activity and "scheduleMidiFlush();" in activity,
               "fila preservada até WebView pronto": "if (web == null || !pageReady)" in activity,
           "fila stale limpa no disconnect": "removePendingMidiEventsForDevice(id)" in activity and "private void removePendingMidiEventsForDevice(int deviceId)" in activity,
+          "corrida de disconnect protegida": "disconnectedMidiDevices.contains(deviceId)" in activity and "disconnectedMidiDevices.add(deviceId)" in activity and "disconnectedMidiDevices.remove(info.getId())" in activity,
           }
           failed = [name for name, ok in checks.items() if not ok]
           if failed:

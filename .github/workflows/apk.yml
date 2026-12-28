@@ -586,10 +586,21 @@ jobs:
           python3 -m py_compile scripts/patch-lcd-midi-control.py
           python3 scripts/patch-lcd-midi-control-tests.py
 
+      - name: Fortalecer o motor de áudio em tempo real
+        run: python3 scripts/patch-audio-engine-stability.py
+
+      - name: Testar fila limitada, recuperação e gravação WAV
+        run: |
+          set -euo pipefail
+          python3 -m py_compile scripts/patch-audio-engine-stability.py
+          mkdir -p "$RUNNER_TEMP/audio-engine-tests"
+          javac -d "$RUNNER_TEMP/audio-engine-tests" app/src/main/java/com/padstage/app/AudioEngineSupport.java scripts/AudioEngineSupportContractTest.java
+          java -cp "$RUNNER_TEMP/audio-engine-tests" com.padstage.app.AudioEngineSupportContractTest
+
       - name: Verificar correções do motor e fila MIDI
         run: |
           set -euo pipefail
-          python3 -m py_compile scripts/patch-audio-midi-reliability.py scripts/patch-midi-bridge.py scripts/patch-lcd-midi-control.py
+          python3 -m py_compile scripts/patch-audio-midi-reliability.py scripts/patch-midi-bridge.py scripts/patch-lcd-midi-control.py scripts/patch-audio-engine-stability.py
           python3 - <<'PY'
           from pathlib import Path
           engine = Path("app/src/main/java/com/padstage/app/PadAudioEngine.java").read_text()
@@ -621,6 +632,27 @@ jobs:
           failed = [name for name, ok in checks.items() if not ok]
           if failed:
               raise SystemExit("Falhas nas correções: " + ", ".join(failed))
+           support = Path("app/src/main/java/com/padstage/app/AudioEngineSupport.java").read_text()
+           limiter_source = Path("app/src/main/java/com/padstage/app/StereoBlockLimiter.java").read_text()
+           activity_source = activity
+           extra_checks = {
+               "bounded audio command queue": "BoundedCommandQueue(2048)" in engine and "MAX_COMMANDS_PER_BLOCK" in engine,
+               "safety release on lost Note Off": "enqueueSafetyCommand(() -> {" in engine and "consumeEmergencyRelease()" in engine,
+               "no audio-thread recording monitor": "synchronized (recordLock)" not in engine and "RecordingBuffer" in engine,
+               "chunked PCM recording": "recorder.append(pcm)" in engine and "RECORD_CHUNK_FRAMES" in engine,
+               "voice pan cached outside render loop": "v.panLeft" in engine and "Math.sqrt((1f - pan)" in engine,
+               "effect tap sizes calculated per block": engine.count("final int delaySamples") == 1 and "final int size1" in engine and "final int size2" in engine,
+               "renderer catches fatal failures": "Fatal audio render failure" in engine and "finally" in engine,
+               "smoothed limiter release": "0.060 * 48000.0" in limiter_source and "gain += (targetGain - gain) * RELEASE_COEFFICIENT" in limiter_source,
+               "route changes do not restart an already-routed USB endpoint": "routedId != selectedDevice.getId()" in activity_source,
+               "one-shot automatic audio recovery": "audioRecoveryAttempts >= 1" in activity_source and "ui.post(this::scheduleAudioRecovery)" in activity_source,
+               "audio queue diagnostics": "droppedAudioCommands" in engine and "commandOverflowPanics" in engine,
+               "recording helper has no monitor": "synchronized" not in support,
+           }
+           failed_extra = [name for name, ok in extra_checks.items() if not ok]
+           if failed_extra:
+               raise SystemExit("Audio engine stability checks failed: " + ", ".join(failed_extra))
+           print("Audio engine stability checks passed: " + ", ".join(extra_checks))
           print("Audio/MIDI reliability checks passed: " + ", ".join(checks))
           print("Build includes a stereo-linked block limiter and event-driven USB-MIDI queue.")
           PY

@@ -181,7 +181,6 @@ jobs:
               extra_source = extra_source.replace(sustain_anchor, sustain_replacement, 1)
           elif "learningNow||mappedKnob||mappedMix||mappedPad" not in extra_source:
               raise SystemExit("Não encontrei o roteamento de sustain CC64 para corrigir.")
-          extra_source = extra_file.read_text()
           if "S.bpm=90;" in extra_source:
               extra_source = extra_source.replace("S.bpm=90;", "setBpm(90);", 1)
           elif "setBpm(90);" not in extra_source:

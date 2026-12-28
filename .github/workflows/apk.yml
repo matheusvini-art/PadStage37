@@ -5,7 +5,7 @@ name: PadStage 37 - Core MIDI/Audio Fixes / APK v20
 # Quality gate text matching is case-insensitive for localized MIDI Learn status messages.
 on:
   push:
-    branches: [main, 'fix/tablet-audio-midi-knobs-v17']
+    branches: [main, 'fix/tablet-audio-midi-knobs-v17', 'feature/smk37-v016-lcd-interface-research']
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -643,6 +643,8 @@ jobs:
 
       - name: Testar geometria e interação do teclado virtual
         run: node scripts/virtual-keyboard-tests.mjs
+      - name: Testar animações de resposta MIDI do teclado
+        run: node scripts/key-visualizer-tests.mjs
 
       - name: Testar validação e compatibilidade de backups
         run: node scripts/backup-tests.mjs

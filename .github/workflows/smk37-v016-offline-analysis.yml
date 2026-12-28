@@ -116,5 +116,6 @@ jobs:
           cat "$RUNNER_TEMP/v016-peripheral-summary.txt"
           python tools/v016/summarize_call_graph.py \
             "$RUNNER_TEMP/smk37-v016-app.dis" \
+            "$RUNNER_TEMP/smk37-v016-unpacked/files/app.bin" \
             --output "$RUNNER_TEMP/v016-call-graph-summary.txt"
           cat "$RUNNER_TEMP/v016-call-graph-summary.txt"

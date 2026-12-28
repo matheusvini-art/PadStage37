@@ -5,13 +5,14 @@ const required = [
   'index.html', 'app.js', 'bridge.js', 'pro.js', 'plus.js',
   'faders.js', 'knobs.js', 'native-audio.js', 'final.js',
   'ui.js', 'extra.js', 'runtime.js', 'style.css', 'design.css',
-  'ui.css', 'plus.css', 'manifest.json'
+  'ui.css', 'plus.css', 'responsive.css', 'manifest.json'
 ];
 for (const file of required) {
   assert.ok(existsSync(file), `Arquivo obrigatório ausente no pacote compilado: ${file}`);
 }
 
 const html = readFileSync('index.html', 'utf8');
+assert.ok(html.includes('responsive.css'), 'Camada responsiva final não foi carregada.');
 const scripts = [...html.matchAll(/<script\s+src="([^"]+)"/g)].map(m => m[1]);
 const expectedOrder = [
   'bridge.js', 'app.js', 'pro.js', 'plus.js', 'faders.js',

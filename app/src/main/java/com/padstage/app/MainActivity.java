@@ -49,6 +49,14 @@ public class MainActivity extends Activity {
       @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
         return loader.shouldInterceptRequest(r.getUrl());
       }
+      @Override public void onPageFinished(WebView v, String url) {
+        super.onPageFinished(v, url);
+        // Enumerate devices already attached before the WebView finished loading.
+        ui.post(() -> {
+          if (midi != null) for (MidiDeviceInfo info : midi.getDevices()) connect(info);
+          announce();
+        });
+      }
     });
     web.setWebChromeClient(new WebChromeClient() {
       @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {

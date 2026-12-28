@@ -14,7 +14,7 @@ A identificação do modelo deve ser específica: reconhecer a família SMK-37 e
 
 ## LCD física: o que está comprovado
 
-O visor do SMK-37 é um painel gráfico controlado pelo microcontrolador do instrumento. A firmware original V016 mantém o controle da LCD. A USB-MIDI permite receber e enviar mensagens MIDI, mas a existência de transporte MIDI não cria por si só um comando de framebuffer, desenho de texto ou animação.
+O visor do SMK-37 é um painel gráfico controlado pelo microcontrolador do instrumento. O firmware original V016 mantém o controle da LCD. A USB-MIDI permite receber e enviar mensagens MIDI, mas a existência de transporte MIDI não cria por si só um comando de framebuffer, desenho de texto ou animação.
 
 A configuração das cores dos pads RGB e a atualização da LCD são caminhos de hardware e de firmware diferentes. Uma mensagem que altera a iluminação dos pads não prova que exista uma API para escrever pixels no visor.
 

@@ -552,6 +552,7 @@ jobs:
               "fila MIDI ordenada": "ArrayDeque<String> midiPendingEvents" in activity,
               "entrega MIDI em lotes": "private void flushMidiEvents()" in activity and "window.__midiBatch" in bridge,
               "lote limitado por execução": "count++ < 256" in activity,
+              "fila preservada até WebView pronto": "if (web == null || !pageReady)" in activity,
           }
           failed = [name for name, ok in checks.items() if not ok]
           if failed:

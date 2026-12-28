@@ -548,17 +548,20 @@ jobs:
           bridge = Path("bridge.js").read_text()
           checks = {
               "volume real de cada camada": "vel * .24f * volume" in engine,
-              "proteção PCM contra valores inválidos": "Linked block limiter" in engine and "blockPeak = Math.max(blockPeak" in engine,
+              "limitador por bloco estéreo": "One stereo-linked gain per 4 ms block" in engine and "blockPeak = Math.max(blockPeak" in engine,
+              "sanitização de DSP": "Float.isNaN(preL)" in engine and "Float.isInfinite(preR)" in engine,
+              "sem ganho variável por amostra": "slow per-sample release avoids pumping" not in engine,
               "fila MIDI ordenada": "ArrayDeque<String> midiPendingEvents" in activity,
               "entrega MIDI em lotes": "private void flushMidiEvents()" in activity and "window.__midiBatch" in bridge,
-              "lote limitado por execução": "count++ < 256" in activity,
+              "lote limitado por execução": "count < 256" in activity,
+              "agendamento de flush único": "private void scheduleMidiFlush()" in activity and "scheduleMidiFlush();" in activity,
               "fila preservada até WebView pronto": "if (web == null || !pageReady)" in activity,
           }
           failed = [name for name, ok in checks.items() if not ok]
           if failed:
               raise SystemExit("Falhas nas correções: " + ", ".join(failed))
           print("Audio/MIDI reliability checks passed: " + ", ".join(checks))
-          print("Build includes the block-linked limiter and batched USB-MIDI dispatch.")
+          print("Build includes a stereo-linked block limiter and event-driven USB-MIDI queue.")
           PY
 
       - name: Validar scripts JavaScript

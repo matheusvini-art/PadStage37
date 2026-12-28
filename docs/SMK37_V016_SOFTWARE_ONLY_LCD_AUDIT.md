@@ -204,3 +204,18 @@ Em todos os seis pares:
 Interpretação limitada: a consulta de identidade acrescenta a resposta USB esperada, mas não muda a contagem de janelas de escrita da LCD nesse cenário. Isso é compatível com uma consulta de diagnóstico que não altera a tela. Os breakpoints selecionados não foram atingidos e, portanto, ainda não identificam as rotinas reais executadas pela recepção MIDI ou pelo desenho. O resultado **não prova impossibilidade** de um caminho host→LCD; apenas não encontrou um neste teste.
 
 O CI Android mais recente da alteração de filtragem da resposta de identidade (run `52409932908`) passou. A alteração impede que um SysEx qualquer feche a sessão temporária: somente o quadro com a assinatura e o comprimento esperados da resposta stock é aceito.
+
+
+### 7.9 Preparação do primeiro teste de imagem estática
+
+A ordem funcional correta é primeiro validar **um único quadro estático** na LCD, antes de implementar animações. Até aqui, porém, nenhum quadro de imagem foi enviado: os testes USB do PadStage enviaram apenas a consulta de identidade documentada. A comparação dinâmica mais recente (workflow `52411212889`) confirmou que a consulta acrescenta um USB-OUT e uma resposta USB-IN; a LCD emulada manteve 491 janelas RAMWR tanto na sessão baseline quanto na sessão com consulta. Isso não foi um teste de imagem.
+
+Foi feita uma verificação adicional da SDK pública oficial SMK37 OPEN V01, que é um firmware diferente do stock V016:
+
+- `sdk/include/fm1.h` declara `fm1_screen_fill` e `fm1_screen_blit`: são APIs internas de aplicação para escrever retângulos RGB565 na LCD 240×240.
+- `app/board/lcd.inc` implementa essas rotinas diretamente sobre SPI1. Isso demonstra que uma aplicação executada no firmware pode desenhar um quadro, mas não expõe por si só um comando USB/MIDI para o PadStage.
+- `app/transfer.c` recebe SysEx e despacha o protocolo de transferência de projetos, presets, samples, além de MMC e dumps DX7. O despachante examinado não contém comando de blit/imagem. Esse código OPEN V01 não deve ser confundido com o binário stock V016.
+
+Conclusão rigorosa: encontramos um **mecanismo interno de desenho** na SDK OPEN V01, mas ainda não encontramos um **handler de host→LCD** no V016 stock. Como OPEN V01 é outro firmware, a ausência de um comando no seu despachante não prova que o V016 não tenha um protocolo privado. Também não é seguro inventar um pacote SysEx e tratá-lo como protocolo válido.
+
+Próximo gate, antes de qualquer teste físico: identificar no binário V016 um handler USB/SysEx que aceite dados de imagem (ou comandos de desenho nativos), demonstrar no emulador que um único retângulo/quad­ro altera os pixels da LCD emulada e validar confirmação/erro e limites do payload. Só então o PadStage poderá enviar o primeiro quadro estático. Nenhum pacote gráfico desconhecido será transmitido ao teclado físico.

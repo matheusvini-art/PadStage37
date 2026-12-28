@@ -59,6 +59,8 @@ assert.ok(knobs.includes('if(kwait!==null){') && knobs.includes('nenhum som foi 
 assert.ok(knobs.includes("$('learn').onclick=async()=>") && knobs.includes('const next=knobs().findIndex(k=>k.cc==null)'), 'O botão principal MIDI Learn deve iniciar o aprendizado sequencial dos K ainda sem CC.');
 assert.ok(knobs.includes('Pitch Bend') && knobs.includes('Configure esse knob para enviar MIDI CC') && knobs.includes('nenhum som foi disparado'), 'Sinais não-CC devem ser identificados e bloqueados sem tocar áudio.');
 assert.ok(knobs.includes('return;') && knobs.includes('midi2(e);'), 'O modo MIDI Learn precisa encerrar o roteamento antes do sintetizador.');
+const faders = readFileSync('faders.js', 'utf8');
+assert.ok(faders.includes("if(typeof kwait!=='undefined')kwait=null;learning=false;target=null"), 'Aprender fader deve cancelar a captura de K para evitar conflito de mensagens.');
 assert.ok(ui.includes('padVisualPrefs') && ui.includes('deviceMiniDisplay'), 'Preferências visuais e visor de palco no app ausentes.');
 const uiCss = readFileSync('ui.css', 'utf8');
 assert.ok(uiCss.includes('@keyframes padAuroraSweep') && uiCss.includes('@keyframes padEntrance') && uiCss.includes('prefers-reduced-motion'), 'Animações de pads devem ser CSS-only e respeitar redução de movimento.');

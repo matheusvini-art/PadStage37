@@ -46,6 +46,10 @@ assert.ok(app.includes('Android.aftertouch(event.pressure/127)'), 'Channel after
 assert.ok(app.includes('Android.polyAftertouch(event.note,event.pressure/127)'), 'Polyphonic aftertouch não chega ao motor nativo.');
 assert.match(engine, /void polyAftertouch\(int midiNote, float value\)/, 'Motor nativo sem polyphonic aftertouch.');
 assert.match(activity, /polyAftertouch\(int note, float pressure\)/, 'Ponte Android sem polyphonic aftertouch.');
+assert.ok(ui.includes('function virtualKeyboardLayout('), 'Layout do teclado virtual ausente.');
+assert.ok(ui.includes('pressVirtualKey(note'), 'Teclado virtual não dispara notas.');
+assert.ok(ui.includes('window.__padStageVirtualKey'), 'Feedback visual de notas MIDI ausente.');
+
 
 const gradle = readFileSync('app/build.gradle', 'utf8');
 const target = Number(gradle.match(/targetSdk\s+(\d+)/)?.[1] ?? 0);

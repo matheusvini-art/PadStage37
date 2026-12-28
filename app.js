@@ -62,9 +62,11 @@ function midi({data}){
   if(learning&&target!==null){S.pads[target].note=a;target=null;save();draw();return}
   const i=S.ch10&&channel!==9?-1:S.pads.findIndex(p=>p.note===a);
   if(i>=0)return hit(i,b/127);
+  window.__padStageVirtualKey?.(a,'midi-'+channel,true);
   held[a]?.(.2);held[a]=keyNote(a,b/127);
  }else if(event.type==='noteOff'){
   held[event.note]?.(.4);delete held[event.note];
+  window.__padStageVirtualKey?.(event.note,'midi-'+event.channel,false);
  }else if(event.type==='controlChange'){
   const {controller:a,value:b}=event;
   if(learning&&typeof target==='string'){S.cc[a]=target;target=null;save();draw()}

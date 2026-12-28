@@ -4,7 +4,8 @@ import vm from 'node:vm';
 
 const source = readFileSync('app.js', 'utf8');
 assert.ok(!source.includes('when explicitly enabled.\\n  const i='), 'Comentário não pode engolir a declaração de roteamento MIDI.');
-assert.ok(source.includes("const i=S.ch10!==false?S.pads.findIndex(p=>p.note===a&&(p.channel??9)===channel):-1"), 'Roteamento dos pads por nota e canal MIDI está ausente.');
+assert.ok(source.includes('midiNoteRouter.noteOn(event,S.pads,S.ch10!==false)') && source.includes('midiNoteRouter.noteOff(event)'), 'O roteamento deve emparelhar Note On/Off por canal e pitch.');
+assert.ok(source.includes("held[routed.key]=keyNote(a,b/127)"), 'Vozes do teclado devem ser identificadas por canal e nota.');
 assert.ok(source.includes('S.pads[index].channel=channel'), 'O MIDI Learn dos pads precisa persistir o canal aprendido.');
 assert.ok(source.includes('if(learning&&Number.isInteger(target))') && source.includes('S.pads[index].note=a;S.pads[index].cc=null;S.pads[index].channel=channel'), 'O aprendizado do pad por nota deve persistir nota e canal.');
 assert.ok(source.includes('S.pads[index].cc=a;S.pads[index].note=null;S.pads[index].channel=channel'), 'O aprendizado do pad por CC deve persistir CC e canal.');

@@ -85,7 +85,14 @@ final class StereoBlockLimiter {
     private static final float PEAK_TARGET = 0.88f;
     private static final float PCM_CEILING = 0.90f;
     private static final float RELEASE_COEFFICIENT = 0.08f;
-    private float gain = 1f;
+
+    private volatile float gain = 1f;
+    private volatile float inputPeak;
+    private volatile float gainReductionDb;
+    private volatile int attenuatedSamples;
+    private volatile int clippedSamples;
+    private volatile int sanitizedSamples;
+    private volatile long limitedBlocks;
 
     float process(float[] left, float[] right, short[] pcm, int frames) {
         if (left == null || right == null || pcm == null || frames < 0
@@ -94,43 +101,142 @@ final class StereoBlockLimiter {
         }
 
         float blockPeak = 0f;
+        int sanitized = 0;
         for (int i = 0; i < frames; i++) {
-            float l = finiteOrZero(left[i]);
-            float r = finiteOrZero(right[i]);
+            float rawL = left[i];
+            float rawR = right[i];
+            if (!isFinite(rawL)) sanitized++;
+            if (!isFinite(rawR)) sanitized++;
+            float l = finiteOrZero(rawL);
+            float r = finiteOrZero(rawR);
             left[i] = l;
             right[i] = r;
             blockPeak = Math.max(blockPeak, Math.max(Math.abs(l), Math.abs(r)));
         }
 
+        inputPeak = blockPeak;
+        sanitizedSamples = sanitized;
         float targetGain = blockPeak > PEAK_TARGET ? PEAK_TARGET / blockPeak : 1f;
         if (targetGain < gain) gain = targetGain;
         else gain += (1f - gain) * RELEASE_COEFFICIENT;
+        gainReductionDb = gain < .999999f ? (float) (20.0 * Math.log10(gain)) : 0f;
+        if (gain < .999999f) limitedBlocks++;
 
         float outputPeak = 0f;
+        int attenuated = 0;
+        int clipped = 0;
         for (int i = 0; i < frames; i++) {
-            float l = clamp(left[i] * gain, -PCM_CEILING, PCM_CEILING);
-            float r = clamp(right[i] * gain, -PCM_CEILING, PCM_CEILING);
+            float scaledL = left[i] * gain;
+            float scaledR = right[i] * gain;
+            if (gain < .999999f) {
+                if (left[i] != 0f) attenuated++;
+                if (right[i] != 0f) attenuated++;
+            }
+            if (Math.abs(scaledL) > PCM_CEILING) clipped++;
+            if (Math.abs(scaledR) > PCM_CEILING) clipped++;
+            float l = clamp(scaledL, -PCM_CEILING, PCM_CEILING);
+            float r = clamp(scaledR, -PCM_CEILING, PCM_CEILING);
             pcm[i * 2] = (short) (l * 32767f);
             pcm[i * 2 + 1] = (short) (r * 32767f);
             outputPeak = Math.max(outputPeak, Math.max(Math.abs(l), Math.abs(r)));
         }
+        attenuatedSamples = attenuated;
+        clippedSamples = clipped;
         return outputPeak;
     }
 
     float currentGain() { return gain; }
+    float inputPeak() { return inputPeak; }
+    float gainReductionDb() { return gainReductionDb; }
+    int attenuatedSamples() { return attenuatedSamples; }
+    int clippedSamples() { return clippedSamples; }
+    int sanitizedSamples() { return sanitizedSamples; }
+    long limitedBlocks() { return limitedBlocks; }
+
+    private static boolean isFinite(float value) {
+        return !Float.isNaN(value) && !Float.isInfinite(value);
+    }
 
     private static float finiteOrZero(float value) {
-        return Float.isNaN(value) || Float.isInfinite(value) ? 0f : value;
+        return isFinite(value) ? value : 0f;
     }
 
     private static float clamp(float value, float min, float max) {
         return Math.max(min, Math.min(max, value));
     }
 }
-'''
 limiter_path.write_text(limiter_source)
 
+# ---------------------------------------------------------------------------
+# Non-invasive audio diagnostics: distinguish mix overload, limiter activity
+# and render deadline misses before changing sound gain or polyphony.
+# ---------------------------------------------------------------------------
+engine = engine_path.read_text()
+fields_anchor = "    private volatile int activeVoices;\n"
+fields_replacement = fields_anchor + """    private volatile int activeKeyVoices;
+    private volatile int activePadVoices;
+    private volatile float mixInputPeak;
+    private volatile float preLimiterPeak;
+    private volatile long renderDeadlineMisses;
+"""
+if fields_replacement not in engine:
+    engine = replace_once(engine, fields_anchor, fields_replacement, "Audio diagnostic counters")
+
+json_anchor = """                + ",\\"routedDeviceId\\":" + routedId + "}";"""
+json_replacement = """                + ",\\"activeKeyVoices\\":" + activeKeyVoices
+                + ",\\"activePadVoices\\":" + activePadVoices
+                + ",\\"mixInputPeak\\":" + mixInputPeak
+                + ",\\"preLimiterPeak\\":" + preLimiterPeak
+                + ",\\"limiterGain\\":" + limiter.currentGain()
+                + ",\\"limiterReductionDb\\":" + limiter.gainReductionDb()
+                + ",\\"limiterAttenuatedSamples\\":" + limiter.attenuatedSamples()
+                + ",\\"limiterClippedSamples\\":" + limiter.clippedSamples()
+                + ",\\"limiterSanitizedSamples\\":" + limiter.sanitizedSamples()
+                + ",\\"limiterActiveBlocks\\":" + limiter.limitedBlocks()
+                + ",\\"renderDeadlineMisses\\":" + renderDeadlineMisses
+                + ",\\"routedDeviceId\\":" + routedId + "}";"""
+engine = replace_once(engine, json_anchor, json_replacement, "Audio diagnostics JSON fields")
+
+mix_anchor = """            Arrays.fill(l, 0f); Arrays.fill(r, 0f);
+            meterPeak = 0f;"""
+mix_replacement = """            Arrays.fill(l, 0f); Arrays.fill(r, 0f);
+            meterPeak = 0f;
+            float blockMixInputPeak = 0f;"""
+engine = replace_once(engine, mix_anchor, mix_replacement, "Audio block input peak")
+
+input_anchor = """                float inL = drumL * dVol + keyL * kVol;
+                float inR = drumR * dVol + keyR * kVol;"""
+input_replacement = """                float inL = drumL * dVol + keyL * kVol;
+                float inR = drumR * dVol + keyR * kVol;
+                blockMixInputPeak = Math.max(blockMixInputPeak,
+                        Math.max(Math.abs(inL), Math.abs(inR)));"""
+engine = replace_once(engine, input_anchor, input_replacement, "Pre-EQ mix peak")
+
+limiter_anchor = """            meterPeak = limiter.process(l, r, pcm, BLOCK);"""
+limiter_replacement = """            meterPeak = limiter.process(l, r, pcm, BLOCK);
+            mixInputPeak = blockMixInputPeak;
+            preLimiterPeak = limiter.inputPeak();"""
+engine = replace_once(engine, limiter_anchor, limiter_replacement, "Pre-limiter peak capture")
+
+deadline_anchor = """            if (renderElapsed > maxRenderNanos) maxRenderNanos = renderElapsed;"""
+deadline_replacement = deadline_anchor + """
+            if (renderElapsed > (BLOCK * 1_000_000_000L) / RATE) renderDeadlineMisses++;"""
+engine = replace_once(engine, deadline_anchor, deadline_replacement, "Audio render deadline counter")
+
+voices_anchor = """            activeVoices = voices.size();"""
+voices_replacement = """            int keyVoiceCount = 0, padVoiceCount = 0;
+            for (Voice voice : voices) {
+                if (voice.isPad) padVoiceCount++;
+                else keyVoiceCount++;
+            }
+            activeKeyVoices = keyVoiceCount;
+            activePadVoices = padVoiceCount;
+            activeVoices = keyVoiceCount + padVoiceCount;"""
+engine = replace_once(engine, voices_anchor, voices_replacement, "Per-family voice counts")
+engine_path.write_text(engine)
+
 print("Stereo block limiter extracted, integrated and made independently testable.")
+print("Audio diagnostics added: mix peak, limiter reduction/clipping and render deadline misses.")
 
 
 

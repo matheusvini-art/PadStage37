@@ -537,7 +537,7 @@ jobs:
       - name: Validar scripts JavaScript
         run: |
           set -euo pipefail
-          for file in app.js bridge.js pro.js plus.js faders.js midi-learn-core.js knobs.js native-audio.js final.js ui.js extra.js runtime.js sw.js; do
+          for file in app.js bridge.js pro.js plus.js faders.js midi-learn-core.js midi-routing-core.js knobs.js native-audio.js final.js ui.js extra.js runtime.js sw.js; do
             node --check "$file"
           done
 
@@ -549,6 +549,9 @@ jobs:
 
       - name: Testar captura segura MIDI Learn K1-K8
         run: node scripts/knob-midi-learn-tests.mjs
+
+      - name: Testar roteamento simultâneo de teclado e pads por canal
+        run: node scripts/midi-routing-tests.mjs
 
       - name: Testar geometria e interação do teclado virtual
         run: node scripts/virtual-keyboard-tests.mjs
@@ -576,7 +579,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p app/src/main/assets
-          cp index.html style.css responsive.css app.js bridge.js pro.js plus.js faders.js midi-learn-core.js knobs.js native-audio.js final.js ui.js extra.js runtime.js design.css ui.css plus.css sw.js manifest.json icon.svg app/src/main/assets/
+          cp index.html style.css responsive.css app.js bridge.js pro.js plus.js faders.js midi-learn-core.js midi-routing-core.js knobs.js native-audio.js final.js ui.js extra.js runtime.js design.css ui.css plus.css sw.js manifest.json icon.svg app/src/main/assets/
 
       - name: Validar integração nativa e bridge MIDI
         run: |

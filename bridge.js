@@ -11,8 +11,19 @@ if (window.Android) {
 
   window.__devices = devices => {
     const previous = new Map(inputs);
+    const current = Array.isArray(devices) ? devices : [];
+    const nextIds = new Set();
+    for (const device of current) {
+      const ports = Math.max(0, Number(device.outputPorts) || 0);
+      for (let port = 0; port < ports; port++) nextIds.add(keyOf(device.id, port));
+    }
+    // Release only notes owned by an input that disappeared. A second
+    // controller being attached must not interrupt notes from the first.
+    for (const [id, input] of previous) {
+      if (!nextIds.has(id)) window.__midiInputRemoved?.(input);
+    }
     inputs.clear();
-    for (const device of Array.isArray(devices) ? devices : []) {
+    for (const device of current) {
       const ports = Math.max(0, Number(device.outputPorts) || 0);
       for (let port = 0; port < ports; port++) {
         const id = keyOf(device.id, port);

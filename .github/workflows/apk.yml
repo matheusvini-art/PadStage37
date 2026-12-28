@@ -453,64 +453,6 @@ jobs:
               raise SystemExit("Não encontrei o ponto para expor métricas de áudio.")
           engine.write_text(engine_source)
 
-          # AudioTrack compatibility and routing hardening:
-          # USAGE_MEDIA is the correct category for a live instrument; the low-latency
-          # builder mode exists only on API 26+, while the app supports API 24+.
-          old_usage = ".setUsage(AudioAttributes.USAGE_GAME)"
-          new_usage = ".setUsage(AudioAttributes.USAGE_MEDIA)"
-          if old_usage in engine_source:
-              engine_source = engine_source.replace(old_usage, new_usage, 1)
-          elif new_usage not in engine_source:
-              raise SystemExit("Não encontrei AudioAttributes.USAGE_GAME para ajustar a categoria de mídia.")
-
-          old_performance = """                    .setTransferMode(AudioTrack.MODE_STREAM)
-                      .setPerformanceMode(AudioTrack.PERFORMANCE_MODE_LOW_LATENCY);"""
-          new_performance = """                    .setTransferMode(AudioTrack.MODE_STREAM);
-                      if (android.os.Build.VERSION.SDK_INT >= 26) {
-                          builder.setPerformanceMode(AudioTrack.PERFORMANCE_MODE_LOW_LATENCY);
-                      }"""
-          if old_performance in engine_source:
-              engine_source = engine_source.replace(old_performance, new_performance, 1)
-          elif "if (android.os.Build.VERSION.SDK_INT >= 26)" not in engine_source:
-              # The package may use a different indentation level; patch the method call itself.
-              old_call = "                    .setPerformanceMode(AudioTrack.PERFORMANCE_MODE_LOW_LATENCY);"
-              if old_call not in engine_source:
-                  raise SystemExit("Não encontrei setPerformanceMode para proteger em Android 24/25.")
-              engine_source = engine_source.replace(
-                  old_call,
-                  "                    ;\n            if (android.os.Build.VERSION.SDK_INT >= 26) {\n                builder.setPerformanceMode(AudioTrack.PERFORMANCE_MODE_LOW_LATENCY);\n            }",
-                  1
-              )
-          engine.write_text(engine_source)
-
-          # Confirm the effective AudioTrack route after Android accepts a selection.
-          native_audio_file = Path("native-audio.js")
-          native_audio_source = native_audio_file.read_text()
-          route_success = """  }else{
-    nativeOutputStatus(id<0?'Áudio no alto-falante':'Áudio direcionado para '+e.target.selectedOptions[0].text);
-  }
-};"""
-          route_confirmed = """  }else{
-    nativeOutputStatus(id<0?'Áudio no alto-falante':'Verificando saída selecionada…');
-    setTimeout(()=>{
-      try{
-        const routed=Android.routedOutput();
-        const devices=JSON.parse(Android.outputDevices()||'[]');
-        const actual=devices.find(device=>Number(device.id)===Number(routed));
-        const confirmed=id<0?!!(actual&&actual.speaker):Number(routed)===id;
-        nativeOutputStatus(confirmed
-          ?'Saída confirmada: '+(actual?.name||'dispositivo de áudio')
-          :'Android ainda não confirmou a rota solicitada; confira o diagnóstico de áudio.');
-      }catch(_){nativeOutputStatus('Não foi possível confirmar a rota efetiva do áudio.')}
-    },650);
-  }
-};"""
-          if route_success in native_audio_source:
-              native_audio_source = native_audio_source.replace(route_success, route_confirmed, 1)
-          elif "Android ainda não confirmou a rota solicitada" not in native_audio_source:
-              raise SystemExit("Não encontrei a confirmação de saída no seletor nativo.")
-          native_audio_file.write_text(native_audio_source)
-
           # Expose diagnostics through the existing local-only WebView bridge.
           bridge_anchor = "        @JavascriptInterface public float meter() { return audioEngine == null ? 0f : audioEngine.meterPeak(); }"
           bridge_code = bridge_anchor + "\n        @JavascriptInterface public String audioStats() { return audioEngine == null ? \"{}\" : audioEngine.diagnostics(); }"

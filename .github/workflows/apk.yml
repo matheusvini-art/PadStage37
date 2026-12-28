@@ -479,6 +479,9 @@ jobs:
       - name: Testar decodificação do protocolo MIDI
         run: node scripts/midi-protocol-tests.mjs
 
+      - name: Testar geometria e interação do teclado virtual
+        run: node scripts/virtual-keyboard-tests.mjs
+
       - name: Validar montagem do mixer e repertório
         run: |
           set -euo pipefail

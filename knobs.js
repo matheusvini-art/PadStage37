@@ -1,13 +1,13 @@
-const FN={'Nenhuma':null,'Volume master':'master','Volume bateria':'drums','Volume teclado e pads':'pad','Delay':'delay','Reverb':'reverb','Ambiência':'ambiencia','Brilho do teclado':'bright','BPM':'bpm'};
+const FN={'Nenhuma':null,'Volume master':'master','Volume bateria':'drums','Volume teclado e pads':'pad','Principal · Fader 1':'f1','Camada 2 · Fader 2':'f2','Camada 3 · Fader 3':'f3','Camada 4 · Fader 4':'f4','Delay':'delay','Reverb':'reverb','Ambiência':'ambiencia','Brilho do teclado':'bright','BPM':'bpm'};
 const knobs=()=>S.knobs||=['master','delay','reverb','ambiencia','drums','pad','bright','bpm'].map(f=>({f,cc:null,channel:null}));
 let kwait=null,kwaitCandidate=null;
 const ccMotion=new Map();
 const bright=v=>{if(bus.bright)bus.bright.frequency.value=300*60**v};
-const knobValue=f=>f==='bpm'?Math.max(0,Math.min(1,((S.bpm||90)-40)/200)):f==='bright'?(S.bright??1):(S.mix[f]??0);
+const knobValue=f=>f==='bpm'?Math.max(0,Math.min(1,((S.bpm||90)-40)/200)):f==='bright'?(S.bright??1):/^f[1-4]$/.test(f)?(layers()[Number(f[1])-1]?.v??0):(S.mix[f]??0);
 function turn(f,v){if(!f)return;v=Math.max(0,Math.min(1,v));
  if(f==='bpm'){S.bpm=Math.round(40+v*200);$('bpm').value=S.bpm;if(ac&&bus.dtime)bus.dtime.delayTime.value=45/S.bpm;info();save()}
  else if(f==='bright'){S.bright=v;bright(v);save()}
- else if($('m_'+f))setMix(f,v)}
+ else if(/^f[1-4]$/.test(f)||$('m_'+f))setMix(f,v)}
 const kbox=el('section',{},el('h2',{textContent:'Controles físicos K1 a K8'}));kbox.className='control-surface knobs-panel';
 const krows=[...Array(8)].map((_,i)=>{const sel=el('select'),b=el('button'),dial=el('input',{type:'range',min:0,max:1,step:.01,className:'knob-dial','aria-label':'Ajuste K'+(i+1)});dial.oninput=()=>turn(knobs()[i].f,+dial.value);sel.append(...Object.entries(FN).map(([n,f])=>new Option(n,f||'')));
  sel.onchange=()=>{knobs()[i].f=sel.value;save();kfill()};

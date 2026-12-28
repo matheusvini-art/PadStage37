@@ -60,23 +60,11 @@ elif "float blockPeak = 0f;" in engine:
 elif "            for (int frame = 0; frame < BLOCK; frame++) {" not in engine:
     raise SystemExit("Audio: render loop anchor not found.")
 
-old_inline_limiter = """            // One stereo-linked gain per 4 ms block prevents inter-channel image shifts.
-            // Attack is immediate; release is smoothed over roughly 50 ms.
-            float targetGain = blockPeak > .88f ? (.88f / blockPeak) : 1f;
-            if (targetGain < limiterGain) limiterGain = targetGain;
-            else limiterGain += (1f - limiterGain) * .08f;
-            for (int frame = 0; frame < BLOCK; frame++) {
-                float outL = clamp(l[frame] * limiterGain, -.90f, .90f);
-                float outR = clamp(r[frame] * limiterGain, -.90f, .90f);
-                pcm[frame * 2] = (short) (outL * 32767f);
-                pcm[frame * 2 + 1] = (short) (outR * 32767f);
-                float outputPeak = Math.max(Math.abs(outL), Math.abs(outR));
-                if (outputPeak > meterPeak) meterPeak = outputPeak;
-            }
-"""
-engine = replace_once(engine, old_inline_limiter,
-                      "            meterPeak = limiter.process(l, r, pcm, BLOCK);\n",
-                      "Audio block limiter integration")
+render_anchor = "            long renderElapsed = System.nanoTime() - renderStartedNanos;"
+if "meterPeak = limiter.process(l, r, pcm, BLOCK);" not in engine:
+    engine = replace_once(engine, render_anchor,
+                          "            meterPeak = limiter.process(l, r, pcm, BLOCK);\n" + render_anchor,
+                          "Audio block limiter integration")
 
 engine = engine.replace("    private float limiterGain = 1f;\n", "", 1)
 if "private final StereoBlockLimiter limiter = new StereoBlockLimiter();" not in engine:

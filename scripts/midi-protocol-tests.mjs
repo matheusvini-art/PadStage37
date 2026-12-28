@@ -6,6 +6,7 @@ const source = readFileSync('app.js', 'utf8');
 assert.ok(!source.includes('when explicitly enabled.\\n  const i='), 'Comentário não pode engolir a declaração de roteamento MIDI.');
 assert.ok(source.includes("const i=S.ch10!==false?S.pads.findIndex(p=>p.note===a&&(p.channel??9)===channel):-1"), 'Roteamento dos pads por nota e canal MIDI está ausente.');
 assert.ok(source.includes('S.pads[target].channel=channel'), 'O MIDI Learn dos pads precisa persistir o canal aprendido.');
+assert.ok(source.includes("if(learning&&target!==null){S.pads[target].note=a;S.pads[target].channel=channel"), 'O aprendizado do pad deve capturar nota e canal antes de encaminhar a nota ao teclado.');
 const start = source.indexOf('function decodeMidiMessage(data)');
 const end = source.indexOf('\nfunction midi(', start);
 assert.ok(start >= 0 && end > start, 'decodeMidiMessage não foi encontrado ou não está isolado.');

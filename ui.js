@@ -91,6 +91,91 @@ keyboardChannelSelect.onchange=()=>{S.keyboardChannel=Number(keyboardChannelSele
 box.append(el('label',{className:'keyboard-channel-setting'},'Canal do teclado (padrão: 1)',keyboardChannelSelect));
 const deck=div('performance-deck',faderPanel,padsSection);
 quick.hidden=true;lb.hidden=true;st.hidden=true;
+const LCD_ANIMATION_MODES=[
+  {value:0,label:'Pulse'},
+  {value:1,label:'Wave'},
+  {value:2,label:'Particles'},
+  {value:3,label:'Spectrum'},
+  {value:4,label:'Aurora'},
+  {value:-1,label:'Original'}
+];
+const readLcdAnimation=()=>{
+  try{
+    const value=Number(localStorage.getItem('padstage37.lcdAnimation'));
+    return Number.isInteger(value)&&value>=-1&&value<=4?value:-1;
+  }catch(_){return -1}
+};
+let selectedLcdAnimation=readLcdAnimation();
+const lcdAnimationStatus=el('small',{
+  className:'lcd-animation-status',
+  textContent:'Conecte o SMK-37 por USB · requer firmware LCD compatível'
+});
+const lcdAnimationButtons=LCD_ANIMATION_MODES.map(item=>{
+  const button=action(item.label,()=>setPhysicalLcdAnimation(item.value),'lcd-animation-choice');
+  button.dataset.mode=String(item.value);
+  return button;
+});
+const lcdAnimationPanel=div('lcd-animation-panel',
+  div('lcd-animation-heading',
+    div('lcd-animation-title',
+      el('span',{className:'eyebrow',textContent:'HARDWARE DISPLAY'}),
+      el('strong',{textContent:'Animações da LCD física'}),
+      el('small',{textContent:'Escolha o visual que aparece no visor do SMK-37 Pro'})
+    ),
+    el('span',{className:'lcd-animation-badge',textContent:'SMK-37 PRO'})
+  ),
+  div('lcd-animation-options',...lcdAnimationButtons),
+  lcdAnimationStatus
+);
+function paintPhysicalLcdSelection(){
+  lcdAnimationButtons.forEach(button=>{
+    const active=Number(button.dataset.mode)===selectedLcdAnimation;
+    button.classList.toggle('on',active);
+    button.setAttribute('aria-pressed',String(active));
+  });
+}
+function setPhysicalLcdAnimation(mode){
+  const next=Number(mode);
+  if(!Number.isInteger(next)||next < -1||next > 4)return;
+  selectedLcdAnimation=next;
+  try{localStorage.setItem('padstage37.lcdAnimation',String(next))}catch(_){}
+  paintPhysicalLcdSelection();
+  if(!window.Android||typeof Android.sendLcdAnimation!=='function'){
+    lcdAnimationStatus.textContent='Controle físico disponível no app Android com o SMK-37 conectado';
+    return;
+  }
+  lcdAnimationStatus.textContent=next<0?'Enviando retorno à tela original…':'Enviando '+LCD_ANIMATION_MODES.find(item=>item.value===next).label+' para a LCD…';
+  try{Android.sendLcdAnimation(next)}
+  catch(_){lcdAnimationStatus.textContent='Não foi possível enviar o comando à LCD'}
+}
+window.__padStageLcdResult=(sent,value)=>{
+  if(!lcdAnimationStatus)return;
+  if(Number(sent)>0){
+    lcdAnimationStatus.textContent=Number(value)===127
+      ?'Comando de retorno enviado ao SMK-37'
+      :'Comando enviado à porta LCD do SMK-37 · '+LCD_ANIMATION_MODES[Number(value)]?.label;
+    lcdAnimationStatus.dataset.state='sent';
+  }else{
+    lcdAnimationStatus.textContent='SMK-37 não conectado ou sem porta MIDI de entrada disponível';
+    lcdAnimationStatus.dataset.state='waiting';
+  }
+};
+window.__padStageLcdDevices=devices=>{
+  const list=Array.isArray(devices)?devices:[];
+  const hasSmk=list.some(device=>{
+    const identity=[device?.name,device?.manufacturer,device?.product].filter(Boolean).join(' ').toUpperCase();
+    return (identity.includes('SMK-37')||identity.includes('SMK37')||identity.includes('M-VAVE SMK')||identity.includes('MVAVE SMK'))&&Number(device?.inputPorts)>0;
+  });
+  if(!hasSmk){
+    lcdAnimationStatus.textContent='Aguardando SMK-37 Pro com porta MIDI de entrada';
+    lcdAnimationStatus.dataset.state='waiting';
+    return;
+  }
+  /* Reapply the last selected mode after USB reconnect or activity recreation. */
+  setPhysicalLcdAnimation(selectedLcdAnimation);
+};
+paintPhysicalLcdSelection();
+
 const tools=div('play-tools',
   action('Tap tempo',()=>tap.click()),
   action('Metrônomo',()=>$('metro').click()),
@@ -262,7 +347,7 @@ window.__padStageReleaseVirtualKeys=()=>{
   for(const source of [...heldVirtualSources.keys()])releaseVirtualKey(source);
 };
 renderVirtualKeyboard(48);
-const play=el('section',{id:'performance-console',className:'play-console'},trackBar,virtualKeyboardSection,dialPanel,deck,tools);
+const play=el('section',{id:'performance-console',className:'play-console'},trackBar,lcdAnimationPanel,virtualKeyboardSection,dialPanel,deck,tools);
 document.querySelector('main').prepend(play);
 
 function refreshKnobs(){

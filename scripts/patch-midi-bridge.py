@@ -209,16 +209,19 @@ final class MidiStreamDecoder {
                 continue;
             }
 
-            if (systemCommonRemaining > 0) {
-                systemCommonRemaining--;
-                continue;
-            }
-
+            // A new status byte cancels an incomplete System Common message.
+            // Check it before consuming System Common data bytes.
             if (value >= 0x80) {
+                systemCommonRemaining = 0;
                 runningStatus = value;
                 int type = runningStatus & 0xf0;
                 expectedData = (type == 0xc0 || type == 0xd0) ? 1 : 2;
                 pendingCount = 0;
+                continue;
+            }
+
+            if (systemCommonRemaining > 0) {
+                systemCommonRemaining--;
                 continue;
             }
 

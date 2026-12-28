@@ -1,0 +1,73 @@
+name: SMK-37 Pro V016 — emulated USB SysEx probe
+
+on:
+  push:
+    branches:
+      - research/stock-v016-sysex-probe
+    paths:
+      - 'tools/v016/**'
+      - '.github/workflows/smk37-v016-emulator-probe.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  emulate-stock-v016:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout PadStage analysis tools
+        uses: actions/checkout@v4
+
+      - name: Fetch exact SMK-37 Pro V016 factory package
+        uses: actions/checkout@v4
+        with:
+          repository: m-vave/smk37_open
+          ref: main
+          path: upstream-open
+
+      - name: Fetch FM-1 / SMK-37 emulator
+        uses: actions/checkout@v4
+        with:
+          repository: joakimeriksson/fm1-emu
+          ref: master
+          path: fm1-emu
+
+      - name: Install native emulator build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libasound2-dev libx11-dev libxkbcommon-dev libxkbcommon-x11-dev \
+            libwayland-dev libxrandr-dev libxcursor-dev libxi-dev \
+            libxinerama-dev libgl1-mesa-dev
+
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Build the offline emulator
+        working-directory: fm1-emu
+        run: cargo build --release -p fm1-live
+
+      - name: Run the documented read-only identity query against stock V016 in emulation
+        shell: bash
+        env:
+          # This is sent only into the emulator, never to a physical keyboard.
+          FM1_USB_SEND: '7000:F0003245000000407FF7'
+          FM1_USB_TRACE: '1'
+        run: |
+          set -euo pipefail
+          mkdir -p fm1-emu/work
+          cd fm1-emu
+          ./target/release/fm1-live \
+            --fwsc ../upstream-open/sdk/firmware/SMK37-Pro-V16.fwsc \
+            --usb --shot 11000 --lcd-only \
+            2>&1 | tee ../v016-emulator-identity.log
+          grep -q 'usb out:' ../v016-emulator-identity.log
+          if ! grep -q 'usb in:' ../v016-emulator-identity.log; then
+            echo "The emulated V016 did not produce an incoming SysEx response to the identity query."
+            exit 1
+          fi
+          echo "PASS: the exact stock V016 package received an emulated USB SysEx query and returned MIDI data."
+          grep 'usb in:' ../v016-emulator-identity.log | tail -5
+          test -s work/lcd.ppm
+          echo "PASS: the emulator rendered the stock V016 LCD framebuffer to work/lcd.ppm."

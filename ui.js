@@ -174,61 +174,6 @@ window.__padStageLcdDevices=devices=>{
   window.dispatchEvent(new Event('padstage-session-change'));
 };
 paintPhysicalLcdSelection();
-  if(!window.Android||typeof Android.sendLcdAnimation!=='function'){
-    lcdAnimationStatus.textContent='Controle físico disponível no app Android com o SMK-37 conectado';
-    return;
-  }
-  lcdAnimationStatus.textContent=next<0?'Enviando retorno à tela original…':'Enviando '+LCD_ANIMATION_MODES.find(item=>item.value===next).label+' para a LCD…';
-  try{Android.sendLcdAnimation(next)}
-  catch(_){lcdAnimationStatus.textContent='Não foi possível enviar o comando à LCD'}
-}
-window.__padStageLcdResult=(sent,value)=>{
-  if(!lcdAnimationStatus)return;
-  if(Number(sent)>0){
-    const expected=Number(value);
-    lcdAckRequest=expected;
-    lcdAnimationStatus.textContent=expected===127
-      ?'Comando transmitido; aguardando confirmação do firmware para voltar à tela original…'
-      :'Comando transmitido; aguardando confirmação do firmware da LCD…';
-    lcdAnimationStatus.dataset.state='pending';
-    if(lcdAckTimer!==null)clearTimeout(lcdAckTimer);
-    lcdAckTimer=setTimeout(()=>{
-      if(lcdAckRequest===expected&&lcdAnimationStatus.dataset.state==='pending'){
-        lcdAnimationStatus.textContent='O comando saiu pela USB, mas o SMK-37 não confirmou a troca da LCD. O firmware V016 atual não está respondendo à extensão; é necessário firmware com suporte ao display PadStage.';
-        lcdAnimationStatus.dataset.state='unsupported';
-      }
-      lcdAckTimer=null;
-    },1200);
-  }else{
-    if(lcdAckTimer!==null){clearTimeout(lcdAckTimer);lcdAckTimer=null}
-    lcdAnimationStatus.textContent='SMK-37 não conectado ou sem porta MIDI de entrada disponível';
-    lcdAnimationStatus.dataset.state='waiting';
-  }
-};
-window.__padStageLcdAck=(value)=>{
-  const mode=Number(value);
-  if(!Number.isInteger(mode)||(mode!==127&&(mode<0||mode>4))||mode!==lcdAckRequest)return;
-  if(lcdAckTimer!==null){clearTimeout(lcdAckTimer);lcdAckTimer=null}
-  lcdAnimationStatus.textContent=mode===127
-    ?'Firmware confirmou o retorno à tela original do SMK-37'
-    :'Firmware confirmou a LCD física: '+LCD_ANIMATION_MODES.find(item=>item.value===mode)?.label;
-  lcdAnimationStatus.dataset.state='active';
-};
-window.__padStageLcdDevices=devices=>{
-  const list=Array.isArray(devices)?devices:[];
-  const hasSmk=list.some(device=>{
-    const identity=[device?.name,device?.manufacturer,device?.product].filter(Boolean).join(' ').toUpperCase();
-    return (identity.includes('SMK-37')||identity.includes('SMK37')||identity.includes('M-VAVE SMK')||identity.includes('MVAVE SMK'))&&Number(device?.inputPorts)>0;
-  });
-  if(!hasSmk){
-    lcdAnimationStatus.textContent='Aguardando SMK-37 Pro com porta MIDI de entrada';
-    lcdAnimationStatus.dataset.state='waiting';
-    return;
-  }
-  /* Reapply the last selected mode after USB reconnect or activity recreation. */
-  setPhysicalLcdAnimation(selectedLcdAnimation);
-};
-paintPhysicalLcdSelection();
 
 const tools=div('play-tools',
   action('Tap tempo',()=>tap.click()),

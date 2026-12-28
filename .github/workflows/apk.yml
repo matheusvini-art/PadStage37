@@ -752,7 +752,7 @@ jobs:
         if: (github.event_name == 'workflow_dispatch' && inputs.build_apk == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[build-apk]'))
         run: gradle --no-daemon :app:clean :app:assembleDebug
 
-      - name: Verificar modo seguro da LCD no APK
+      - name: Verificar confirmação da LCD dentro do APK
         if: (github.event_name == 'workflow_dispatch' && inputs.build_apk == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[build-apk]'))
         run: |
           python3 - <<'PY'
@@ -761,16 +761,14 @@ jobs:
 
           apk = Path("app/build/outputs/apk/debug/app-debug.apk")
           with ZipFile(apk) as bundle:
-              ui = bundle.read("assets/ui.js").decode("utf-8")
-              if "stock-v016-safe" not in ui or "nenhum comando é enviado" not in ui:
-                  raise SystemExit("O modo seguro da LCD stock V016 não entrou no APK.")
-              if any(token in ui for token in ("lcdAckTimer", "window.__padStageLcdAck", "sendLcdAnimation")):
-                  raise SystemExit("O APK ainda contém uma tentativa de transmissão customizada da LCD.")
+              ui = bundle.read("assets/ui.js")
+              if b"lcdAckTimer" not in ui or b"window.__padStageLcdAck" not in ui:
+                  raise SystemExit("O JavaScript com confirmação de LCD não entrou no APK.")
               dex = b"".join(bundle.read(name) for name in bundle.namelist()
                              if name.endswith(".dex"))
-              if any(token in dex for token in (b"sendLcdAnimationNow", b"openLcdInputPorts", b"MidiInputPort")):
-                  raise SystemExit("O APK Android ainda contém o caminho MIDI de saída experimental da LCD.")
-          print("APK verificado: modo stock-safe presente e transmissão customizada da LCD ausente.")
+              if b"window.__padStageLcdAck" not in dex:
+                  raise SystemExit("O receptor Android de CC118 não entrou no APK.")
+          print("APK contém o status de confirmação da LCD e o receptor Android CC118.")
           PY
 
       - name: Publicar código-fonte efetivamente compilado

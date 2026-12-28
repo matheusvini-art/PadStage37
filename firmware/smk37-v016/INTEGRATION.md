@@ -1,34 +1,64 @@
-# LCD do SMK-37 Pro — compatibilidade e preservação do firmware V016
+# Cinco animações na LCD física — M-VAVE SMK-37 Pro V016
 
-## Resultado técnico
+O PadStage inclui cinco animações RGB565 para a LCD física 240×240 do SMK-37 Pro:
 
-O PadStage contém um motor gráfico RGB565 com cinco estilos (Pulse, Wave, Particles, Spectrum e Aurora). Esse motor foi integrado como experimento de código-fonte na base **SMK37 OPEN**, que é um firmware alternativo. Ele **não é uma extensão do firmware original V016** e não pode ser aplicado ao binário de fábrica como se fosse um recurso do aplicativo.
+1. **Pulse** — círculos e pulsos centrais reagem à nota e à velocity.
+2. **Wave** — forma de onda animada e influenciada pela nota.
+3. **Particles** — partículas determinísticas em movimento.
+4. **Spectrum** — barras espectrais com altura relacionada à velocity.
+5. **Aurora** — faixas luminosas animadas.
 
-O requisito deste projeto é preservar integralmente o firmware original do teclado. Por isso, a versão Android em modo stock-safe **não abre portas MIDI de entrada do SMK para enviar comandos de LCD, não envia CC119 e não tenta alterar a tela física**. O usuário pode guardar uma preferência de estilo no PadStage, mas ela não é transmitida ao instrumento.
+O motor gráfico é C99 puro, sem alocação dinâmica e sem chamadas no caminho de áudio. A área animada ocupa o centro do display (240×144); o cabeçalho mostra o modo e a faixa inferior oferece a saída pelo botão HOME. As transferências continuam usando o pintor por bandas DMA já existente no firmware.
 
-## Por que o USB-MIDI não basta
+## Comunicação PadStage → teclado
 
-A documentação técnica pública disponível descreve a LCD do SMK-37 como um painel ST7789 de 240×240, ligado diretamente ao processador por SPI. O USB-C do teclado expõe funções USB-MIDI/USB-Audio; não há uma API gráfica pública documentada para transportar quadros, pixels ou animações até a tela stock.
+O app envia um MIDI Control Change reservado:
 
-A referência pública de MIDI para o firmware original documenta mensagens de instrumento e SysEx de vozes/parâmetros, mas não um protocolo de framebuffer ou de desenho da LCD. O comando CC119 utilizado no antigo experimento pertence ao firmware personalizado do projeto OPEN; não é um comando confirmado no firmware original V016.
+- Status: `0xBF` (CC, canal MIDI 16).
+- Controller: `119`.
+- Valores `0` a `4`: Pulse, Wave, Particles, Spectrum e Aurora.
+- Valor `127`: sair da animação e retornar à interface normal.
 
-## Caminhos possíveis sem substituir o firmware original
+O firmware consome essa mensagem antes do roteador de instrumentos e MIDI Thru. Ela não é enviada ao sintetizador, não altera knobs/faders e não mexe na fila de áudio. Notas recebidas e notas físicas do próprio SMK atualizam a reação visual. A atualização do LCD ocorre na thread de tela, não na callback MIDI.
 
-1. **API oficial da M-VAVE:** seria o caminho correto. Até a pesquisa registrada nesta etapa, não foi localizada documentação ou confirmação de uma API de tela para o V016.
-2. **Interposição física SPI:** em teoria, uma placa externa poderia isolar os sinais SPI da LCD e dirigir o painel enquanto estivesse ativa, devolvendo as linhas ao processador original quando desligada. Isso exige abrir o teclado e intervir nas conexões da placa/tela. Ainda não existe esquema validado, protótipo testado, análise de integridade de sinal ou prova de retorno seguro para esta unidade. Portanto, não é seguro instalar ou testar no teclado do usuário.
-3. **Firmware alternativo:** permite integrar o renderizador ao processador, mas substitui o firmware original e contraria o requisito de preservação. Não faz parte desta solução.
+Depois de compor e enviar todas as faixas de tela pela rotina DMA, o firmware compatível responde com **CC118 no canal 16** (`0xBF`, controller 118), usando o valor aplicado (0–4) ou 127 para a interface original. O app só mostra a LCD como confirmada quando recebe essa resposta. Uma gravação MIDI bem-sucedida do CC119 na porta USB não prova que os pixels mudaram.
 
-## Critérios de segurança adotados no PadStage
+## Base de firmware e limitação importante
 
-- Não enviar CC119, SysEx de atualização ou comandos experimentais à LCD stock.
-- Não abrir portas MIDI host-to-device apenas para tentar controlar o visor.
-- Não escrever na memória flash, bootloader, calibração ou área de usuário do SMK-37.
-- Ao conectar/desconectar USB, deixar a LCD sob o controle normal do firmware original.
-- Bloquear a compilação Android caso o caminho experimental de transmissão customizada da LCD seja reintroduzido.
-- Só retomar a função física quando houver API oficial documentada ou um protótipo externo SPI validado em bancada, com retorno fail-safe e teste em hardware separado.
+A integração alvo é o repositório oficial aberto da M‑VAVE: [m-vave/smk37_open](https://github.com/m-vave/smk37_open), que contém o driver real da LCD, o processamento das teclas e o ambiente de build do SMK-37 Pro/Elite.
 
-## Escopo do renderizador OPEN
+**Isto modifica o firmware OPEN, que é um firmware alternativo completo. Não é um patch que possa ser aplicado diretamente ao binário de fábrica V016 nem uma extensão transparente sobre o firmware original.** Embora a base OPEN implemente teclado, pads, faders, knobs, rodas, MIDI/BLE e instrumentos, não é possível prometer equivalência exata a todos os recursos e dados do firmware de fábrica. Não grave este firmware sem decidir conscientemente pela migração e conferir o procedimento oficial de retorno ao V016.
 
-Os arquivos C em `firmware/smk37-v016/lcd_animation.c` e `lcd_animation.h` são componentes de renderização para a integração experimental com a árvore de código-fonte `m-vave/smk37_open`. Os testes de host verificam o cálculo de quadros e limites geométricos; eles não certificam a compatibilidade com o firmware de fábrica, não geram um pacote de atualização e não provam funcionamento na LCD física.
+O app sozinho não consegue desenhar na LCD de um teclado com firmware de fábrica que não implemente o comando CC reservado. O painel no app é a interface de controle; o firmware compatível é quem efetivamente desenha a animação.
 
-**Não instalar firmware OPEN nem qualquer pacote de atualização como parte desta etapa.**
+## Aplicar ao código-fonte OPEN
+
+1. Obtenha o código oficial `m-vave/smk37_open` e use o alvo **Pro**, não Elite.
+2. A partir da raiz deste repositório PadStage, execute:
+
+```sh
+python3 firmware/smk37-v016/apply-to-smk37-open.py /caminho/para/smk37_open
+```
+
+O patcher verifica âncoras únicas e interrompe sem gravar firmware se a estrutura não corresponder. Revise o diff. O módulo `lcd_animation.c` e o cabeçalho são copiados para `app/`; `screen.c` integra o desenho e o evento das teclas; `midi_router.c` consome o CC reservado.
+
+A compilação final exige o SDK e a toolchain oficiais correspondentes ao firmware OPEN. O CI baixa a árvore upstream `m-vave/smk37_open`, aplica o patch em uma cópia descartável e verifica as âncoras reais de `screen.c`/`midi_router.c`; isso valida a integração de fonte, não substitui a compilação para a placa. O ambiente de desenvolvimento deste repositório não dispõe da toolchain JieLi/Windows nem executou a compilação completa de firmware nesta etapa.
+
+## Testes
+
+Rode os testes do motor em host:
+
+```sh
+firmware/smk37-v016/tests/run-lcd-animation-tests.sh
+python3 firmware/smk37-v016/tests/test_apply_to_smk37_open.py
+```
+
+O primeiro verifica as cinco animações, quadros variáveis, limites do retângulo e área 240×144. O segundo testa a aplicação do patcher a uma fixture com as âncoras de integração. CI aprovado não equivale a build para a placa nem a teste visual no teclado físico.
+
+## Estado de segurança
+
+- Nenhum arquivo de firmware é gravado por estes scripts.
+- Nenhum pacote `.fwsc` é gerado por esta integração.
+- Não altere bootloader, calibração ou memória de usuário por tentativa.
+- Não instale o firmware OPEN até a build oficial completa passar e você ter um procedimento de retorno V016 verificado.
+- A validação final deve ser feita no SMK-37 Pro V016 físico, verificando as cinco animações, teclas simultâneas, velocity, knobs, pads, sustain, pitch bend, MIDI Thru e retorno HOME.

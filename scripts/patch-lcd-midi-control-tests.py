@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+import os
 import subprocess
 import sys
 import tempfile
@@ -9,53 +10,67 @@ script = repo / "scripts/patch-lcd-midi-control.py"
 fixture = r'''package com.padstage.app;
 import android.media.midi.*;
 import android.webkit.*;
+import java.io.*;
 import java.util.*;
+import android.os.*;
+import org.json.*;
 class MainActivity {
+    private MidiManager midi;
+    private Handler ui;
+    private final Set<Integer> wantedDevices = new HashSet<>();
+    private final Map<Integer, MidiDevice> openDevices = new HashMap<>();
     private final Map<Integer, List<MidiOutputPort>> openPorts = new HashMap<>();
-    private void sendMidiEvent(int deviceId, int portIndex, int[] values) {}
-    private void disconnectMidi(int id) {}
-    class Bridge {
-        @JavascriptInterface public void scan() {}
+    private final Map<Integer, String> midiStates = new HashMap<>();
+    private String midiLastError = "";
+    private void close(Closeable c) {}
+    private void js(String code) {}
+    private void connectMidi(MidiDeviceInfo info) {
+        final int deviceId = info.getId();
+        final String deviceName = String.valueOf(info.getProperties().getString(MidiDeviceInfo.PROPERTY_NAME));
+        MidiDevice device = null;
+        List<MidiOutputPort> ports = new ArrayList<>();
+        openPorts.put(deviceId, ports);
     }
+    private void sendMidiEvent(int deviceId, int portIndex, int[] values) {
+        JSONArray data = new JSONArray();
+    }
+    private void disconnectMidi(int id) {
+        wantedDevices.remove(id);
+        List<MidiOutputPort> ports = openPorts.remove(id);
+    }
+    private void announceMidiDevices() {
+        JSONArray devices = new JSONArray();
+        JSONObject row = new JSONObject();
+                    row.put("inputPorts", info.getInputPortCount());
+    }
+    class Bridge {
+        @JavascriptInterface public void scan() { ui.post(MainActivity.this::scanMidi); }
+    }
+    private void scanMidi() {}
 }
 '''
-
-
-def run_gate(root: Path) -> subprocess.CompletedProcess:
-    return subprocess.run(
-        [sys.executable, str(script)],
-        cwd=root,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-
-
 with tempfile.TemporaryDirectory() as tmp:
     root = Path(tmp)
     target = root / "app/src/main/java/com/padstage/app/MainActivity.java"
     target.parent.mkdir(parents=True)
-    target.write_text(fixture, encoding="utf-8")
-
-    result = run_gate(root)
-    if result.returncode != 0:
-        print(result.stdout)
-        print(result.stderr, file=sys.stderr)
-        raise SystemExit("Safe Android MIDI bridge should pass the LCD safety gate.")
-    assert target.read_text(encoding="utf-8") == fixture
-
-    # Every legacy/custom LCD-output path must make the build fail closed.
-    for token in (
-        "MidiInputPort",
-        "openInputPort(",
-        "openLcdInputPorts",
-        "sendLcdAnimationNow",
-        "CC119",
-        "window.__padStageLcdAck",
-    ):
-        target.write_text(fixture + "\n// legacy marker: " + token + "\n", encoding="utf-8")
-        blocked = run_gate(root)
-        assert blocked.returncode != 0, f"Unsafe token was not blocked: {token}"
-        assert token in blocked.stderr, f"Blocked-token diagnostic missing: {token}"
-
-print("Android stock V016 LCD safety gate tests: PASS")
+    target.write_text(fixture)
+    try:
+        subprocess.run([sys.executable, str(script)], cwd=root, check=True, capture_output=True, text=True)
+    except subprocess.CalledProcessError as error:
+        print(error.stdout or "")
+        print(error.stderr or "", file=sys.stderr)
+        raise
+    patched = target.read_text()
+    assert "Map<Integer, List<MidiInputPort>> openLcdInputPorts" in patched
+    assert "import android.media.midi.MidiInputPort;" in patched
+    assert "device.openInputPort(inputIndex)" in patched
+    assert "0xbf" in patched and "119" in patched
+    assert "private static boolean isSmk37Device" in patched
+    assert "openLcdInputPorts.remove(id)" in patched
+    assert "@JavascriptInterface public void sendLcdAnimation(int mode)" in patched
+    assert "MainActivity.this.sendLcdAnimationNow(mode)" in patched
+    assert "byte[] command = new byte[] {(byte) 0xbf, (byte) 119, (byte) value};" in patched
+    assert "identity.contains(\"SMK-37\")" in patched
+    assert "values[0] == 0xbf && values[1] == 118" in patched
+    assert "window.__padStageLcdAck" in patched
+print("Android SMK-37 LCD command patcher tests: PASS")

@@ -95,7 +95,7 @@ function midi({data}){
 function setMix(k,v){S.mix[k]=v;if(bus[k])bus[k].gain.value=v;$('m_'+k).value=v;save()}
 function draw(){
  $('drums').replaceChildren(...S.pads.slice(bank*8,bank*8+8).map((p,j)=>{const i=bank*8+j,b=document.createElement('button');b.className='pad'+(target===i?' learn':'');b.style.setProperty('--c',p.color);b.style.setProperty('--pad-index',j);b.textContent=p.name;
-  const activate=async()=>{try{await init();if(learning){target=i;draw();$('status').textContent='Pad '+(i+1)+' selecionado · toque o pad físico do SMK-37'}else if(editing)open(i);else hit(i)}catch(error){$('status').textContent='Falha ao iniciar o pad '+(i+1)+': '+(error&&error.message||'erro de áudio')}};
+  const activate=async()=>{try{await init();if(learning){if(typeof kwait!=='undefined')kwait=null;target=i;draw();$('status').textContent='Pad '+(i+1)+' selecionado · toque o pad físico do SMK-37'}else if(editing)open(i);else hit(i)}catch(error){$('status').textContent='Falha ao iniciar o pad '+(i+1)+': '+(error&&error.message||'erro de áudio')}};
   b.onpointerdown=e=>{if(e.button!==undefined&&e.button!==0)return;e.preventDefault();activate()};b.onclick=e=>{if(e.detail===0)activate()};return b}));
  for(const k in S.mix)$('m_'+k).value=S.mix[k];
  $('bpm').value=S.bpm;$('timbre').value=S.timbre;$('set').replaceChildren(new Option('Carregar set…',''),...Object.keys(sets).map(n=>new Option(n)));
@@ -107,7 +107,7 @@ $('ok').onclick=async()=>{Object.assign(S.pads[cur],{name:$('en').value,color:$(
  const f=$('ef').files[0];try{if(f){const buf=await f.arrayBuffer();const id=Date.now()+'-'+cur;samples[id]=await ac.decodeAudioData(buf.slice(0));await db('readwrite',s=>s.put(buf,id));S.pads[cur].sample=id}}catch{alert('Não consegui salvar esse áudio.')}
  save();$('dlg').close();draw()};
 
-for(const k in S.mix){const l=document.createElement('label');l.textContent=k[0].toUpperCase()+k.slice(1);const r=document.createElement('input');Object.assign(r,{id:'m_'+k,type:'range',min:0,max:1,step:.01});r.oninput=()=>setMix(k,+r.value);r.onpointerdown=()=>{if(learning){target=k;$('status').textContent='mova um fader para '+k}};l.append(r);$('mix').append(l)}
+for(const k in S.mix){const l=document.createElement('label');l.textContent=k[0].toUpperCase()+k.slice(1);const r=document.createElement('input');Object.assign(r,{id:'m_'+k,type:'range',min:0,max:1,step:.01});r.oninput=()=>setMix(k,+r.value);r.onpointerdown=()=>{if(learning){if(typeof kwait!=='undefined')kwait=null;target=k;$('status').textContent='mova um fader para '+k}};l.append(r);$('mix').append(l)}
 $('keys').append(...NOTES.map((n,i)=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>playDrone(i);return b}));
 $('start').onclick=init;
 $('bank').onclick=()=>{bank^=1;$('bank').textContent='Banco '+'AB'[bank];draw()};

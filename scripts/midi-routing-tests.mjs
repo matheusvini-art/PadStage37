@@ -21,7 +21,7 @@ const pads=[{note:36,channel:9},{note:38,channel:9}];
 const learnPads=[{note:36,channel:9,cc:null},{note:40,channel:9,cc:null}];
 assert.equal(api.learnNote(learnPads,1,36,9),true);
 assert.equal(learnPads[0].note,null,'learning a duplicate note must clear the previous pad assignment');
-assert.deepEqual({...learnPads[1]},{note:36,channel:9,cc:null});
+assert.deepEqual({...learnPads[1]},{note:36,channel:9,cc:null,source:null});
 assert.equal(api.learnCC(learnPads,0,22,4,'SMK-37 · Porta 1'),true);
 assert.deepEqual({...learnPads[0]},{note:null,channel:4,cc:22,source:'SMK-37 · Porta 1'});
 assert.equal(api.learnNote(learnPads,7,60,0),false,'invalid pad indexes must not mutate state');

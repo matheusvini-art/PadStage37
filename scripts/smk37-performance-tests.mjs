@@ -11,7 +11,7 @@ assert.equal(learn.shouldSuppressPerformanceEvent('channelPressure','fader'), tr
 assert.equal(learn.shouldSuppressPerformanceEvent('noteOff','knob'), false);
 
 const source = readFileSync('app.js', 'utf8');
-assert.ok(!source.includes('when explicitly enabled.\\n  const i='), 'Comentário não pode engolir a declaração de roteamento MIDI.');
+assert.ok(!source.includes('when explicitly enabled.'+String.fromCharCode(10)+'  const i='), 'Comentário não pode engolir a declaração de roteamento MIDI.');
 assert.ok(source.includes('midiNoteRouter.noteOn(event,S.pads,S.ch10!==false,sourceName)') && source.includes('midiNoteRouter.noteOff(event,sourceName)'), 'O roteamento deve emparelhar Note On/Off por canal e pitch.');
 assert.ok(source.includes("held[routed.key]=releasePending") && source.includes("init().then(startPhysicalVoice)") && source.includes("releaseVoice=keyNote(a,b/127)"), 'Teclas físicas devem aguardar o AudioTrack, iniciar a voz e preservar o vínculo Note On/Off por canal e nota.');
 assert.ok(source.includes("held[routed.key]?.(.08);delete held[routed.key]"), 'Note Off deve liberar a mesma voz física que foi iniciada.');
@@ -25,9 +25,9 @@ assert.ok(knobs.includes("Configure este encoder como CC no MIDI Suite") && knob
 assert.ok(knobs.includes("if(kwait!==null){") && knobs.includes("return;"), 'MIDI Learn precisa bloquear o evento antes de chegar ao sintetizador.');
 assert.ok(knobs.includes("'Principal · Fader 1':'f1'") && knobs.includes("'Camada 2 · Fader 2':'f2'") && knobs.includes("'Camada 3 · Fader 3':'f3'") && knobs.includes("'Camada 4 · Fader 4':'f4'") && knobs.includes("/^f[1-4]$/.test(f)"), 'Os knobs físicos devem controlar independentemente o volume de cada camada.');
 const start = source.indexOf('function decodeMidiMessage(data)');
-const end = source.indexOf('\\nfunction midi(', start);
+const end = source.indexOf(String.fromCharCode(10)+'function midi(', start);
 assert.ok(start >= 0 && end > start, 'decodeMidiMessage não foi encontrado ou não está isolado.');
-const isolated = source.slice(start, end) + '\\nglobalThis.decodeMidiMessage = decodeMidiMessage;';
+const isolated = source.slice(start, end) + String.fromCharCode(10)+'globalThis.decodeMidiMessage = decodeMidiMessage;';
 const sandbox = {};
 vm.runInNewContext(isolated, sandbox, { timeout: 1000 });
 const decode = data => JSON.parse(JSON.stringify(sandbox.decodeMidiMessage(data)));

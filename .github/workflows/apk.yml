@@ -559,7 +559,7 @@ jobs:
           metric_anchor = "const diag=card('Diagnóstico',info2,el('p',{},test,' ',redo),logBox);"
           metric_code = """const audioMetrics=el('p',{className:'audio-metrics',textContent:'Métricas nativas aguardando áudio.'});
           diag.append(audioMetrics);
-          const updateAudioMetrics=()=>{if(!window.Android||!Android.audioStats){audioMetrics.textContent='Métricas nativas indisponíveis neste ambiente.';return}try{const x=JSON.parse(Android.audioStats());audioMetrics.textContent='AudioTrack · '+x.sampleRate+' Hz · bloco '+x.blockFrames+'f ('+x.blockMs.toFixed(2)+' ms) · buffer '+x.bufferFrames+'/'+x.bufferCapacityFrames+'f · underruns '+x.underruns+' · render '+x.lastRenderMs.toFixed(2)+' ms (máx. '+x.maxRenderMs.toFixed(2)+' ms) · carga '+x.renderLoadPercent.toFixed(1)+'% · vozes '+x.activeVoices+'/64 · cortes '+x.voiceSteals}catch{audioMetrics.textContent='Não foi possível ler as métricas do motor nativo.'}};
+          const updateAudioMetrics=()=>{if(!window.Android||!Android.audioStats){audioMetrics.textContent='Métricas nativas indisponíveis neste ambiente.';return}try{const x=JSON.parse(Android.audioStats());audioMetrics.textContent='AudioTrack · '+x.sampleRate+' Hz · bloco '+x.blockFrames+'f ('+x.blockMs.toFixed(2)+' ms) · buffer '+x.bufferFrames+'/'+x.bufferCapacityFrames+'f · underruns '+x.underruns+' · render '+x.lastRenderMs.toFixed(2)+' ms (máx. '+x.maxRenderMs.toFixed(2)+' ms) · carga '+x.renderLoadPercent.toFixed(1)+'% · prazo excedido '+x.renderDeadlineMisses+' · soma pré-EQ '+x.mixInputPeak.toFixed(2)+' · pico pré-limit '+x.preLimiterPeak.toFixed(2)+' · redução '+Math.abs(x.limiterReductionDb).toFixed(1)+' dB (ganho '+x.limiterGain.toFixed(2)+') · amostras atenuadas '+x.limiterAttenuatedSamples+' · clipping '+x.limiterClippedSamples+' · inválidas '+x.limiterSanitizedSamples+' · blocos limitados '+x.limiterActiveBlocks+' · teclas '+x.activeKeyVoices+'/64 · pads '+x.activePadVoices+'/32 · cortes '+x.voiceSteals}catch{audioMetrics.textContent='Não foi possível ler as métricas do motor nativo.'}};
           setInterval(()=>{if(!diag.hidden)updateAudioMetrics()},1500);"""
           if metric_anchor in final_source:
               final_source = final_source.replace(metric_anchor, metric_anchor + "\n" + metric_code, 1)
@@ -595,6 +595,11 @@ jobs:
               "limitador estéreo isolado": "limiter.process(l, r, pcm, BLOCK)" in engine and "class StereoBlockLimiter" in limiter,
               "sanitização DSP e PCM16": "Float.isNaN(value)" in limiter and "Float.isInfinite(value)" in limiter and "32767f" in limiter,
               "limite de pico e ganho estéreo único": "PEAK_TARGET = 0.88f" in limiter and "targetGain" in limiter and "gain" in limiter,
+              "pico do mixer antes do EQ": "mixInputPeak = blockMixInputPeak" in engine,
+              "pico imediatamente antes do limitador": "preLimiterPeak = limiter.inputPeak()" in engine,
+              "redução e amostras atenuadas pelo limitador": "gainReductionDb" in limiter and "attenuatedSamples" in limiter and "clippedSamples" in limiter,
+              "contabilização de blocos fora do orçamento": "renderDeadlineMisses++" in engine,
+              "contagem independente de vozes": "activeKeyVoices" in engine and "activePadVoices" in engine,
               "fila MIDI ordenada": "ArrayDeque<String> midiPendingEvents" in activity,
               "entrega MIDI em lotes": "private void flushMidiEvents()" in activity and "window.__midiBatch" in bridge,
               "lote limitado por execução": "count < 256" in activity,

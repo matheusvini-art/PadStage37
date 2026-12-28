@@ -169,3 +169,23 @@ O workflow `52409468574` executou o firmware stock V016 no emulador com USB anex
 Porém, os três endereços de instrução inicialmente escolhidos como candidatos (`0x02009956`, `0x02011424` e `0x0202DE7C`) não foram atingidos pelos breakpoints nessa sessão. Isso significa que os endereços/hipóteses iniciais ainda não identificam pontos de execução úteis nesse cenário; não é evidência de uma chamada gráfica nem de que o comando de identidade alterou a tela.
 
 Foi preparada uma comparação seguinte, run `52409816220`, com a mesma duração, primeiro sem SysEx e depois com a consulta de identidade, observando entradas de funções candidatas do caminho MIDI/USB e do desenho LCD. O objetivo é separar atualizações normais da interface das atualizações relacionadas à mensagem USB.
+
+
+### 7.7 Comparação com o Screen Cast do projeto Skiff
+
+Foi examinada a interface documentada em `illuminus5/skiff/web/EDITOR_PROTOCOL.md`:
+
+- Comando `83 CAST`: inicia/interrompe o envio de registros do próprio teclado para o host. O fluxo é teclado → computador. O host mantém uma cópia da aplicação Skiff no navegador e reproduz os eventos para desenhar uma tela correspondente; o firmware não envia um framebuffer bruto para ser escrito na LCD.
+- Comando `84 PANEL`: envia estados de botões/teclas/encoders para o firmware Skiff, como se os controles físicos tivessem sido acionados. Não é uma API para escrever pixels; a LCD muda porque a aplicação executa suas próprias telas nativas.
+- A documentação da edição informa que o Screen tab para SMK-37 Pro requer Skiff 2.7 e que o teclado precisa primeiro estar no V016 para então instalar Skiff. Isso substitui o firmware stock, contrariando a exigência deste projeto.
+
+Referências públicas:
+- `https://github.com/illuminus5/skiff/blob/main/web/EDITOR_PROTOCOL.md`
+- `https://github.com/illuminus5/skiff/blob/main/SMK37.md`
+- `https://github.com/illuminus5/skiff/releases`
+
+Conclusão: Screen Cast é uma solução de espelhamento/reconstrução da interface do firmware alternativo, não uma interface de controle gráfico da LCD disponível no V016. Não será usada como solução PadStage porque exige firmware alternativo.
+
+### 7.8 Próxima análise dinâmica
+
+A primeira seleção de endereços de breakpoint não foi executada no cenário do emulador; além disso, `fm1-live` não implementa o mecanismo `FM1_BREAK_PCS` do binário CLI `fm1-emu`. A abordagem foi substituída por `FM1_TPROF` do próprio `fm1-live`: comparar amostras dos PCs executados nos dois núcleos entre 1020 e 1060 ms, após a consulta enviada aos 1000 ms, contra a mesma janela sem a consulta. Essa é uma amostragem temporal e não, isoladamente, prova de chamada ou escrita de pixels.

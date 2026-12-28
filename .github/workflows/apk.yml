@@ -516,6 +516,9 @@ jobs:
           final_file.write_text(final_source)
           PY
 
+      - name: Endurecer compatibilidade e confirmação da rota de áudio
+        run: python3 scripts/patch-native-audio.py
+
       - name: Validar scripts JavaScript
         run: |
           set -euo pipefail

@@ -1,0 +1,70 @@
+name: SMK-37 Pro V016 — USB MIDI to LCD task trace
+
+on:
+  push:
+    branches:
+      - research/stock-v016-sysex-probe
+    paths:
+      - 'tools/v016/summarize_emu_breakpoints.py'
+      - '.github/workflows/smk37-v016-midiroute-trace.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  trace-stock-v016:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout PadStage analysis tools
+        uses: actions/checkout@v4
+
+      - name: Fetch exact SMK-37 Pro V016 package
+        uses: actions/checkout@v4
+        with:
+          repository: m-vave/smk37_open
+          ref: main
+          path: upstream-open
+
+      - name: Fetch FM-1 / SMK-37 emulator
+        uses: actions/checkout@v4
+        with:
+          repository: joakimeriksson/fm1-emu
+          ref: master
+          path: fm1-emu
+
+      - name: Install emulator native dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libasound2-dev libx11-dev libxkbcommon-dev \
+            libxkbcommon-x11-dev libwayland-dev libxrandr-dev libxcursor-dev \
+            libxi-dev libxinerama-dev libgl1-mesa-dev
+
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Build emulator
+        working-directory: fm1-emu
+        run: cargo build --release -p fm1-live
+
+      - name: Trace stock V016 task entry and USB parser candidates
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/v016-traces"
+          cd fm1-emu
+          for pc in 0x02009956 0x02011424 0x0202DE7C; do
+            label=$(printf '%s' "$pc" | sed 's/^0x//')
+            FM1_USB_SEND='1000:F0003245000000407FF7' \
+            FM1_USB_TRACE=1 \
+            FM1_LCD_TRACE=1 \
+            FM1_BREAK_PCS="$pc" \
+            FM1_BREAK_MAX=5 \
+            ./target/release/fm1-live \
+              --fwsc ../upstream-open/sdk/firmware/SMK37-Pro-V16.fwsc \
+              --usb --shot 2500 --lcd-only \
+              > "$RUNNER_TEMP/v016-traces/$label.log" 2>&1
+            python ../tools/v016/summarize_emu_breakpoints.py \
+              "$RUNNER_TEMP/v016-traces/$label.log" "$pc"
+          done
+          echo "All traces used only the V016 emulator; no USB packet was sent to a physical keyboard."

@@ -387,3 +387,74 @@ visualIntro.onchange=()=>{padVisualPrefs.intro=visualIntro.checked;store('padVis
 cfg.append(visualCard);
 applyPadVisualPrefs();
 window.__padStageNavigate=go2;
+
+/* Opt-in raw MIDI monitor: supports protocol discovery without changing the audio path. */
+const midiCaptureLabel=el('select',{'aria-label':'Controle que será testado'});
+[
+  ['Teclas (37)','Teclas (37)'],
+  ['Pads 1–16','Pads 1–16'],
+  ['Pads 17–32','Pad Bank 17–32'],
+  ['Knobs K1–K8','Knobs K1–K8'],
+  ['Knobs K9–K16','Knobs K9–K16'],
+  ['Faders F1–F4','Faders F1–F4'],
+  ['Faders F5–F8','Faders F5–F8'],
+  ['Pitch / Mod','Pitch / Mod'],
+  ['Pedal','Pedal'],
+  ['Botões físicos','Botões físicos'],
+  ['ARP / Note Repeat / Scale / Chord','ARP / Note Repeat / Scale / Chord'],
+  ['Patch / PARA / FX / SEQ','Patch / PARA / FX / SEQ'],
+  ['Outro','Outro']
+].forEach(([value,label])=>midiCaptureLabel.append(new Option(label,value)));
+const midiCaptureState=el('p',{className:'midi-capture-state','aria-live':'polite',textContent:'Captura desligada · nenhum evento está sendo registrado.'});
+const midiCaptureLog=el('pre',{className:'midi-capture-log',textContent:'Conecte o SMK-37 Pro, escolha um grupo e inicie uma captura.'});
+const midiCaptureCard=el('section',{className:'midi-capture-card'},
+  el('h2',{textContent:'Monitor MIDI do SMK-37 Pro'}),
+  el('p',{textContent:'Ferramenta de diagnóstico. Registra bytes MIDI brutos somente enquanto a captura estiver ligada; não altera notas, volumes nem o caminho de áudio. Capture um grupo de controles por vez.'}),
+  el('label',{},'Grupo em teste',midiCaptureLabel),
+  el('div',{className:'midi-capture-actions'},
+    action('Iniciar captura',()=>{window.PadStageMidiMonitor?.start(midiCaptureLabel.value);refreshMidiCapture()}),
+    action('Finalizar',()=>{window.PadStageMidiMonitor?.stop();refreshMidiCapture()}),
+    action('Exportar JSON',()=>exportMidiCapture()),
+    action('Limpar',()=>{window.PadStageMidiMonitor?.clear();refreshMidiCapture()})
+  ),
+  midiCaptureState,
+  midiCaptureLog
+);
+function refreshMidiCapture(){
+  const monitor=window.PadStageMidiMonitor;
+  if(!monitor){midiCaptureState.textContent='Monitor MIDI indisponível nesta versão.';return}
+  monitor.setLabel(midiCaptureLabel.value);
+  const state=monitor.status(),snapshot=monitor.snapshot();
+  midiCaptureState.textContent=(state.active?'CAPTURANDO':'Captura parada')+
+    ' · '+state.count+' eventos'+
+    (state.droppedEvents?' · '+state.droppedEvents+' eventos antigos descartados':'')+
+    ' · '+(state.durationMs/1000).toFixed(1)+' s';
+  const rows=snapshot.events.slice(-18).map((event,index)=>{
+    const hex=event.bytes.map(value=>value.toString(16).padStart(2,'0').toUpperCase()).join(' ');
+    return (snapshot.events.length- Math.min(18,snapshot.events.length)+index+1)+
+      '  +'+event.elapsedMs+' ms  '+event.captureLabel+'  '+event.sourceName+
+      '  '+event.kind+(event.channel?' CH'+event.channel:'')+'  ['+hex+']';
+  });
+  midiCaptureLog.textContent=rows.length?rows.join('\n'):'Nenhum evento capturado ainda.';
+}
+function exportMidiCapture(){
+  const monitor=window.PadStageMidiMonitor;
+  if(!monitor){alert('Monitor MIDI indisponível.');return}
+  const snapshot=monitor.snapshot();
+  if(!snapshot.eventCount){alert('Ainda não há eventos para exportar.');return}
+  const json=JSON.stringify(snapshot,null,2);
+  const filename='padstage-smk37-midi-'+new Date().toISOString().replace(/[:.]/g,'-')+'.json';
+  if(window.Android&&typeof Android.saveFile==='function'){
+    const bytes=new TextEncoder().encode(json);let binary='';
+    for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,Math.min(bytes.length,i+0x8000)));
+    Android.saveFile(btoa(binary),filename,'application/json');
+    return;
+  }
+  const url=URL.createObjectURL(new Blob([json],{type:'application/json'}));
+  const link=el('a',{href:url,download:filename});document.body.append(link);link.click();link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+midiCaptureLabel.onchange=refreshMidiCapture;
+cfg.append(midiCaptureCard);
+setInterval(refreshMidiCapture,350);
+refreshMidiCapture();

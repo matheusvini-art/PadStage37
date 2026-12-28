@@ -39,6 +39,7 @@ midi=e=>{
   $('status').textContent='Fader '+destination.slice(1)+' vinculado ao CC '+a+' · canal '+(channel+1)+' · confirmado';
   return;
  }
+ if(waiting){waitingCandidate=null;$('status').textContent='Fader '+waiting.slice(1)+': sinal não-CC ignorado. Gire o controle físico para enviar MIDI CC.';return;}
  midi1(e);
 };
 const init1=init;init=async()=>{await init1();setup()};$('start').onclick=init;

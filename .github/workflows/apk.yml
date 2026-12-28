@@ -323,6 +323,108 @@ jobs:
           elif "invalidate the previous renderer" not in engine_source:
               raise SystemExit("Não encontrei stopTrack para endurecer encerramento.")
           engine.write_text(engine_source)
+
+          # Add non-invasive diagnostics to quantify native render pressure.
+          fields_anchor = "    private volatile float meterPeak;"
+          fields = """    private volatile float meterPeak;
+              private volatile long renderBlocks;
+              private volatile long lastRenderNanos;
+              private volatile long maxRenderNanos;
+              private volatile long voiceSteals;
+              private volatile int activeVoices;"""
+          if fields_anchor in engine_source:
+              engine_source = engine_source.replace(fields_anchor, fields, 1)
+          elif "private volatile long renderBlocks;" not in engine_source:
+              raise SystemExit("Não encontrei o bloco de métricas do motor de áudio.")
+
+          timer_anchor = "            Runnable command;\n"
+          if timer_anchor in engine_source:
+              engine_source = engine_source.replace(timer_anchor, "            long renderStartedNanos = System.nanoTime();\n" + timer_anchor, 1)
+          elif "long renderStartedNanos = System.nanoTime();" not in engine_source:
+              raise SystemExit("Não encontrei o início do bloco de renderização.")
+
+          stats_anchor = "            if (recording) {"
+          stats_code = """            long renderElapsed = System.nanoTime() - renderStartedNanos;
+                      lastRenderNanos = renderElapsed;
+                      if (renderElapsed > maxRenderNanos) maxRenderNanos = renderElapsed;
+                      renderBlocks++;
+                      activeVoices = voices.size();
+                      if (recording) {"""
+          if stats_anchor in engine_source:
+              engine_source = engine_source.replace(stats_anchor, stats_code, 1)
+          elif "activeVoices = voices.size();" not in engine_source:
+              raise SystemExit("Não encontrei o ponto de fechamento do bloco de áudio.")
+
+          steal_anchor = "        if (voices.size() >= MAX_VOICES) {"
+          if steal_anchor in engine_source:
+              engine_source = engine_source.replace(steal_anchor, steal_anchor + "\n            voiceSteals++;", 1)
+          elif "voiceSteals++;" not in engine_source:
+              raise SystemExit("Não encontrei o limite de polifonia.")
+
+          meter_anchor = "    float meterPeak() { return meterPeak; }"
+          diagnostics = """    float meterPeak() { return meterPeak; }
+
+              String diagnostics() {
+                  AudioTrack current = track;
+                  int underruns = -1, bufferFrames = 0, capacityFrames = 0, state = 0, routedId = -1;
+                  if (current != null) {
+                      try {
+                          state = current.getState();
+                          bufferFrames = current.getBufferSizeInFrames();
+                          capacityFrames = current.getBufferCapacityInFrames();
+                          underruns = current.getUnderrunCount();
+                          AudioDeviceInfo routed = current.getRoutedDevice();
+                          routedId = routed == null ? -1 : routed.getId();
+                      } catch (Throwable ignored) {}
+                  }
+                  double blockMs = BLOCK * 1000.0 / RATE;
+                  double lastMs = lastRenderNanos / 1_000_000.0;
+                  double maxMs = maxRenderNanos / 1_000_000.0;
+                  double load = blockMs <= 0 ? 0 : lastMs * 100.0 / blockMs;
+                  return "{\\"running\\":" + running
+                          + ",\\"sampleRate\\":" + RATE
+                          + ",\\"blockFrames\\":" + BLOCK
+                          + ",\\"blockMs\\":" + blockMs
+                          + ",\\"bufferFrames\\":" + bufferFrames
+                          + ",\\"bufferCapacityFrames\\":" + capacityFrames
+                          + ",\\"underruns\\":" + underruns
+                          + ",\\"renderBlocks\\":" + renderBlocks
+                          + ",\\"lastRenderMs\\":" + lastMs
+                          + ",\\"maxRenderMs\\":" + maxMs
+                          + ",\\"renderLoadPercent\\":" + load
+                          + ",\\"activeVoices\\":" + activeVoices
+                          + ",\\"voiceSteals\\":" + voiceSteals
+                          + ",\\"trackState\\":" + state
+                          + ",\\"routedDeviceId\\":" + routedId + "}";
+              }"""
+          if meter_anchor in engine_source:
+              engine_source = engine_source.replace(meter_anchor, diagnostics, 1)
+          elif "String diagnostics()" not in engine_source:
+              raise SystemExit("Não encontrei o ponto para expor métricas de áudio.")
+          engine.write_text(engine_source)
+
+          # Expose diagnostics through the existing local-only WebView bridge.
+          bridge_anchor = "        @JavascriptInterface public float meter() { return audioEngine == null ? 0f : audioEngine.meterPeak(); }"
+          bridge_code = bridge_anchor + "\n        @JavascriptInterface public String audioStats() { return audioEngine == null ? \"{}\" : audioEngine.diagnostics(); }"
+          if bridge_anchor in activity_source:
+              activity_source = activity_source.replace(bridge_anchor, bridge_code, 1)
+          elif "@JavascriptInterface public String audioStats()" not in activity_source:
+              raise SystemExit("Não encontrei a ponte de métricas de áudio.")
+          activity.write_text(activity_source)
+
+          # Surface metrics only inside the diagnostics panel, not during performance.
+          final_file = Path("final.js")
+          final_source = final_file.read_text()
+          metric_anchor = "const diag=card('Diagnóstico',info2,el('p',{},test,' ',redo),logBox);"
+          metric_code = """const audioMetrics=el('p',{className:'audio-metrics',textContent:'Métricas nativas aguardando áudio.'});
+          diag.append(audioMetrics);
+          const updateAudioMetrics=()=>{if(!window.Android||!Android.audioStats){audioMetrics.textContent='Métricas nativas indisponíveis neste ambiente.';return}try{const x=JSON.parse(Android.audioStats());audioMetrics.textContent='AudioTrack · '+x.sampleRate+' Hz · bloco '+x.blockFrames+'f ('+x.blockMs.toFixed(2)+' ms) · buffer '+x.bufferFrames+'/'+x.bufferCapacityFrames+'f · underruns '+x.underruns+' · render '+x.lastRenderMs.toFixed(2)+' ms (máx. '+x.maxRenderMs.toFixed(2)+' ms) · carga '+x.renderLoadPercent.toFixed(1)+'% · vozes '+x.activeVoices+'/64 · cortes '+x.voiceSteals}catch{audioMetrics.textContent='Não foi possível ler as métricas do motor nativo.'}};
+          setInterval(()=>{if(!diag.hidden)updateAudioMetrics()},1500);"""
+          if metric_anchor in final_source:
+              final_source = final_source.replace(metric_anchor, metric_anchor + "\n" + metric_code, 1)
+          elif "const audioMetrics=" not in final_source:
+              raise SystemExit("Não encontrei a criação do painel de diagnóstico.")
+          final_file.write_text(final_source)
           PY
 
       - name: Validar scripts JavaScript

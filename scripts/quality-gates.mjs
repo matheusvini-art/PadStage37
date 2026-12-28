@@ -59,7 +59,13 @@ assert.ok(gradle.includes("versionName '16.0'"), 'VersionName não foi atualizad
 
 const target = Number(gradle.match(/targetSdk\s+(\d+)/)?.[1] ?? 0);
 const compile = Number(gradle.match(/compileSdk\s+(\d+)/)?.[1] ?? 0);
-assert.ok(target >= 34 && compile >= 34, 'SDK Android não configurado ou abaixo da base mínima auditada.');
+assert.ok(target >= 36 && compile >= 36, 'O projeto precisa compilar e direcionar para API 36.');
+const rootGradle = readFileSync('build.gradle', 'utf8');
+assert.ok(rootGradle.includes("version '8.10.1'"), 'Android Gradle Plugin 8.10.1 ausente.');
+assert.ok(activity.includes('WindowCompat.setDecorFitsSystemWindows'), 'Edge-to-edge não foi configurado.');
+assert.ok(activity.includes('WindowInsetsCompat.Type.systemBars()'), 'Insets das barras do sistema não foram tratados.');
+const manifest = readFileSync('app/src/main/AndroidManifest.xml', 'utf8');
+assert.ok(manifest.includes('android:resizeableActivity="true"'), 'Atividade não está marcada como redimensionável.');
 
 console.log('Quality gates estáticos aprovados: pacote, ordem dos scripts, áudio, MIDI, interface e configuração Android.');
 console.log('Atenção: estes testes não substituem testes de execução, latência ou homologação com SMK37 físico.');

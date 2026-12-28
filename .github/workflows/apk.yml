@@ -1,4 +1,5 @@
 name: PadStage 37 - Android APK v18
+# Commercial-candidate validation: hardware certification remains a separate gate.
 on:
   push:
     branches: [main, 'fix/tablet-audio-midi-knobs-v17']

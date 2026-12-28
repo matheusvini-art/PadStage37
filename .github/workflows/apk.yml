@@ -28,10 +28,10 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Configurar Gradle 8.7
+      - name: Configurar Gradle 8.11.1
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.7'
+          gradle-version: '8.11.1'
 
       - name: Reconstruir e verificar o pacote-fonte v10
         shell: bash
@@ -136,6 +136,10 @@ jobs:
           gradle_file = Path("app/build.gradle")
           gradle_source = gradle_file.read_text()
           import re
+          gradle_source = re.sub(r"compileSdk\s+\d+", "compileSdk 36", gradle_source, count=1)
+          gradle_source = re.sub(r"targetSdk\s+\d+", "targetSdk 36", gradle_source, count=1)
+          if "androidx.core:core" not in gradle_source:
+              gradle_source = gradle_source.replace("implementation 'androidx.webkit:webkit:1.11.0'", "implementation 'androidx.webkit:webkit:1.11.0'\n    implementation 'androidx.core:core:1.15.0'")
           gradle_source = re.sub(r"versionCode\s+\d+", "versionCode 16", gradle_source, count=1)
           gradle_source = re.sub(r"versionName\s+['\"][^'\"]+['\"]", "versionName '16.0'", gradle_source, count=1)
           gradle_file.write_text(gradle_source)
@@ -153,10 +157,48 @@ jobs:
           source = source[:catch_pos] + source[catch_pos:].replace("catch (IOException e)", "catch (RuntimeException e)", 1)
           activity.write_text(source)
 
+          manifest = Path("app/src/main/AndroidManifest.xml")
+          manifest_source = manifest.read_text()
+          old_orientation = 'android:screenOrientation="sensorLandscape"'
+          new_orientation = 'android:screenOrientation="unspecified" android:resizeableActivity="true"'
+          if old_orientation in manifest_source:
+              manifest_source = manifest_source.replace(old_orientation, new_orientation, 1)
+          elif 'android:resizeableActivity="true"' not in manifest_source:
+              manifest_source = manifest_source.replace("<activity ", '<activity android:resizeableActivity="true" ', 1)
+          manifest.write_text(manifest_source)
+
           # Harden the privileged WebView bridge: app pages must stay on the
           # packaged HTTPS asset origin; file/content URLs and mixed content are disabled.
           activity_source = activity.read_text()
-          old_settings = """        settings.setAllowFileAccess(true);
+          import_anchor = "import androidx.webkit.WebViewAssetLoader;"
+          import_replacement = """import androidx.core.graphics.Insets;
+          import androidx.core.view.ViewCompat;
+          import androidx.core.view.WindowCompat;
+          import androidx.core.view.WindowInsetsCompat;
+          import androidx.webkit.WebViewAssetLoader;"""
+          if import_anchor in activity_source:
+              activity_source = activity_source.replace(import_anchor, import_replacement, 1)
+          elif "import androidx.core.view.WindowCompat;" not in activity_source:
+              raise SystemExit("Não encontrei as importações para configurar edge-to-edge.")
+
+          insets_anchor = "        setContentView(web);"
+          insets_replacement = """        setContentView(web);
+                  WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+                  getWindow().setStatusBarColor(android.graphics.Color.TRANSPARENT);
+                  getWindow().setNavigationBarColor(android.graphics.Color.TRANSPARENT);
+                  ViewCompat.setOnApplyWindowInsetsListener(web, (view, windowInsets) -> {
+                      Insets bars = windowInsets.getInsets(
+                              WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+                      view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+                      return windowInsets;
+                  });
+                  ViewCompat.requestApplyInsets(web);"""
+          if insets_anchor in activity_source:
+              activity_source = activity_source.replace(insets_anchor, insets_replacement, 1)
+          elif "WindowCompat.setDecorFitsSystemWindows" not in activity_source:
+              raise SystemExit("Não encontrei setContentView para aplicar edge-to-edge.")
+
+                    old_settings = """        settings.setAllowFileAccess(true);
                   settings.setAllowContentAccess(true);"""
           new_settings = """        settings.setAllowFileAccess(false);
                   settings.setAllowContentAccess(false);
@@ -521,6 +563,8 @@ jobs:
               raise SystemExit("versionCode não foi atualizado para 16")
           if not re.search(r"versionName\s+['\"]16\.0['\"]", s):
               raise SystemExit("versionName não foi atualizado para 16.0")
+          if not re.search(r"compileSdk\s+36", s) or not re.search(r"targetSdk\s+36", s):
+              raise SystemExit("compileSdk/targetSdk não foram atualizados para API 36")
           print("Metadados v16 conferidos.")
           PY
           zip -qr "$RUNNER_TEMP/PadStage37-source-v16.zip" app index.html *.js *.css manifest.json icon.svg

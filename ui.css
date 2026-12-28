@@ -443,3 +443,24 @@ body.padstage-intro #drums .pad{animation:padEntrance .62s cubic-bezier(.2,.8,.2
 @keyframes keyAurora{0%{transform:rotate(-45deg) scale(.5);opacity:0}35%{opacity:.9}100%{transform:rotate(125deg) scale(1.4);opacity:0}}
 @media(max-width:760px){.key-animation-picker{margin-left:0;flex-basis:100%;justify-content:space-between}.key-animation-picker select{max-width:58%;flex:0 1 180px}.key-feedback{min-height:56px;margin-bottom:9px;padding:7px 10px}}
 @media(prefers-reduced-motion:reduce){.key-feedback *, .key-feedback::before,.key-feedback::after{animation:none!important;transition:none!important}.key-feedback.is-active .key-feedback-bar{opacity:.9}}
+
+
+/* Physical SMK-37 LCD controls: hardware selection, separate from phone key feedback. */
+.lcd-animation-panel{display:grid;gap:11px;padding:13px 14px;border:1px solid rgba(125,159,190,.18);border-radius:14px;background:linear-gradient(115deg,rgba(10,17,25,.9),rgba(19,28,39,.82))}
+.lcd-animation-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0}
+.lcd-animation-title{display:grid;gap:3px;min-width:0}
+.lcd-animation-title>strong{color:#f0f5fb;font-size:13px;font-weight:850;letter-spacing:-.01em}
+.lcd-animation-title>small{color:#8e9caf;font-size:10px;line-height:1.4}
+.lcd-animation-badge{flex:0 0 auto;padding:5px 8px;border:1px solid rgba(91,202,208,.25);border-radius:7px;background:rgba(32,119,132,.1);color:#7edce1;font-size:8px;font-weight:900;letter-spacing:.12em}
+.lcd-animation-options{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px}
+.lcd-animation-choice{min-width:0;min-height:37px;padding:7px 5px;border:1px solid rgba(126,153,181,.2);border-radius:9px;background:#111a24;color:#b8c4d2;font-size:10px;font-weight:800;white-space:nowrap}
+.lcd-animation-choice.on{border-color:#86dbe0;background:linear-gradient(135deg,rgba(39,135,146,.3),rgba(37,72,89,.36));color:#d9fbfb;box-shadow:inset 0 0 0 1px rgba(126,220,225,.08)}
+.lcd-animation-status{display:block;min-width:0;color:#8393a6;font-size:9px;line-height:1.45;font-variant-numeric:tabular-nums}
+.lcd-animation-status[data-state=sent]{color:#89d9b8}
+.lcd-animation-status[data-state=waiting]{color:#d4b77f}
+@media(max-width:760px){
+ .lcd-animation-panel{padding:11px}
+ .lcd-animation-options{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .lcd-animation-choice{min-height:39px;font-size:10px}
+}
+@media(max-width:360px){.lcd-animation-heading{align-items:flex-start}.lcd-animation-badge{font-size:7px;padding:4px 6px}}

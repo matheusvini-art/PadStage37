@@ -42,7 +42,7 @@ $('exp').onclick=async()=>{
  const backup={schemaVersion:BACKUP_SCHEMA_VERSION,app:'PadStage 37',createdAt:new Date().toISOString(),S,sets,audio};
  const serialized=JSON.stringify(backup);
  if(window.Android)return Android.saveBackup(serialized);
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([serialized],{type:'application/json'}));a.download='padstage-backup.json';a.click();URL.revokeObjectURL(a.href);
+ const a=document.createElement('a'),url=URL.createObjectURL(new Blob([serialized],{type:'application/json'}));a.href=url;a.download='padstage-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 };
 $('imp').onchange=async e=>{
  const file=e.target.files?.[0];if(!file)return;

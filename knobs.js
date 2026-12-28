@@ -42,7 +42,9 @@ midi=e=>{
    }
    const index=kwait,channel=s&15;
    knobs().forEach(k=>{if(k.cc===a&&(k.channel??0)===channel){k.cc=null;k.channel=null}});
-   delete S.cc[a];knobs()[index].cc=a;knobs()[index].channel=channel;kwait=null;kwaitCandidate=null;ccMotion.delete(a);
+   S.cc||={};delete S.cc[a];delete S.cc[channel+':'+a];
+   S.pads.forEach(p=>{if(p.cc===a&&(p.channel??9)===channel)p.cc=null});
+   knobs()[index].cc=a;knobs()[index].channel=channel;kwait=null;kwaitCandidate=null;ccMotion.delete(channel+':'+a);
    save();learning=false;target=null;$('learn').classList.remove('on');$('learn').textContent='MIDI Learn';kfill();
    $('status').textContent='K'+(index+1)+' vinculado ao CC '+a+' · canal '+(channel+1)+' · nenhum som foi disparado';
   }else{
@@ -52,16 +54,16 @@ midi=e=>{
   }
   return;
  }
+ if(waiting){midi2(e);return;}
  if((s&240)===176){
-  if(waiting){knobs().forEach(k=>{if(k.cc===a)k.cc=null});kfill()}
-  else{
+  {
    const index=knobs().findIndex(k=>k.cc===a&&(k.channel??0)===(s&15));
    if(index>=0){
-    const k=knobs()[index],old=ccMotion.get(a)||{candidate:0,relative:false};
+    const k=knobs()[index],motionKey=channel+':'+a,old=ccMotion.get(motionKey)||{candidate:0,relative:false};
     const relativeValue=(v===1||v===2||v===126||v===127);
     old.candidate=relativeValue?old.candidate+1:0;
     if(old.candidate>=2)old.relative=true;
-    ccMotion.set(a,old);
+    ccMotion.set(motionKey,old);
     const current=knobValue(k.f);
     const next=old.relative?current+(v<=2?v/127:-(128-v)/127):v/127;
     turn(k.f,next);krows[index].dial.value=String(knobValue(k.f));kfill();

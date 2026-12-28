@@ -90,3 +90,59 @@ A investigação está limitada à análise estática e ao emulador. Nenhuma eta
 - Editor/firmware Skiff e limites do Screen tab: https://github.com/illuminus5/skiff/releases
 
 As fontes de engenharia reversa são projetos comunitários, não documentação oficial da M-VAVE. As conclusões são qualificadas como estado da investigação, não como afirmação absoluta sobre código proprietário não documentado.
+
+
+## 7. Progresso executado em 2026-12-28 (branch de pesquisa)
+
+Os itens abaixo foram executados em CI, sempre com o pacote V016 em arquivos temporários e com o emulador. Nenhum comando gráfico foi enviado ao teclado físico.
+
+### 7.1 Pacote de fábrica e desassemblagem
+
+- Pacote usado: `m-vave/smk37_open/sdk/firmware/SMK37-Pro-V16.fwsc`.
+- SHA-256 do pacote: `2d98ce72530e71d617384963423820536f094501299e2cfec0a8d3c3fb6bcfb0`.
+- O desembrulhador verificou os 36 marcadores do formato V016 e removeu os bytes de interleave.
+- SHA-256 do app.bin extraído: `0f64fbf6ffc454eea686d78cf89f35e593229765bdcf166f10a8bd714abcb09a`.
+- O app foi convertido para um ELF com uma seção executável `.fw` e desassemblado com o objdump JieLi pi32v2. A listagem interna gerada tem aproximadamente 11,3 MB; ela ficou apenas no runner temporário e não foi publicada.
+
+O reconhecimento dos endereços do SoC no binário V016 encontrou referências para:
+- controlador USB em `0x11800`;
+- SPI1 em `0x11D00`;
+- `IOMAP_CON1` em `0x51020`;
+- UART1 em `0x12100`.
+
+Isso confirma que os endereços descritos na documentação comunitária também aparecem no executável de fábrica V016. A simples presença desses endereços ainda não demonstra uma ligação entre mensagens SysEx e a LCD.
+
+### 7.2 Consulta USB-MIDI no emulador do firmware stock
+
+O repositório `joakimeriksson/fm1-emu` documenta execução do firmware stock V16 a partir do pacote completo. O CI carregou o pacote V016 e enviou, somente ao USB emulado, a consulta documentada:
+
+```
+F0 00 32 45 00 00 00 40 7F F7
+```
+
+Resultado observado:
+- o firmware emulado enumerou como `SMK-37 Pro`;
+- a mensagem saiu pelo USB emulado;
+- o firmware devolveu um quadro SysEx de resposta;
+- o emulador salvou um quadro da LCD emulada.
+
+A resposta recebida começa com `F0 00 32 45 58 01 00 40` e contém dados proprietários que ainda não foram decodificados para texto de identidade. Portanto, o teste confirma **ida e volta USB-MIDI/SysEx no stock V016 em emulação**, mas não confirma a versão por texto nem controle gráfico. A consulta não solicita atualização ou gravação.
+
+### 7.3 Alteração Android preparatória
+
+Na branch `research/stock-v016-sysex-probe`, o Android agora:
+- abre a porta MIDI de entrada apenas quando o usuário solicita a consulta;
+- restringe a transmissão à identidade USB do SMK-37 Pro, não ao Bluetooth ou outros equipamentos;
+- envia apenas o quadro SysEx de identidade documentado;
+- escuta a resposta SysEx pela porta de saída MIDI e apresenta os bytes HEX/ASCII;
+- fecha a porta temporária após a resposta, desconexão ou timeout.
+
+O CI de Android passou em `compileDebugJavaWithJavac`, e as verificações confirmaram que o único envio MIDI implementado nessa branch é a consulta de identidade. Não foi gerado nem entregue APK de controle de LCD.
+
+### 7.4 Estado técnico após esses testes
+
+**Confirmado:** o aplicativo pode ser preparado para comunicação host→device por USB-MIDI; a consulta SysEx documentada produz resposta no emulador stock V016; o binário V016 contém drivers/registradores internos de USB e SPI1.
+
+**Ainda não confirmado:** um handler SysEx no V016 que aceite dados gráficos, pixels, coordenadas ou uma solicitação de desenho; qualquer chamada entre o parser de USB-MIDI e as rotinas de desenho da LCD.
+
+**Próximo passo:** continuar o rastreamento estático das rotinas de recepção USB/MIDI no binário V016, seguir seus dispatchers e callbacks, e verificar se algum fluxo alcança as rotinas internas que comandam SPI1/LCD. Os candidatos continuarão sendo reproduzidos apenas no emulador até haver prova suficiente para qualquer teste físico.

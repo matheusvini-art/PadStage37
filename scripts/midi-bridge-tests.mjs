@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
 
 const bridge = readFileSync('bridge.js', 'utf8');
 for (const token of ['keyOf', 'window.__devices', 'window.__midi =', 'onmidimessage', 'outputPorts']) {
@@ -9,4 +10,29 @@ const patch = readFileSync('scripts/patch-midi-bridge.py', 'utf8');
 for (const token of ['DETECTED_NO_OUTPUT_PORT', 'OPEN_FAILED', 'NO_RECEIVER', 'sendMidiEvent', 'midiDiagnosticsJson', 'runningStatus']) {
   assert.ok(patch.includes(token), 'MIDI patch missing '+token);
 }
-console.log('MIDI bridge/static integration tests passed.');
+
+const status = { textContent: '', title: '' };
+const sandbox = {
+  window: { Android: { scan() {} }, setTimeout, __devices: null },
+  navigator: {},
+  document: { getElementById: id => id === 'status' ? status : null },
+  performance: { now: () => 12.5 },
+  Uint8Array,
+  Map,
+  Array,
+  Number,
+  String
+};
+vm.runInNewContext(bridge, sandbox);
+const access = await sandbox.navigator.requestMIDIAccess();
+sandbox.window.__devices([{id: 17,name:'SMK-37',outputPorts:2,inputPorts:0,state:'CONNECTED'}]);
+assert.equal(access.inputs.size, 2, 'one Web MIDI input must be exposed for each device output port');
+let received = null;
+access.inputs.get('17:1').onmidimessage = event => { received = Array.from(event.data); };
+sandbox.window.__midi(17, 1, [0x90, 60, 100]);
+assert.deepEqual(received, [0x90, 60, 100], 'native event must reach the matching port listener');
+assert.equal(status.textContent, '', 'status is updated only by diagnostic callback');
+sandbox.window.__midiDiagnostic({devices:1,opened:1,events:1,summary:'SMK-37 active'});
+assert.match(status.textContent, /MIDI ativo/);
+assert.match(status.title, /SMK-37 active/);
+console.log('MIDI bridge tests passed: stable per-port listeners, event routing and diagnostics.');

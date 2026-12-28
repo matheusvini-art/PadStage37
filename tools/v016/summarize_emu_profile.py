@@ -50,7 +50,7 @@ def main() -> int:
 
     baseline = load_profile(args.baseline_profile)
     identity = load_profile(args.identity_profile)
-    print("V016 USB/SysEx PC profile comparison (sampled during 990–1030 ms)")
+    print("V016 USB/SysEx PC profile comparison (sampled during 1020–1060 ms)")
     print(f"Baseline bus/LCD: {log_stats(args.baseline_log)}")
     print(f"Identity bus/LCD: {log_stats(args.identity_log)}")
 

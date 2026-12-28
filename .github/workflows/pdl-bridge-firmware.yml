@@ -1,0 +1,62 @@
+name: PDL Display Bridge - RP2350 Bench Firmware
+
+on:
+  push:
+    branches: [prototype/pdl-rp2350-bench]
+    paths:
+      - "hardware/pdl-bridge/**"
+      - "docs/PDL_BRIDGE_DESIGN_V0_2.md"
+      - ".github/workflows/pdl-bridge-firmware.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "hardware/pdl-bridge/**"
+      - "docs/PDL_BRIDGE_DESIGN_V0_2.md"
+      - ".github/workflows/pdl-bridge-firmware.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  protocol-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile native PDL protocol tests
+        run: |
+          set -euo pipefail
+          gcc -std=c11 -Wall -Wextra -Werror -pedantic \
+            -I hardware/pdl-bridge/firmware/src \
+            hardware/pdl-bridge/firmware/src/pdl_protocol.c \
+            hardware/pdl-bridge/tests/pdl_protocol_test.c \
+            -o "$RUNNER_TEMP/pdl-protocol-test"
+          "$RUNNER_TEMP/pdl-protocol-test"
+
+  rp2350-firmware:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install ARM embedded toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build gcc-arm-none-eabi libnewlib-arm-none-eabi
+      - name: Fetch pinned Raspberry Pi Pico SDK
+        run: |
+          git clone --depth 1 --branch 2.3.1 https://github.com/raspberrypi/pico-sdk.git "$RUNNER_TEMP/pico-sdk"
+          git -C "$RUNNER_TEMP/pico-sdk" submodule update --init
+          echo "PICO_SDK_PATH=$RUNNER_TEMP/pico-sdk" >> "$GITHUB_ENV"
+      - name: Configure Pico 2 / RP2350
+        run: |
+          cmake -S hardware/pdl-bridge/firmware \
+            -B "$RUNNER_TEMP/pdl-bridge-build" \
+            -G Ninja -DPICO_BOARD=pico2
+      - name: Build firmware UF2
+        run: cmake --build "$RUNNER_TEMP/pdl-bridge-build" --parallel
+      - name: Publish bench firmware
+        uses: actions/upload-artifact@v4
+        with:
+          name: PDL-RP2350-bench-uf2
+          path: ${{ runner.temp }}/pdl-bridge-build/pdl_bridge_bench.uf2
+          if-no-files-found: error
+          retention-days: 14

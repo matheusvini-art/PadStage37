@@ -3,6 +3,12 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
 const source=readFileSync('midi-routing-core.js','utf8');
+const app=readFileSync('app.js','utf8');
+const faders=readFileSync('faders.js','utf8');
+const knobs=readFileSync('knobs.js','utf8');
+assert.ok(app.includes('midiNoteRouter.noteOn(event,S.pads,S.ch10!==false)') && app.includes('midiNoteRouter.noteOff(event)'), 'App must route note ownership through channel-aware router.');
+assert.ok(faders.includes('PadStageMidiLearn.observe') && faders.includes("S.cc[channel+':'+a]=destination") && faders.includes('if(waiting){waitingCandidate=null;'), 'Fader Learn must confirm CC, save channel and suppress non-CC events.');
+assert.ok(knobs.includes("motionKey=channel+':'+a") && knobs.includes('if(waiting){midi2(e);return;}'), 'K Learn must isolate each channel and yield to fader capture.');
 const sandbox={Map};
 vm.runInNewContext(source,sandbox);
 const api=sandbox.PadStageMidiRouting;

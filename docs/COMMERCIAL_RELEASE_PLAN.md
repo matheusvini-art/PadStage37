@@ -9,7 +9,7 @@ Entregar um aplicativo de performance confiável para músicos que usem controla
 ### Produto musical
 - Teclado virtual e instrumentos/camadas locais.
 - Controles K1–K8 e quatro faders com MIDI Learn.
-- Dois bancos de oito pads, editor e associação MIDI por nota e canal.
+- Dois bancos de oito pads, editor e associação MIDI por nota/CC e canal.
 - Mixer, efeitos, BPM, metrônomo, sets/repertório, loop e backup.
 - Modo palco e diagnóstico de áudio/MIDI.
 - Animações de pads configuráveis e independentes do caminho de áudio.

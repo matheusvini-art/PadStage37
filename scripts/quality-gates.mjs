@@ -91,7 +91,7 @@ assert.ok(activity.includes('WindowCompat.setDecorFitsSystemWindows'), 'Edge-to-
 assert.ok(activity.includes('WindowInsetsCompat.Type.systemBars()'), 'Insets das barras do sistema não foram tratados.');
 assert.ok(activity.includes('WindowInsetsCompat.Type.ime()'), 'Insets do teclado virtual não foram tratados.');
 assert.ok(activity.includes('registerAudioDeviceCallback') && activity.includes('AudioDeviceCallback'), 'Monitoramento de hot-plug de áudio ausente.');
-assert.ok(activity.includes('setPreferredDevice') && activity.includes('getRoutedDevice'), 'Seleção e confirmação da rota efetiva do AudioTrack ausentes.');
+assert.ok(activity.includes('audioEngine.setPreferredDevice') && engine.includes('getRoutedDevice'), 'Seleção e confirmação da rota efetiva do AudioTrack ausentes.');
 assert.ok(activity.includes('FrameLayout root'), 'WebView não está isolado em container para edge-to-edge.');
 const manifest = readFileSync('app/src/main/AndroidManifest.xml', 'utf8');
 assert.ok(manifest.includes('android:resizeableActivity="true"'), 'Atividade não está marcada como redimensionável.');

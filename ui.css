@@ -259,13 +259,15 @@ body[data-page="Ajustes"] .midi-input-settings{display:none}
 .virtual-keyboard-title{display:flex;flex-direction:column;gap:3px}
 .virtual-keyboard-title strong{font-size:15px;font-weight:750;letter-spacing:-.02em}
 .keyboard-range{font-size:10px;color:var(--muted,#9299a4);white-space:nowrap}
-.virtual-keyboard-viewport{width:100%;overflow-x:auto;overscroll-behavior-x:contain;padding:0 0 7px;scrollbar-width:thin}
+.physical-key-status{font-size:10px;color:var(--muted,#9299a4);font-weight:700;white-space:nowrap}
+.physical-key-status[data-state=active]{color:var(--green,#68d6a2)}
+.virtual-keyboard-viewport{width:100%;overflow:hidden;padding:0 0 7px}
 .virtual-keyboard{
   position:relative;
   display:flex;
   width:100%;
-  min-width:720px;
-  height:158px;
+  min-width:840px;
+  height:210px;
   overflow:hidden;
   border:1px solid rgba(0,0,0,.55);
   border-radius:9px;
@@ -330,9 +332,77 @@ body[data-page="Ajustes"] .midi-input-settings{display:none}
 }
 @media(max-width:760px){
   .virtual-keyboard-section{padding:11px;border-radius:15px}
-  .virtual-keyboard{min-width:720px;height:138px}
-  .virtual-keyboard-heading{margin-bottom:9px}
+  .virtual-keyboard{min-width:840px;height:210px}
+  .virtual-keyboard-heading{margin-bottom:9px;flex-wrap:wrap}
+  .physical-key-status{flex-basis:100%}
 }
 @media(prefers-reduced-motion:reduce){
   .virtual-key{transition:none}
 }
+
+
+/* PadStage 37 · visual-only pad animations and companion stage display */
+#drums .pad{position:relative;isolation:isolate;overflow:hidden;transition:transform .14s ease,box-shadow .18s ease,background-color .18s ease}
+#drums .pad::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:0;border-radius:inherit}
+html[data-pad-visual="aurora"] #drums .pad::after{opacity:.72;background:linear-gradient(115deg,transparent 12%,color-mix(in srgb,var(--c),white 48%) 42%,transparent 70%);background-size:220% 100%;animation:padAuroraSweep 6.5s ease-in-out infinite}
+html[data-pad-visual="pulse"] #drums .pad::after{opacity:.24;background:radial-gradient(circle at 50% 55%,var(--c),transparent 72%);animation:padPulseGlow 2.2s ease-in-out infinite}
+html[data-pad-visual="spectrum"] #drums .pad::after{opacity:.28;background:linear-gradient(135deg,var(--c),#fff 45%,var(--c));animation:padSpectrumShift 5s linear infinite}
+html[data-pad-visual="off"] #drums .pad::after{display:none}
+#drums .pad.hit{transform:scale(.965);box-shadow:0 0 0 2px color-mix(in srgb,var(--c),white 30%),0 0 25px color-mix(in srgb,var(--c),transparent 35%)}
+body.padstage-intro #drums .pad{animation:padEntrance .62s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--pad-index,0)*65ms)}
+@keyframes padAuroraSweep{0%,100%{background-position:150% 0;filter:hue-rotate(0deg)}50%{background-position:-50% 0;filter:hue-rotate(35deg)}}
+@keyframes padPulseGlow{0%,100%{opacity:.12;transform:scale(.82)}50%{opacity:.5;transform:scale(1.12)}}
+@keyframes padSpectrumShift{0%{filter:hue-rotate(0deg);transform:translateX(-8%)}100%{filter:hue-rotate(360deg);transform:translateX(8%)}}
+@keyframes padEntrance{0%{opacity:0;transform:translateY(13px) scale(.94);filter:brightness(.65)}70%{opacity:1;transform:translateY(-2px) scale(1.015)}100%{opacity:1;transform:translateY(0) scale(1);filter:brightness(1)}}
+#splash img{animation:padSplashMark 1.05s cubic-bezier(.2,.8,.2,1) both}
+#splash span{animation:padSplashTitle .8s .12s ease-out both}
+@keyframes padSplashMark{0%{opacity:0;transform:scale(.72) rotate(-9deg)}70%{opacity:1;transform:scale(1.06) rotate(2deg)}100%{opacity:1;transform:scale(1) rotate(0)}}
+@keyframes padSplashTitle{0%{opacity:0;transform:translateY(9px);letter-spacing:.18em}100%{opacity:1;transform:translateY(0);letter-spacing:.04em}}
+.device-mini-display{display:grid;gap:4px;min-width:174px;max-width:230px;padding:9px 11px;border:1px solid rgba(115,181,255,.28);border-radius:12px;background:linear-gradient(145deg,#0d1824,#10131c);box-shadow:inset 0 0 18px rgba(67,139,220,.08),0 5px 18px rgba(0,0,0,.16);font-variant-numeric:tabular-nums}
+.device-mini-top,.device-mini-bottom{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.device-mini-top{color:#8ba0b9;font-size:8px;font-weight:900;letter-spacing:.12em}
+.device-mini-top b{color:#e4b86b;font-size:8px}
+.device-mini-top b[data-state="connected"]{color:#7de0b0}
+.device-mini-display>strong{overflow:hidden;color:#edf3fb;font-size:12px;letter-spacing:.08em;text-overflow:ellipsis;white-space:nowrap}
+.device-mini-bottom{color:#b9c7d7;font-size:9px;font-weight:800}
+.device-mini-display>small{overflow:hidden;color:#7f91a7;font-size:8px;letter-spacing:.07em;text-overflow:ellipsis;white-space:nowrap}
+.visual-settings-card{display:grid;gap:10px}
+.visual-settings-card h2{margin-bottom:0}
+.visual-settings-card label{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid var(--ui-border);border-radius:11px;background:#101720;color:var(--ui-text);font-size:11px}
+.visual-settings-card select{max-width:58%}
+.visual-settings-card input[type=checkbox]{width:18px;height:18px;accent-color:var(--ui-amber)}
+.visual-settings-note{margin:0;color:#91a0b2;font-size:10px;line-height:1.5}
+@media(max-width:760px){.page-context{flex-wrap:wrap;align-items:flex-start}.page-context-right{width:100%;min-width:0;flex-wrap:wrap;justify-content:space-between}.device-mini-display{min-width:0;width:100%;max-width:none}.visual-settings-card label{align-items:flex-start}}
+@media(prefers-reduced-motion:reduce){#drums .pad::after,#splash img,#splash span{animation:none!important}.padstage-intro #drums .pad{animation:none!important}}
+
+/* SMK-37 v20: the 37-note keybed fits the available screen width; no sideways scrolling. */
+.virtual-keyboard-viewport{width:100%;max-width:100%;overflow:hidden;touch-action:pan-y}
+.virtual-keyboard{width:100%!important;min-width:0!important;height:clamp(210px,30vw,270px)!important}
+.virtual-key{min-width:0}
+.white-key{flex:1 1 0}
+.black-key{position:absolute}
+@media(max-width:760px){
+  .virtual-keyboard-section{width:100%;min-width:0}
+  .virtual-keyboard{height:clamp(210px,56vw,250px)!important}
+  .virtual-keyboard-heading{align-items:flex-start;flex-wrap:wrap}
+  .keyboard-range{flex-basis:auto}
+  .physical-key-status{flex-basis:100%}
+}
+@media(max-width:390px){
+  .virtual-keyboard{height:210px!important}
+  .virtual-key{font-size:8px}
+}
+.track-actions .bpm-adjust{min-width:31px;min-height:36px;padding:4px 8px;font-size:17px;font-weight:900}
+.keyboard-channel-setting{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px;padding:10px 12px;border:1px solid var(--line,#29313d);border-radius:11px;background:#101720;color:var(--text,#f4f1e9);font-size:11px}
+.keyboard-channel-setting select{max-width:48%;min-width:112px}
+
+
+.midi-capture-card{display:grid;gap:12px}
+.midi-capture-card>p{color:var(--muted,#a7b0bd);font-size:12px;line-height:1.55}
+.midi-capture-card>label{display:grid;gap:7px;color:var(--text,#f4f1e9);font-size:12px}
+.midi-capture-card select{width:100%;min-height:42px;padding:8px 10px;border:1px solid var(--line,#29313d);border-radius:10px;background:#101720;color:var(--text,#f4f1e9)}
+.midi-capture-actions{display:flex;flex-wrap:wrap;gap:8px}
+.midi-capture-actions button{flex:1 1 135px;min-height:40px}
+.midi-capture-state{font-size:12px;color:var(--accent,#b7ef00);font-variant-numeric:tabular-nums}
+.midi-capture-log{max-height:300px;min-height:105px;overflow:auto;white-space:pre;tab-size:2;padding:12px;border:1px solid var(--line,#29313d);border-radius:10px;background:#080d13;color:#d6e1ee;font:11px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace}
+@media(max-width:520px){.midi-capture-actions button{flex-basis:100%}.midi-capture-log{font-size:10px}}

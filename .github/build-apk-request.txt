@@ -1,0 +1,1 @@
+Temporary trigger for the PadStage 37 v18 debug APK build. The APK must still pass the Android compilation job before it is shared.

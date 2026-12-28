@@ -16,7 +16,7 @@ const valueText=f=>f==='bpm'?(S.bpm||90)+' BPM':f==='bright'?Math.round((S.brigh
 
 const trackBar=div('track-bar',
   div('track-identity',el('span',{className:'eyebrow',textContent:'SESSÃO ATUAL'}),$('song')),
-  div('track-actions',action('‹',()=>move(-1),'icon-action'),el('span',{id:'quick-bpm',className:'bpm-chip',textContent:(S.bpm||90)+' BPM'}),action('›',()=>move(1),'icon-action'))
+  div('track-actions',action('‹',()=>move(-1),'icon-action'),action('−',()=>setBpm((S.bpm||90)-1),'bpm-adjust'),el('span',{id:'quick-bpm',className:'bpm-chip',textContent:(S.bpm||90)+' BPM'}),action('+',()=>setBpm((S.bpm||90)+1),'bpm-adjust'),action('›',()=>move(1),'icon-action'))
 );
 
 const knobWidgets=krows.map((control,i)=>{
@@ -84,6 +84,11 @@ const midiHeading=box.querySelector('h2');if(midiHeading)midiHeading.textContent
 [...box.querySelectorAll('label')].forEach(label=>{
   if(!label.querySelector('input[type="checkbox"]'))label.remove();
 });
+const keyboardChannelSelect=el('select',{id:'keyboard-midi-channel','aria-label':'Canal MIDI do teclado'});
+for(let channel=0;channel<16;channel++)keyboardChannelSelect.append(new Option('Canal '+(channel+1),String(channel)));
+keyboardChannelSelect.value=String(S.keyboardChannel??0);
+keyboardChannelSelect.onchange=()=>{S.keyboardChannel=Number(keyboardChannelSelect.value)&15;save()};
+box.append(el('label',{className:'keyboard-channel-setting'},'Canal do teclado (padrão: 1)',keyboardChannelSelect));
 const deck=div('performance-deck',faderPanel,padsSection);
 quick.hidden=true;lb.hidden=true;st.hidden=true;
 const tools=div('play-tools',
@@ -95,7 +100,8 @@ const tools=div('play-tools',
 const virtualKeyboardSection=div('virtual-keyboard-section',
   div('virtual-keyboard-heading',
     div('virtual-keyboard-title',el('span',{className:'eyebrow',textContent:'PERFORMANCE INPUT'}),el('strong',{textContent:'Teclado virtual'})),
-    el('span',{className:'keyboard-range',textContent:'37 teclas · C3 — C6'})
+    el('span',{className:'keyboard-range',textContent:'37 teclas · C3 — C6'}),
+    el('span',{id:'physical-key-status',className:'physical-key-status','aria-live':'polite',textContent:'Aguardando teclas do SMK-37'})
   ),
   div('virtual-keyboard-viewport')
 );
@@ -103,9 +109,11 @@ const virtualKeyboardKeys=div('virtual-keyboard');
 virtualKeyboardSection.querySelector('.virtual-keyboard-viewport').append(virtualKeyboardKeys);
 const whiteKeys=[],blackKeys=[];
 const activeVirtualSources=new Map(),pendingVirtualSources=new Set();
-function virtualKeyboardLayout(start=48,end=84){
+let keyboardStart=48,keyboardEnd=84;
+const keyboardRange=virtualKeyboardSection.querySelector('.keyboard-range');
+function virtualKeyboardLayout(start=48,end=start+36){
   const blackNotes=new Set([1,3,6,8,10]);let whiteBefore=0;const result=[];
-  for(let note=start;note<=end;note++){
+  for(let note=start;note<=Math.min(127,end);note++){
     const black=blackNotes.has(note%12);
     result.push({note,black,whiteBefore});
     if(!black)whiteBefore++;
@@ -121,7 +129,62 @@ const paintVirtualKey=(note,source,pressed)=>{
   if(key){const on=sources.size>0;key.classList.toggle('is-active',on);key.setAttribute('aria-pressed',String(on))}
   if(!sources.size)activeVirtualSources.delete(note);
 };
-window.__padStageVirtualKey=(note,source,pressed)=>paintVirtualKey(Number(note),String(source),!!pressed);
+const renderVirtualKeyboard=start=>{
+  keyboardStart=Math.max(0,Math.min(91,Math.trunc(Number(start??keyboardStart))));
+  keyboardEnd=Math.min(127,keyboardStart+36);
+  const layout=virtualKeyboardLayout(keyboardStart,keyboardEnd);
+  const whiteCount=layout.filter(key=>!key.black).length;
+  const whiteWidth=100/Math.max(1,whiteCount);
+  whiteKeys.length=0;blackKeys.length=0;
+  const built=[];
+  for(const entry of layout){
+    const note=entry.note,black=entry.black,label=virtualKeyLabel(note);
+    const key=el('button',{type:'button',className:'virtual-key '+(black?'black-key':'white-key'),textContent:black?'':(note%12===0?label:''),'aria-label':'Tocar nota '+label,'aria-pressed':'false'});
+    key.dataset.note=String(note);
+    if(black){
+      key.style.left=(entry.whiteBefore*whiteWidth-whiteWidth*.31)+'%';
+      key.style.width=(whiteWidth*.62)+'%';
+      blackKeys.push(key);
+    }else whiteKeys.push(key);
+    key.addEventListener('pointerdown',event=>{
+      if(event.button!==undefined&&event.button!==0)return;
+      event.preventDefault();pressVirtualKey(note,'pointer-'+event.pointerId,key);
+      try{key.setPointerCapture(event.pointerId)}catch{}
+    });
+    key.addEventListener('pointerup',event=>releaseVirtualKey('pointer-'+event.pointerId));
+    key.addEventListener('pointercancel',event=>releaseVirtualKey('pointer-'+event.pointerId));
+    key.addEventListener('lostpointercapture',event=>releaseVirtualKey('pointer-'+event.pointerId));
+    key.addEventListener('keydown',event=>{
+      if((event.key===' '||event.key==='Enter')&&!event.repeat){event.preventDefault();pressVirtualKey(note,'keyboard-'+note,key)}
+    });
+    key.addEventListener('keyup',event=>{
+      if(event.key===' '||event.key==='Enter'){event.preventDefault();releaseVirtualKey('keyboard-'+note)}
+    });
+    key.addEventListener('blur',()=>releaseVirtualKey('keyboard-'+note));
+    built.push(key);
+  }
+  virtualKeyboardKeys.replaceChildren(...whiteKeys,...blackKeys);
+  keyboardRange.textContent='37 teclas · '+virtualKeyLabel(keyboardStart)+' — '+virtualKeyLabel(keyboardEnd);
+  for(const [note,sources] of activeVirtualSources){
+    const key=virtualKeyboardKeys.querySelector('[data-note="'+note+'"]');
+    if(key&&sources.size){key.classList.add('is-active');key.setAttribute('aria-pressed','true')}
+  }
+};
+window.__padStageVirtualKey=(note,source,pressed)=>{
+  note=Number(note);
+  if(pressed&&(note<keyboardStart||note>keyboardEnd)){
+    const octaveStart=Math.floor(note/12)*12;
+    renderVirtualKeyboard(Math.max(0,Math.min(91,octaveStart-12)));
+  }
+  paintVirtualKey(note,String(source),!!pressed);
+};
+window.__padStageMidiEvent=event=>{
+  if(!event||!['noteOn','noteOff'].includes(event.type))return;
+  const status=$('physical-key-status');if(!status)return;
+  const name=NOTES[Number(event.note)%12]+(Math.floor(Number(event.note)/12)-1);
+  status.textContent='SMK-37 · '+name+' · CH '+(Number(event.channel)+1);
+  status.dataset.state=event.type==='noteOn'?'active':'idle';
+};
 const heldVirtualSources=new Map();
 const pressVirtualKey=async(note,source,key)=>{
   if(heldVirtualSources.has(source)||pendingVirtualSources.has(source))return;
@@ -140,21 +203,11 @@ const releaseVirtualKey=source=>{
   const held=heldVirtualSources.get(source);if(!held)return;
   held.release(.12);heldVirtualSources.delete(source);paintVirtualKey(held.note,source,false);
 };
-for(const layout of virtualKeyboardLayout()){
-  const note=layout.note,black=layout.black,label=virtualKeyLabel(note);
-  const key=el('button',{type:'button',className:'virtual-key '+(black?'black-key':'white-key'),textContent:black?'':label, 'aria-label':'Tocar nota '+label,'aria-pressed':'false'});
-  key.dataset.note=String(note);
-  if(black){const whiteWidth=100/22;key.style.left=(layout.whiteBefore*whiteWidth-whiteWidth*.31)+'%';key.style.width=(whiteWidth*.62)+'%';blackKeys.push(key)}
-  else{whiteKeys.push(key)}
-  key.addEventListener('pointerdown',event=>{if(event.button!==undefined&&event.button!==0)return;event.preventDefault();pressVirtualKey(note,'pointer-'+event.pointerId,key);try{key.setPointerCapture(event.pointerId)}catch{}});
-  key.addEventListener('pointerup',event=>releaseVirtualKey('pointer-'+event.pointerId));
-  key.addEventListener('pointercancel',event=>releaseVirtualKey('pointer-'+event.pointerId));
-  key.addEventListener('lostpointercapture',event=>releaseVirtualKey('pointer-'+event.pointerId));
-  key.addEventListener('keydown',event=>{if((event.key===' '||event.key==='Enter')&&!event.repeat){event.preventDefault();pressVirtualKey(note,'keyboard-'+note,key)}});
-  key.addEventListener('keyup',event=>{if(event.key===' '||event.key==='Enter'){event.preventDefault();releaseVirtualKey('keyboard-'+note)}});
-  key.addEventListener('blur',()=>releaseVirtualKey('keyboard-'+note));
-}
-virtualKeyboardKeys.append(...whiteKeys,...blackKeys);
+window.__padStageReleaseVirtualKeys=()=>{
+  pendingVirtualSources.clear();
+  for(const source of [...heldVirtualSources.keys()])releaseVirtualKey(source);
+};
+renderVirtualKeyboard(48);
 const play=el('section',{id:'performance-console',className:'play-console'},trackBar,virtualKeyboardSection,dialPanel,deck,tools);
 document.querySelector('main').prepend(play);
 
@@ -171,6 +224,7 @@ function refreshKnobs(){
     node.querySelector('.fader-value').textContent=Math.round((+layer.v||0)*100)+'%';
   });
   $('quick-bpm').textContent=(S.bpm||90)+' BPM';
+  keyboardChannelSelect.value=String(S.keyboardChannel??0);
 }
 const drawBase=draw;
 draw=()=>{drawBase();decoratePads();refreshKnobs()};
@@ -197,6 +251,28 @@ const pageContext=div('page-context',
   div('page-context-right',el('span',{className:'workspace-live'},el('i'),el('b',{textContent:'LOCAL'})),el('span',{id:'workspace-clock',textContent:'--:--'}))
 );
 document.querySelector('main').prepend(pageContext);
+
+// Companion stage display inside the app. This mirrors live app state; it does not write to the SMK-37 hardware LCD.
+const deviceMiniDisplay=div('device-mini-display',
+  div('device-mini-top',el('span',{textContent:'PADSTAGE DISPLAY'}),el('b',{id:'device-mini-link',textContent:'AGUARDANDO'})),
+  el('strong',{id:'device-mini-scene',textContent:'SEM SET'}),
+  div('device-mini-bottom',el('span',{id:'device-mini-bpm',textContent:(S.bpm||90)+' BPM'}),el('span',{id:'device-mini-level',textContent:'MASTER '+Math.round((S.mix.master||0)*100)+'%'})),
+  el('small',{id:'device-mini-control',textContent:'CONTROLES PRONTOS'})
+);
+pageContext.querySelector('.page-context-right').append(deviceMiniDisplay);
+const refreshDeviceMiniDisplay=()=>{
+  const statusText=$('status').textContent||'';
+  const connected=/SMK-37|MIDI ativo|MIDI conectado|conectado/i.test(statusText);
+  $('device-mini-link').textContent=connected?'SMK LINK':'STANDBY';
+  $('device-mini-link').dataset.state=connected?'connected':'idle';
+  $('device-mini-scene').textContent=$('set').value||'LIVE SESSION';
+  $('device-mini-bpm').textContent=(S.bpm||90)+' BPM';
+  $('device-mini-level').textContent='MASTER '+Math.round((S.mix.master||0)*100)+'%';
+  const learningKnob=typeof kwait!=='undefined'&&kwait!==null?'APRENDENDO K'+(kwait+1):'K1–K8 · '+knobs().map(k=>k.cc==null?'—':'CC'+k.cc).join(' ');
+  $('device-mini-control').textContent=learningKnob;
+};
+setInterval(refreshDeviceMiniDisplay,350);
+
 const svgNs='http://www.w3.org/2000/svg';
 const navPaths={
   Tocar:'M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z',
@@ -291,4 +367,94 @@ $('status').dataset.state='info';
 $('start').textContent='Iniciar áudio';
 $('lock').setAttribute('aria-label','Bloquear controles de edição');
 $('lock').title='Bloqueio de controles para uso ao vivo';
+
+// Visual performance preferences: CSS-only effects stay off the audio/MIDI execution path.
+const padVisualPrefs=load('padVisualPrefs')||{mode:'aurora',intro:true};
+const visualMode=el('select',{id:'pad-visual-mode','aria-label':'Animação dos drum pads'});
+[['aurora','Aurora fluida'],['pulse','Pulso de cor'],['spectrum','Espectro'],['off','Sem animação']].forEach(([value,label])=>visualMode.append(new Option(label,value)));
+visualMode.value=padVisualPrefs.mode||'aurora';
+const visualIntro=el('input',{type:'checkbox',checked:padVisualPrefs.intro!==false,'aria-label':'Animar pads ao abrir o aplicativo'});
+const visualCard=el('section',{className:'visual-settings-card'},el('h2',{textContent:'Animações de palco'}),el('label',{},'Estilo dos drum pads',visualMode),el('label',{},visualIntro,'Animação de entrada ao abrir o aplicativo'),el('p',{className:'visual-settings-note',textContent:'Os efeitos são exclusivamente visuais e independentes do áudio e da entrada MIDI.'}));
+const applyPadVisualPrefs=()=>{
+  document.documentElement.dataset.padVisual=padVisualPrefs.mode||'aurora';
+  document.body.classList.remove('padstage-intro');
+  if(padVisualPrefs.intro!==false&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
+    requestAnimationFrame(()=>{document.body.classList.add('padstage-intro');setTimeout(()=>document.body.classList.remove('padstage-intro'),1600)});
+  }
+};
+visualMode.onchange=()=>{padVisualPrefs.mode=visualMode.value;store('padVisualPrefs',padVisualPrefs);applyPadVisualPrefs()};
+visualIntro.onchange=()=>{padVisualPrefs.intro=visualIntro.checked;store('padVisualPrefs',padVisualPrefs);applyPadVisualPrefs()};
+cfg.append(visualCard);
+applyPadVisualPrefs();
 window.__padStageNavigate=go2;
+
+/* Opt-in raw MIDI monitor: supports protocol discovery without changing the audio path. */
+const midiCaptureLabel=el('select',{'aria-label':'Controle que será testado'});
+[
+  ['Teclas (37)','Teclas (37)'],
+  ['Pads 1–16','Pads 1–16'],
+  ['Pads 17–32','Pad Bank 17–32'],
+  ['Knobs K1–K8','Knobs K1–K8'],
+  ['Knobs K9–K16','Knobs K9–K16'],
+  ['Faders F1–F4','Faders F1–F4'],
+  ['Faders F5–F8','Faders F5–F8'],
+  ['Pitch / Mod','Pitch / Mod'],
+  ['Pedal','Pedal'],
+  ['Botões físicos','Botões físicos'],
+  ['ARP / Note Repeat / Scale / Chord','ARP / Note Repeat / Scale / Chord'],
+  ['Patch / PARA / FX / SEQ','Patch / PARA / FX / SEQ'],
+  ['Outro','Outro']
+].forEach(([value,label])=>midiCaptureLabel.append(new Option(label,value)));
+const midiCaptureState=el('p',{className:'midi-capture-state','aria-live':'polite',textContent:'Captura desligada · nenhum evento está sendo registrado.'});
+const midiCaptureLog=el('pre',{className:'midi-capture-log',textContent:'Conecte o SMK-37 Pro, escolha um grupo e inicie uma captura.'});
+const midiCaptureCard=el('section',{className:'midi-capture-card'},
+  el('h2',{textContent:'Monitor MIDI do SMK-37 Pro'}),
+  el('p',{textContent:'Ferramenta de diagnóstico. Registra bytes MIDI brutos somente enquanto a captura estiver ligada; não altera notas, volumes nem o caminho de áudio. Capture um grupo de controles por vez.'}),
+  el('label',{},'Grupo em teste',midiCaptureLabel),
+  el('div',{className:'midi-capture-actions'},
+    action('Iniciar captura',()=>{window.PadStageMidiMonitor?.start(midiCaptureLabel.value);refreshMidiCapture()}),
+    action('Finalizar',()=>{window.PadStageMidiMonitor?.stop();refreshMidiCapture()}),
+    action('Exportar JSON',()=>exportMidiCapture()),
+    action('Limpar',()=>{window.PadStageMidiMonitor?.clear();refreshMidiCapture()})
+  ),
+  midiCaptureState,
+  midiCaptureLog
+);
+function refreshMidiCapture(){
+  const monitor=window.PadStageMidiMonitor;
+  if(!monitor){midiCaptureState.textContent='Monitor MIDI indisponível nesta versão.';return}
+  monitor.setLabel(midiCaptureLabel.value);
+  const state=monitor.status(),snapshot=monitor.snapshot();
+  midiCaptureState.textContent=(state.active?'CAPTURANDO':'Captura parada')+
+    ' · '+state.count+' eventos'+
+    (state.droppedEvents?' · '+state.droppedEvents+' eventos antigos descartados':'')+
+    ' · '+(state.durationMs/1000).toFixed(1)+' s';
+  const rows=snapshot.events.slice(-18).map((event,index)=>{
+    const hex=event.bytes.map(value=>value.toString(16).padStart(2,'0').toUpperCase()).join(' ');
+    return (snapshot.events.length- Math.min(18,snapshot.events.length)+index+1)+
+      '  +'+event.elapsedMs+' ms  '+event.captureLabel+'  '+event.sourceName+
+      '  '+event.kind+(event.channel?' CH'+event.channel:'')+'  ['+hex+']';
+  });
+  midiCaptureLog.textContent=rows.length?rows.join('\n'):'Nenhum evento capturado ainda.';
+}
+function exportMidiCapture(){
+  const monitor=window.PadStageMidiMonitor;
+  if(!monitor){alert('Monitor MIDI indisponível.');return}
+  const snapshot=monitor.snapshot();
+  if(!snapshot.eventCount){alert('Ainda não há eventos para exportar.');return}
+  const json=JSON.stringify(snapshot,null,2);
+  const filename='padstage-smk37-midi-'+new Date().toISOString().replace(/[:.]/g,'-')+'.json';
+  if(window.Android&&typeof Android.saveFile==='function'){
+    const bytes=new TextEncoder().encode(json);let binary='';
+    for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,Math.min(bytes.length,i+0x8000)));
+    Android.saveFile(btoa(binary),filename,'application/json');
+    return;
+  }
+  const url=URL.createObjectURL(new Blob([json],{type:'application/json'}));
+  const link=el('a',{href:url,download:filename});document.body.append(link);link.click();link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+midiCaptureLabel.onchange=refreshMidiCapture;
+cfg.append(midiCaptureCard);
+setInterval(refreshMidiCapture,350);
+refreshMidiCapture();

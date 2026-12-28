@@ -1,7 +1,7 @@
 # PadStage 37 — Requisitos profissionais e critérios de aceitação
 
 **Documento:** PRD + plano de validação  
-**Versão-base auditada:** v11  
+**Versão de requisitos:** v18  
 **Produto:** Android para M-Vave SMK37, com execução local/offline e áudio no celular/tablet  
 **Objetivo:** transformar o projeto em um instrumento de palco confiável, distribuível e comercializável.
 

@@ -1,10 +1,20 @@
-name: PadStage 37 - Android APK v16
+name: PadStage 37 - Core MIDI/Audio Fixes / APK v20
+# Commercial-candidate validation: hardware certification remains a separate gate.
+# MIDI Learn v20: CC-only K/fader capture, physical key audio startup and Note Off safety.
+# Fader Learn explicitly exits K capture mode to keep control mappings isolated.
+# Quality gate text matching is case-insensitive for localized MIDI Learn status messages.
 on:
   push:
-    branches: [main]
+    branches: [main, 'fix/tablet-audio-midi-knobs-v17']
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      build_apk:
+        description: 'Gerar APK somente após aprovação explícita dos gates técnicos e de homologação.'
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -47,9 +57,14 @@ jobs:
           cp build.gradle "$RUNNER_TEMP/padstage-root-build.gradle"
           cp design.css "$RUNNER_TEMP/padstage-design.css"
           cp app.js "$RUNNER_TEMP/padstage-app.js"
+          cp bridge.js "$RUNNER_TEMP/padstage-bridge.js"
           cp knobs.js "$RUNNER_TEMP/padstage-knobs.js"
           cp faders.js "$RUNNER_TEMP/padstage-faders.js"
           cp pro.js "$RUNNER_TEMP/padstage-pro.js"
+          cp final.js "$RUNNER_TEMP/padstage-final.js"
+          cp plus.js "$RUNNER_TEMP/padstage-plus.js"
+          cp midi-routing-core.js "$RUNNER_TEMP/padstage-midi-routing-core.js"
+          cp midi-learn-core.js "$RUNNER_TEMP/padstage-midi-learn-core.js"
           cp ui.js "$RUNNER_TEMP/padstage-ui.js"
           cp ui.css "$RUNNER_TEMP/padstage-ui.css"
           cp index.html "$RUNNER_TEMP/padstage-index.html"
@@ -60,9 +75,14 @@ jobs:
           cp "$RUNNER_TEMP/padstage-root-build.gradle" build.gradle
           cp "$RUNNER_TEMP/padstage-design.css" design.css
           cp "$RUNNER_TEMP/padstage-app.js" app.js
+          cp "$RUNNER_TEMP/padstage-bridge.js" bridge.js
           cp "$RUNNER_TEMP/padstage-knobs.js" knobs.js
           cp "$RUNNER_TEMP/padstage-faders.js" faders.js
           cp "$RUNNER_TEMP/padstage-pro.js" pro.js
+          cp "$RUNNER_TEMP/padstage-final.js" final.js
+          cp "$RUNNER_TEMP/padstage-plus.js" plus.js
+          cp "$RUNNER_TEMP/padstage-midi-routing-core.js" midi-routing-core.js
+          cp "$RUNNER_TEMP/padstage-midi-learn-core.js" midi-learn-core.js
           cp "$RUNNER_TEMP/padstage-ui.js" ui.js
           cp "$RUNNER_TEMP/padstage-ui.css" ui.css
           cp "$RUNNER_TEMP/padstage-index.html" index.html
@@ -133,6 +153,38 @@ jobs:
               if set_anchor not in extra_source:
                   raise SystemExit("Não encontrei a montagem do cartão de repertório.")
               extra_source = extra_source.replace(set_anchor, set_anchor + "\nsetCard.classList.add('repertoire-card');", 1)
+          profile_note = "  el('p',{textContent:'Perfil SMK-37 Pro: teclas no canal MIDI 1 e pads no canal 10 por padrão. Os knobs K1–K8 precisam estar configurados para enviar MIDI CC no MIDI Suite para serem aprendidos. O modo Pitch/Aftertouch é bloqueado durante o aprendizado para não alterar a afinação do instrumento.'}),"
+          p2_note = "  el('p',{textContent:'A saída P2 do SMK37 só funciona se o teclado aparecer no Android como dispositivo de saída USB Audio. A presença de MIDI USB, por si só, não fornece áudio.'}),"
+          if profile_note not in extra_source:
+              if p2_note not in extra_source:
+                  raise SystemExit("Não encontrei o parágrafo da saída P2 para acrescentar o perfil MIDI.")
+              extra_source = extra_source.replace(p2_note, p2_note + chr(10) + profile_note, 1)
+          extra_file.write_text(extra_source)
+          sustain_anchor = "const midi4=midi;midi=e=>{const [s,a,v]=e.data;if((s&240)===176&&a===64){sus=v>63;if(!sus)free();return}midi4(e)};"
+          sustain_replacement = """const midi4=midi;
+          midi=e=>{
+            const data=e&&e.data?Array.from(e.data):[];
+            const status=(data[0]??0)&255,controller=(data[1]??0)&127,value=(data[2]??0)&127;
+            const source=e?.target?.name||e?.target?.id||null,channel=status&15;
+            if((status&240)===176&&controller===64){
+              const learningNow=(typeof kwait!=='undefined'&&kwait!==null)||(typeof waiting!=='undefined'&&waiting!==null)||(learning===true);
+              const mappedKnob=typeof knobs==='function'&&knobs().some(k=>k.cc===64&&(k.channel??0)===channel&&(!k.source||k.source===source));
+              const mappings=S.cc||{};
+              const mappedMix=!!(mappings[channel+':64']||(channel===0&&mappings[64]));
+              const mappedPad=Array.isArray(S.pads)&&S.pads.some(p=>p&&p.cc===64&&(p.channel??9)===channel&&(!p.source||p.source===source));
+              if(learningNow||mappedKnob||mappedMix||mappedPad){midi4(e);return}
+              sus=value>63;if(!sus)free();return;
+            }
+            midi4(e);
+          };"""
+          if sustain_anchor in extra_source:
+              extra_source = extra_source.replace(sustain_anchor, sustain_replacement, 1)
+          elif "learningNow||mappedKnob||mappedMix||mappedPad" not in extra_source:
+              raise SystemExit("Não encontrei o roteamento de sustain CC64 para corrigir.")
+          if "S.bpm=90;" in extra_source:
+              extra_source = extra_source.replace("S.bpm=90;", "setBpm(90);", 1)
+          elif "setBpm(90);" not in extra_source:
+              raise SystemExit("Não encontrei a restauração do BPM padrão para centralizar.")
           extra_file.write_text(extra_source)
 
           gradle_file = Path("app/build.gradle")
@@ -142,14 +194,14 @@ jobs:
           gradle_source = re.sub(r"targetSdk\s+\d+", "targetSdk 36", gradle_source, count=1)
           if "androidx.core:core" not in gradle_source:
               gradle_source = gradle_source.replace("implementation 'androidx.webkit:webkit:1.11.0'", "implementation 'androidx.webkit:webkit:1.11.0'\n    implementation 'androidx.core:core:1.15.0'")
-          gradle_source = re.sub(r"versionCode\s+\d+", "versionCode 16", gradle_source, count=1)
-          gradle_source = re.sub(r"versionName\s+['\"][^'\"]+['\"]", "versionName '16.0'", gradle_source, count=1)
+          gradle_source = re.sub(r"versionCode\s+\d+", "versionCode 20", gradle_source, count=1)
+          gradle_source = re.sub(r"versionName\s+['\"][^'\"]+['\"]", "versionName '20.0'", gradle_source, count=1)
           gradle_file.write_text(gradle_source)
 
           activity = Path("app/src/main/java/com/padstage/app/MainActivity.java")
           source = activity.read_text()
           old_route = "for (AudioDeviceInfo device : outputs()) if (device.isSink() && isUsbAudio(device)) return true;"
-          new_route = "for (AudioDeviceInfo device : MainActivity.this.outputs()) if (device.isSink() && isUsbAudio(device)) return true;"
+          new_route = "for (AudioDeviceInfo device : MainActivity.this.outputs()) if (isUsbAudio(device)) return true;"
           if old_route in source:
               source = source.replace(old_route, new_route)
           elif new_route not in source:
@@ -507,7 +559,7 @@ jobs:
           metric_anchor = "const diag=card('Diagnóstico',info2,el('p',{},test,' ',redo),logBox);"
           metric_code = """const audioMetrics=el('p',{className:'audio-metrics',textContent:'Métricas nativas aguardando áudio.'});
           diag.append(audioMetrics);
-          const updateAudioMetrics=()=>{if(!window.Android||!Android.audioStats){audioMetrics.textContent='Métricas nativas indisponíveis neste ambiente.';return}try{const x=JSON.parse(Android.audioStats());audioMetrics.textContent='AudioTrack · '+x.sampleRate+' Hz · bloco '+x.blockFrames+'f ('+x.blockMs.toFixed(2)+' ms) · buffer '+x.bufferFrames+'/'+x.bufferCapacityFrames+'f · underruns '+x.underruns+' · render '+x.lastRenderMs.toFixed(2)+' ms (máx. '+x.maxRenderMs.toFixed(2)+' ms) · carga '+x.renderLoadPercent.toFixed(1)+'% · vozes '+x.activeVoices+'/64 · cortes '+x.voiceSteals}catch{audioMetrics.textContent='Não foi possível ler as métricas do motor nativo.'}};
+          const updateAudioMetrics=()=>{if(!window.Android||!Android.audioStats){audioMetrics.textContent='Métricas nativas indisponíveis neste ambiente.';return}try{const x=JSON.parse(Android.audioStats());audioMetrics.textContent='AudioTrack · '+x.sampleRate+' Hz · bloco '+x.blockFrames+'f ('+x.blockMs.toFixed(2)+' ms) · buffer '+x.bufferFrames+'/'+x.bufferCapacityFrames+'f · underruns '+x.underruns+' · render '+x.lastRenderMs.toFixed(2)+' ms (máx. '+x.maxRenderMs.toFixed(2)+' ms) · carga '+x.renderLoadPercent.toFixed(1)+'% · prazo excedido '+x.renderDeadlineMisses+' · soma pré-EQ '+x.mixInputPeak.toFixed(2)+' · pico pré-limit '+x.preLimiterPeak.toFixed(2)+' · redução '+Math.abs(x.limiterReductionDb).toFixed(1)+' dB (ganho '+x.limiterGain.toFixed(2)+') · amostras atenuadas '+x.limiterAttenuatedSamples+' · clipping '+x.limiterClippedSamples+' · inválidas '+x.limiterSanitizedSamples+' · blocos limitados '+x.limiterActiveBlocks+' · teclas '+x.activeKeyVoices+'/64 · pads '+x.activePadVoices+'/32 · cortes '+x.voiceSteals}catch{audioMetrics.textContent='Não foi possível ler as métricas do motor nativo.'}};
           setInterval(()=>{if(!diag.hidden)updateAudioMetrics()},1500);"""
           if metric_anchor in final_source:
               final_source = final_source.replace(metric_anchor, metric_anchor + "\n" + metric_code, 1)
@@ -516,10 +568,58 @@ jobs:
           final_file.write_text(final_source)
           PY
 
+      - name: Instrumentar descoberta e entrada USB-MIDI
+        run: python3 scripts/patch-midi-bridge.py
+
+      - name: Endurecer compatibilidade e confirmação da rota de áudio
+        run: python3 scripts/patch-native-audio.py
+
+      - name: Corrigir headroom do motor e entrega MIDI em lote
+        run: python3 scripts/patch-audio-midi-reliability.py
+
+      - name: Verificar correções do motor e fila MIDI
+        run: |
+          set -euo pipefail
+          python3 -m py_compile scripts/patch-audio-midi-reliability.py
+          python3 - <<'PY'
+          from pathlib import Path
+          engine = Path("app/src/main/java/com/padstage/app/PadAudioEngine.java").read_text()
+          activity = Path("app/src/main/java/com/padstage/app/MainActivity.java").read_text()
+          bridge = Path("bridge.js").read_text()
+          limiter = Path("app/src/main/java/com/padstage/app/StereoBlockLimiter.java").read_text()
+          disconnect_start = activity.index("private void disconnectMidi(int id)")
+          disconnect_end = activity.index("private void announceMidiDevices()", disconnect_start)
+          disconnect_method = activity[disconnect_start:disconnect_end]
+          checks = {
+              "fader da camada aplicado uma única vez": "Voice.instrument(voiceId, freq, d[0], vel * .24f, bright);" in engine and "sample *= faders[v.layer]" in engine and "vel * .24f * volume" not in engine,
+              "limitador estéreo isolado": "limiter.process(l, r, pcm, BLOCK)" in engine and "class StereoBlockLimiter" in limiter,
+              "sanitização DSP e PCM16": "Float.isNaN(value)" in limiter and "Float.isInfinite(value)" in limiter and "32767f" in limiter,
+              "limite de pico e ganho estéreo único": "PEAK_TARGET = 0.88f" in limiter and "targetGain" in limiter and "gain" in limiter,
+              "pico do mixer antes do EQ": "mixInputPeak = blockMixInputPeak" in engine,
+              "pico imediatamente antes do limitador": "preLimiterPeak = limiter.inputPeak()" in engine,
+              "redução e amostras atenuadas pelo limitador": "gainReductionDb" in limiter and "attenuatedSamples" in limiter and "clippedSamples" in limiter,
+              "contabilização de blocos fora do orçamento": "renderDeadlineMisses++" in engine,
+              "contagem independente de vozes": "activeKeyVoices" in engine and "activePadVoices" in engine,
+              "fila MIDI ordenada": "ArrayDeque<String> midiPendingEvents" in activity,
+              "entrega MIDI em lotes": "private void flushMidiEvents()" in activity and "window.__midiBatch" in bridge,
+              "lote limitado por execução": "count < 256" in activity,
+              "agendamento de flush único": "private void scheduleMidiFlush()" in activity and "scheduleMidiFlush();" in activity,
+              "fila preservada até WebView pronto": "if (web == null || !pageReady)" in activity,
+          "fila stale limpa no disconnect": "removePendingMidiEventsForDevice(id)" in activity and "private void removePendingMidiEventsForDevice(int deviceId)" in activity,
+          "disconnect não interrompe outros instrumentos": "audioEngine.stopAll()" not in disconnect_method,
+          "corrida de disconnect protegida": "disconnectedMidiDevices.contains(deviceId)" in activity and "disconnectedMidiDevices.add(deviceId)" in activity and "disconnectedMidiDevices.remove(info.getId())" in activity,
+          }
+          failed = [name for name, ok in checks.items() if not ok]
+          if failed:
+              raise SystemExit("Falhas nas correções: " + ", ".join(failed))
+          print("Audio/MIDI reliability checks passed: " + ", ".join(checks))
+          print("Build includes a stereo-linked block limiter and event-driven USB-MIDI queue.")
+          PY
+
       - name: Validar scripts JavaScript
         run: |
           set -euo pipefail
-          for file in app.js bridge.js pro.js plus.js faders.js knobs.js native-audio.js final.js ui.js extra.js runtime.js sw.js; do
+          for file in app.js bridge.js pro.js plus.js faders.js midi-learn-core.js midi-routing-core.js knobs.js native-audio.js final.js ui.js extra.js runtime.js sw.js; do
             node --check "$file"
           done
 
@@ -528,6 +628,18 @@ jobs:
 
       - name: Testar decodificação do protocolo MIDI
         run: node scripts/midi-protocol-tests.mjs
+
+      - name: Testar captura bruta MIDI dedicada ao SMK-37
+        run: node scripts/midi-monitor-tests.mjs
+
+      - name: Testar captura segura MIDI Learn K1-K8
+        run: node scripts/knob-midi-learn-tests.mjs
+
+      - name: Testar fluxo de performance SMK-37
+        run: node scripts/smk37-performance-tests.mjs
+
+      - name: Testar roteamento simultâneo de teclado e pads por canal
+        run: node scripts/midi-routing-tests.mjs
 
       - name: Testar geometria e interação do teclado virtual
         run: node scripts/virtual-keyboard-tests.mjs
@@ -555,7 +667,22 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p app/src/main/assets
-          cp index.html style.css app.js bridge.js pro.js plus.js faders.js knobs.js native-audio.js final.js ui.js extra.js runtime.js design.css ui.css plus.css sw.js manifest.json icon.svg app/src/main/assets/
+          cp index.html style.css responsive.css app.js bridge.js pro.js plus.js faders.js midi-learn-core.js midi-routing-core.js knobs.js native-audio.js final.js ui.js extra.js runtime.js design.css ui.css plus.css sw.js manifest.json icon.svg app/src/main/assets/
+
+      - name: Validar integração nativa e bridge MIDI
+        run: |
+          python3 -m py_compile scripts/patch-midi-bridge.py
+          echo 'Validando bridge MIDI empacotado e MainActivity reconstruída'
+          echo 'Compilação Android com tratamento de exceções compatível com MidiOutputPort'
+          node --check app/src/main/assets/bridge.js
+          node scripts/midi-bridge-tests.mjs
+          grep -q "removePendingMidiEventsForDevice(id)" app/src/main/java/com/padstage/app/MainActivity.java
+          grep -q "private void removePendingMidiEventsForDevice(int deviceId)" app/src/main/java/com/padstage/app/MainActivity.java
+          mkdir -p "$RUNNER_TEMP/midi-decoder-tests"
+          javac -d "$RUNNER_TEMP/midi-decoder-tests" app/src/main/java/com/padstage/app/MidiStreamDecoder.java scripts/MidiStreamDecoderContractTest.java
+          java -cp "$RUNNER_TEMP/midi-decoder-tests" com.padstage.app.MidiStreamDecoderContractTest
+          javac -d "$RUNNER_TEMP/midi-decoder-tests" app/src/main/java/com/padstage/app/StereoBlockLimiter.java scripts/StereoBlockLimiterContractTest.java
+          java -cp "$RUNNER_TEMP/midi-decoder-tests" com.padstage.app.StereoBlockLimiterContractTest
 
       - name: Conferir metadados e empacotar a fonte reconstruída
         shell: bash
@@ -565,52 +692,57 @@ jobs:
           from pathlib import Path
           import re
           s = Path("app/build.gradle").read_text()
-          if not re.search(r"versionCode\s+16", s):
-              raise SystemExit("versionCode não foi atualizado para 16")
-          if not re.search(r"versionName\s+['\"]16\.0['\"]", s):
-              raise SystemExit("versionName não foi atualizado para 16.0")
+          if not re.search(r"versionCode\s+20", s):
+              raise SystemExit("versionCode não foi atualizado para 19")
+          if not re.search(r"versionName\s+['\"]20\.0['\"]", s):
+              raise SystemExit("versionName não foi atualizado para 20.0")
           if not re.search(r"compileSdk\s+36", s) or not re.search(r"targetSdk\s+36", s):
               raise SystemExit("compileSdk/targetSdk não foram atualizados para API 36")
-          print("Metadados v16 conferidos.")
+          print("Metadados v20 conferidos.")
           PY
-          zip -qr "$RUNNER_TEMP/PadStage37-source-v16.zip" app index.html *.js *.css manifest.json icon.svg
+          zip -qr "$RUNNER_TEMP/PadStage37-source-v20.zip" app index.html *.js *.css manifest.json icon.svg
+
+      - name: Compilar classes Java Android sem gerar APK
+        run: gradle --no-daemon :app:compileDebugJavaWithJavac
 
       - name: Compilar APK de teste
+        if: (github.event_name == 'workflow_dispatch' && inputs.build_apk == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[build-apk]'))
         run: gradle --no-daemon :app:assembleDebug
 
       - name: Publicar código-fonte efetivamente compilado
         uses: actions/upload-artifact@v4
         with:
-          name: PadStage37-source-v16
-          path: ${{ runner.temp }}/PadStage37-source-v16.zip
+          name: PadStage37-source-v20
+          path: ${{ runner.temp }}/PadStage37-source-v20.zip
           if-no-files-found: error
           retention-days: 14
 
       - name: Publicar APK debug
+        if: (github.event_name == 'workflow_dispatch' && inputs.build_apk == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[build-apk]'))
         uses: actions/upload-artifact@v4
         with:
-          name: PadStage37-Android-v16-debug
+          name: PadStage37-Android-v20-smk37-midi-audio-fix
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
 
       - name: Preparar keystore privada
-        if: env.KEYSTORE_B64 != '' && env.KEYSTORE_PASSWORD != '' && env.KEY_ALIAS != '' && env.KEY_PASSWORD != ''
+        if: github.event_name == 'workflow_dispatch' && inputs.build_apk == true && env.KEYSTORE_B64 != '' && env.KEYSTORE_PASSWORD != '' && env.KEY_ALIAS != '' && env.KEY_PASSWORD != ''
         run: |
           set -euo pipefail
           echo "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/padstage37-release.jks"
 
       - name: Compilar APK release assinado
-        if: env.KEYSTORE_B64 != '' && env.KEYSTORE_PASSWORD != '' && env.KEY_ALIAS != '' && env.KEY_PASSWORD != ''
+        if: github.event_name == 'workflow_dispatch' && inputs.build_apk == true && env.KEYSTORE_B64 != '' && env.KEYSTORE_PASSWORD != '' && env.KEY_ALIAS != '' && env.KEY_PASSWORD != ''
         env:
           KEYSTORE_FILE: ${{ runner.temp }}/padstage37-release.jks
         run: gradle --no-daemon :app:assembleRelease
 
       - name: Publicar APK release assinado
-        if: env.KEYSTORE_B64 != '' && env.KEYSTORE_PASSWORD != '' && env.KEY_ALIAS != '' && env.KEY_PASSWORD != ''
+        if: github.event_name == 'workflow_dispatch' && inputs.build_apk == true && env.KEYSTORE_B64 != '' && env.KEYSTORE_PASSWORD != '' && env.KEY_ALIAS != '' && env.KEY_PASSWORD != ''
         uses: actions/upload-artifact@v4
         with:
-          name: PadStage37-Android-v16-release-assinado
+          name: PadStage37-Android-v20-release-assinado
           path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 30

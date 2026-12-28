@@ -47,6 +47,7 @@ jobs:
           cp build.gradle "$RUNNER_TEMP/padstage-root-build.gradle"
           cp design.css "$RUNNER_TEMP/padstage-design.css"
           cp app.js "$RUNNER_TEMP/padstage-app.js"
+          cp bridge.js "$RUNNER_TEMP/padstage-bridge.js"
           cp knobs.js "$RUNNER_TEMP/padstage-knobs.js"
           cp faders.js "$RUNNER_TEMP/padstage-faders.js"
           cp pro.js "$RUNNER_TEMP/padstage-pro.js"
@@ -60,6 +61,7 @@ jobs:
           cp "$RUNNER_TEMP/padstage-root-build.gradle" build.gradle
           cp "$RUNNER_TEMP/padstage-design.css" design.css
           cp "$RUNNER_TEMP/padstage-app.js" app.js
+          cp "$RUNNER_TEMP/padstage-bridge.js" bridge.js
           cp "$RUNNER_TEMP/padstage-knobs.js" knobs.js
           cp "$RUNNER_TEMP/padstage-faders.js" faders.js
           cp "$RUNNER_TEMP/padstage-pro.js" pro.js

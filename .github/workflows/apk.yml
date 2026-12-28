@@ -577,10 +577,10 @@ jobs:
       - name: Corrigir headroom do motor e entrega MIDI em lote
         run: python3 scripts/patch-audio-midi-reliability.py
 
-      - name: Integrar comando MIDI para LCD física do SMK-37
+      - name: Bloquear comandos LCD não documentados no firmware stock V016
         run: python3 scripts/patch-lcd-midi-control.py
 
-      - name: Testar integração do comando LCD
+      - name: Testar bloqueio de transporte LCD não comprovado
         run: |
           set -euo pipefail
           python3 -m py_compile scripts/patch-lcd-midi-control.py
@@ -752,7 +752,7 @@ jobs:
         if: (github.event_name == 'workflow_dispatch' && inputs.build_apk == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[build-apk]'))
         run: gradle --no-daemon :app:clean :app:assembleDebug
 
-      - name: Verificar confirmação da LCD dentro do APK
+      - name: Verificar modo stock-safe V016 dentro do APK
         if: (github.event_name == 'workflow_dispatch' && inputs.build_apk == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[build-apk]'))
         run: |
           python3 - <<'PY'
@@ -761,14 +761,16 @@ jobs:
 
           apk = Path("app/build/outputs/apk/debug/app-debug.apk")
           with ZipFile(apk) as bundle:
-              ui = bundle.read("assets/ui.js")
-              if b"lcdAckTimer" not in ui or b"window.__padStageLcdAck" not in ui:
-                  raise SystemExit("O JavaScript com confirmação de LCD não entrou no APK.")
+              ui = bundle.read("assets/ui.js").decode("utf-8")
+              if "stock-v016-safe" not in ui or "nenhum comando é enviado" not in ui:
+                  raise SystemExit("O estado stock-safe da sessão PadStage não entrou no APK.")
+              if any(token in ui for token in ("lcdAckTimer", "window.__padStageLcdAck", "sendLcdAnimation", "Android.sendLcdAnimation")):
+                  raise SystemExit("A UI ainda contém tentativa de transmissão LCD.")
               dex = b"".join(bundle.read(name) for name in bundle.namelist()
                              if name.endswith(".dex"))
-              if b"window.__padStageLcdAck" not in dex:
-                  raise SystemExit("O receptor Android de CC118 não entrou no APK.")
-          print("APK contém o status de confirmação da LCD e o receptor Android CC118.")
+              if any(token in dex for token in (b"sendLcdAnimationNow", b"openLcdInputPorts", b"MidiInputPort")):
+                  raise SystemExit("O APK Android ainda contém caminho MIDI de saída experimental para LCD.")
+          print("APK verificado: sessão PadStage stock-safe presente; transporte LCD experimental ausente.")
           PY
 
       - name: Publicar código-fonte efetivamente compilado

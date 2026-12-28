@@ -421,7 +421,7 @@ jobs:
           const updateAudioMetrics=()=>{if(!window.Android||!Android.audioStats){audioMetrics.textContent='Métricas nativas indisponíveis neste ambiente.';return}try{const x=JSON.parse(Android.audioStats());audioMetrics.textContent='AudioTrack · '+x.sampleRate+' Hz · bloco '+x.blockFrames+'f ('+x.blockMs.toFixed(2)+' ms) · buffer '+x.bufferFrames+'/'+x.bufferCapacityFrames+'f · underruns '+x.underruns+' · render '+x.lastRenderMs.toFixed(2)+' ms (máx. '+x.maxRenderMs.toFixed(2)+' ms) · carga '+x.renderLoadPercent.toFixed(1)+'% · vozes '+x.activeVoices+'/64 · cortes '+x.voiceSteals}catch{audioMetrics.textContent='Não foi possível ler as métricas do motor nativo.'}};
           setInterval(()=>{if(!diag.hidden)updateAudioMetrics()},1500);"""
           if metric_anchor in final_source:
-              final_source = final_source.replace(metric_anchor, metric_anchor + "\n" + metric_code, 1)
+              final_source = final_source.replace(metric_anchor, metric_anchor + "\\n" + metric_code, 1)
           elif "const audioMetrics=" not in final_source:
               raise SystemExit("Não encontrei a criação do painel de diagnóstico.")
           final_file.write_text(final_source)

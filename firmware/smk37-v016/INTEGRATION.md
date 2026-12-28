@@ -1,40 +1,62 @@
-# Integração das animações na LCD — SMK-37 Pro V016
+# Cinco animações na LCD física — M-VAVE SMK-37 Pro V016
 
-Primeira implementação embarcada em C99 puro para uma faixa gráfica de 240×36 pixels. Não depende de Android, Web MIDI, heap ou chamadas de áudio.
+O PadStage inclui cinco animações RGB565 para a LCD física 240×240 do SMK-37 Pro:
 
-## Cinco modos
-1. Pulse — pulso central e barra de velocity.
-2. Wave — forma de onda de 30 colunas.
-3. Particles — partículas determinísticas de baixo custo.
-4. Spectrum — 20 barras reativas.
-5. Aurora — faixas horizontais animadas.
+1. **Pulse** — círculos e pulsos centrais reagem à nota e à velocity.
+2. **Wave** — forma de onda animada e influenciada pela nota.
+3. **Particles** — partículas determinísticas em movimento.
+4. **Spectrum** — barras espectrais com altura relacionada à velocity.
+5. **Aurora** — faixas luminosas animadas.
 
-## Integração no template fm1-base / hello-smk37
-O módulo ainda precisa ser ligado ao app de firmware que será compilado para o SMK-37 Pro. O template de referência usa `cv_begin`, `cv_rect`, `cv_blit`, `cv_text`, `app_frame()` e canvas lógico 240×240.
+O motor gráfico é C99 puro, sem alocação dinâmica e sem chamadas no caminho de áudio. A área animada ocupa o centro do display (240×144); o cabeçalho mostra o modo e a faixa inferior oferece a saída pelo botão HOME. As transferências continuam usando o pintor por bandas DMA já existente no firmware.
 
-- Adicionar `lcd_animation.c` ao unity/build do app.
-- Manter estado da animação na UI, nunca no callback de áudio.
-- Chamar `ps37_lcd_anim_render()` somente na rotina de desenho.
-- Converter cada retângulo RGB565 para a cor da camada gráfica e desenhar em faixa dedicada.
-- Atualizar a cada 33–66 ms enquanto ativa ou com nota pressionada; fora disso, redesenhar somente em eventos.
-- Sem alocação dinâmica nem loops sem limite.
+## Comunicação PadStage → teclado
 
-**Seleção implementada no patcher:** o botão GLOBE percorre Pulse → Wave → Particles → Spectrum → Aurora. A escolha usa o primeiro byte reservado (`rsv[0]`) do registro de configurações já existente; REC grava a configuração pelo mecanismo normal do template. O patcher valida a faixa antes de carregar o valor. O desenho animado ocupa o cabeçalho, mantendo a grade de pads, o monitor de teclas e os outros controles do template. A atualização é limitada a aproximadamente 30 FPS enquanto uma tecla permanece pressionada.
+O app envia um MIDI Control Change reservado:
 
-## Aplicar ao template de firmware
-Com uma cópia limpa de `hello-smk37` baseada no mesmo código de referência, execute a partir da raiz deste repositório:
+- Status: `0xBF` (CC, canal MIDI 16).
+- Controller: `119`.
+- Valores `0` a `4`: Pulse, Wave, Particles, Spectrum e Aurora.
+- Valor `127`: sair da animação e retornar à interface normal.
+
+O firmware consome essa mensagem antes do roteador de instrumentos e MIDI Thru. Ela não é enviada ao sintetizador, não altera knobs/faders e não mexe na fila de áudio. Notas recebidas e notas físicas do próprio SMK atualizam a reação visual. A atualização do LCD ocorre na thread de tela, não na callback MIDI.
+
+## Base de firmware e limitação importante
+
+A integração alvo é o repositório oficial aberto da M‑VAVE: [m-vave/smk37_open](https://github.com/m-vave/smk37_open), que contém o driver real da LCD, o processamento das teclas e o ambiente de build do SMK-37 Pro/Elite.
+
+**Isto modifica o firmware OPEN, que é um firmware alternativo completo. Não é um patch que possa ser aplicado diretamente ao binário de fábrica V016 nem uma extensão transparente sobre o firmware original.** Embora a base OPEN implemente teclado, pads, faders, knobs, rodas, MIDI/BLE e instrumentos, não é possível prometer equivalência exata a todos os recursos e dados do firmware de fábrica. Não grave este firmware sem decidir conscientemente pela migração e conferir o procedimento oficial de retorno ao V016.
+
+O app sozinho não consegue desenhar na LCD de um teclado com firmware de fábrica que não implemente o comando CC reservado. O painel no app é a interface de controle; o firmware compatível é quem efetivamente desenha a animação.
+
+## Aplicar ao código-fonte OPEN
+
+1. Obtenha o código oficial `m-vave/smk37_open` e use o alvo **Pro**, não Elite.
+2. A partir da raiz deste repositório PadStage, execute:
 
 ```sh
-python3 firmware/smk37-v016/apply-to-hello-smk37.py /caminho/para/hello-smk37
+python3 firmware/smk37-v016/apply-to-smk37-open.py /caminho/para/smk37_open
 ```
 
-O patcher falha sem modificar `app.c` se algum ponto de integração não corresponder exatamente. Depois revise o diff e compile o template completo. O módulo C é incluído pela unidade de compilação existente, sem alterar `fm1.toml`.
+O patcher verifica âncoras únicas e interrompe sem gravar firmware se a estrutura não corresponder. Revise o diff. O módulo `lcd_animation.c` e o cabeçalho são copiados para `app/`; `screen.c` integra o desenho e o evento das teclas; `midi_router.c` consome o CC reservado.
+
+A compilação final exige o SDK e a toolchain oficiais correspondentes ao firmware OPEN. O ambiente de desenvolvimento deste repositório não dispõe da toolchain JieLi/Windows nem executou a compilação completa de firmware nesta etapa.
 
 ## Testes
-Execute `firmware/smk37-v016/tests/run-lcd-animation-tests.sh`. Os testes verificam os cinco modos, limites, dimensões e limite de retângulos. Não substituem build com SDK JieLi/fm1-base, simulador de placa nem homologação física.
 
-## Segurança e estado
-- Não é firmware `.fwsc` e não deve ser gravado no SMK-37 nesta forma.
-- Não altera bootloader, flash, calibração, pareamento ou configurações.
-- O template público `hello-smk37` declara que ainda não foi executado em teclado físico.
-- Antes de integrar/gerar firmware: compilar template completo, validar cenário host, obter duas leituras idênticas do backup integral e demonstrar restauração para V016 original.
+Rode os testes do motor em host:
+
+```sh
+firmware/smk37-v016/tests/run-lcd-animation-tests.sh
+python3 firmware/smk37-v016/tests/test_apply_to_smk37_open.py
+```
+
+O primeiro verifica as cinco animações, quadros variáveis, limites do retângulo e área 240×144. O segundo testa a aplicação do patcher a uma fixture com as âncoras de integração. CI aprovado não equivale a build para a placa nem a teste visual no teclado físico.
+
+## Estado de segurança
+
+- Nenhum arquivo de firmware é gravado por estes scripts.
+- Nenhum pacote `.fwsc` é gerado por esta integração.
+- Não altere bootloader, calibração ou memória de usuário por tentativa.
+- Não instale o firmware OPEN até a build oficial completa passar e você ter um procedimento de retorno V016 verificado.
+- A validação final deve ser feita no SMK-37 Pro V016 físico, verificando as cinco animações, teclas simultâneas, velocity, knobs, pads, sustain, pitch bend, MIDI Thru e retorno HOME.

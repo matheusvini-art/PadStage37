@@ -3,7 +3,62 @@ from pathlib import Path
 engine = Path("app/src/main/java/com/padstage/app/PadAudioEngine.java")
 source = engine.read_text()
 
-# Prevent chord peaks from driving the synthesizer into audible saturation.
+# Keep independent headroom for sustained keyboard layers and one-shot pads.
+# The old shared 64-voice ceiling allowed a four-layer chord to consume the
+# entire pool; the next drum hit could then steal a sustained keyboard voice.
+voice_limit = "    private static final int MAX_VOICES = 64;"
+voice_limit_new = """    private static final int MAX_VOICES = 96;
+    private static final int MAX_KEY_VOICES = 64;
+    private static final int MAX_PAD_VOICES = 32;"""
+if voice_limit in source:
+    source = source.replace(voice_limit, voice_limit_new, 1)
+elif "private static final int MAX_VOICES = 96;" not in source:
+    raise SystemExit("Voice limit anchor not found")
+
+old_add_voice = """    private void addVoice(Voice v) {
+        if (voices.size() >= MAX_VOICES) {
+            voiceSteals++;
+            int oldest = 0; float age = -1;
+            for (int i = 0; i < voices.size(); i++) if (voices.get(i).age > age) { age = voices.get(i).age; oldest = i; }
+            voices.remove(oldest);
+        }
+        voices.add(v);
+    }"""
+new_add_voice = """    private void addVoice(Voice v) {
+        int familyVoices = 0;
+        for (Voice current : voices) if (current.isPad == v.isPad) familyVoices++;
+        int familyLimit = v.isPad ? MAX_PAD_VOICES : MAX_KEY_VOICES;
+        if (familyVoices >= familyLimit || voices.size() >= MAX_VOICES) {
+            int victim = -1;
+            // Release tails first, then the oldest voice of the same family.
+            for (int pass = 0; pass < 2 && victim < 0; pass++) {
+                float oldestAge = -1f;
+                for (int i = 0; i < voices.size(); i++) {
+                    Voice current = voices.get(i);
+                    if (current.isPad != v.isPad) continue;
+                    if (pass == 0 && current.releaseAt < 0f) continue;
+                    if (current.age > oldestAge) { oldestAge = current.age; victim = i; }
+                }
+            }
+            // Defensive fallback for an unexpected global-cap condition.
+            if (victim < 0) {
+                float oldestAge = -1f;
+                for (int i = 0; i < voices.size(); i++) {
+                    if (voices.get(i).age > oldestAge) { oldestAge = voices.get(i).age; victim = i; }
+                }
+            }
+            if (victim >= 0) {
+                voices.remove(victim);
+                voiceSteals++;
+            }
+        }
+        voices.add(v);
+    }"""
+if old_add_voice in source:
+    source = source.replace(old_add_voice, new_add_voice, 1)
+elif new_add_voice not in source:
+    raise SystemExit("addVoice implementation anchor not found")
+
 voice_anchor = "Voice v = Voice.instrument(voiceId, freq, d[0], vel * .24f, bright);"
 voice_replacement = "Voice v = Voice.instrument(voiceId, freq, d[0], vel * .24f, bright);"
 if voice_anchor not in source:

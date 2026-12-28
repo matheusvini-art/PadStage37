@@ -149,29 +149,93 @@ function setLcdAnimationPreference(mode){
     :'Preferência salva somente no PadStage. Conecte o SMK-37 Pro para iniciar a sessão USB.';
   lcdAnimationStatus.dataset.state=session.connected?'stock-v016-safe':'waiting';
 }
+let selectedSmkIdentityDeviceId=null;
+const lcdIdentityStatus=el('small',{
+  className:'lcd-identity-status',
+  textContent:'Consulta de identidade ainda não executada. Nenhuma mensagem foi enviada ao teclado.'
+});
+const lcdIdentityReply=el('pre',{
+  className:'lcd-identity-reply',
+  textContent:'A resposta SysEx, quando recebida, aparecerá aqui.'
+});
+const scanSmkButton=action('Buscar SMK-37 Pro',()=>{
+  if(!window.Android?.scan){
+    lcdIdentityStatus.textContent='Busca USB disponível somente no aplicativo Android.';
+    return;
+  }
+  lcdIdentityStatus.textContent='Atualizando a lista de dispositivos MIDI USB…';
+  Android.scan();
+},'lcd-identity-scan');
+const probeSmkButton=action('Consultar identidade (somente leitura)',()=>{
+  if(!Number.isInteger(selectedSmkIdentityDeviceId)){
+    lcdIdentityStatus.textContent='Nenhum SMK-37 Pro USB inequívoco foi identificado. Nenhuma mensagem foi enviada.';
+    return;
+  }
+  if(!window.Android?.probeStockIdentity){
+    lcdIdentityStatus.textContent='Consulta disponível somente no aplicativo Android.';
+    return;
+  }
+  lcdIdentityStatus.textContent='Preparando consulta SysEx de identidade documentada…';
+  Android.probeStockIdentity(selectedSmkIdentityDeviceId);
+},'lcd-identity-probe');
+probeSmkButton.disabled=true;
+const lcdIdentityActions=div('lcd-identity-actions',scanSmkButton,probeSmkButton);
+lcdAnimationPanel.append(lcdIdentityActions,lcdIdentityStatus,lcdIdentityReply);
+
 window.__padStageLcdDevices=devices=>{
   const list=Array.isArray(devices)?devices:[];
-  const match=list.find(device=>{
-    const identity=[device?.name,device?.manufacturer,device?.product].filter(Boolean).join(' ').toUpperCase();
-    const compact=identity.replace(/[^A-Z0-9]/g,'');
-    const isSmk37=compact.includes('SMK37');
-    const isElite=compact.includes('ELITE');
-    const hasMidiPort=Number(device?.outputPorts)>0||Number(device?.inputPorts)>0;
-    return isSmk37&&!isElite&&hasMidiPort;
-  });
+  const candidates=list.filter(device=>
+    device?.smk37ProCandidate===true &&
+    device?.usb===true &&
+    Number(device?.inputPorts)>0
+  );
+  const match=candidates.length===1?candidates[0]:null;
+  selectedSmkIdentityDeviceId=match?Number(match.id):null;
   const connected=!!match;
   window.__padStageSessionState={
     connected,
     deviceName:connected?String(match.name||'SMK-37 Pro'):'',
     model:'SMK-37 Pro',
     firmware:'not-reported',referenceFirmware:'V016',
-    displayProtocol:'unverified-stock-v016'
+    displayProtocol:'unverified-stock-v016',
+    midiInputPortNames:connected?(match.inputPortNames||[]):[]
   };
+  probeSmkButton.disabled=!connected;
   lcdAnimationStatus.textContent=connected
-    ?'SMK-37 Pro reconhecido por USB · sessão PadStage ativa. LCD original preservada; nenhum comando de tela é transmitido.'
-    :'Aguardando SMK-37 Pro por USB. Ao desconectar, o teclado continua no firmware e na interface originais.';
-  lcdAnimationStatus.dataset.state=connected?'stock-v016-safe':'waiting';
+    ?'SMK-37 Pro candidato identificado por USB. Versão do firmware ainda não confirmada; consulte a identidade.'
+    :candidates.length>1
+      ?'Mais de um dispositivo SMK-37 Pro aparece por USB. Consulta bloqueada para evitar escolher a porta errada.'
+      :'Aguardando SMK-37 Pro Pro por USB. A LCD continua sob controle do firmware original.';
+  lcdAnimationStatus.dataset.state=connected?'candidate':'waiting';
+  if(!connected){
+    lcdIdentityStatus.textContent='Consulta desativada: ainda não há um dispositivo USB Pro único identificado.';
+  }else{
+    const portNames=(match.inputPortNames||[]).filter(Boolean).join(', ');
+    lcdIdentityStatus.textContent='Dispositivo: '+match.name+' · entrada MIDI: '+(portNames||'nome não informado')+'. Firmware: não confirmado.';
+  }
   window.dispatchEvent(new Event('padstage-session-change'));
+};
+
+window.__padStageProbeStatus=(deviceId,state,detail)=>{
+  if(Number(deviceId)!==selectedSmkIdentityDeviceId)return;
+  lcdIdentityStatus.textContent=String(detail||state||'');
+  lcdIdentityStatus.dataset.state=String(state||'info');
+};
+window.__padStageIdentityReply=(deviceId,portIndex,bytes)=>{
+  if(Number(deviceId)!==selectedSmkIdentityDeviceId)return;
+  const data=Array.isArray(bytes)?bytes.map(value=>Number(value)&255):[];
+  const hex=data.map(value=>value.toString(16).padStart(2,'0').toUpperCase()).join(' ');
+  const ascii=data.map(value=>value>=32&&value<=126?String.fromCharCode(value):'·').join('');
+  const isV016=ascii.includes('SMK-37 Pro_016');
+  lcdIdentityReply.textContent=
+    'Porta MIDI de saída: '+portIndex+'\n'+
+    'Bytes recebidos: '+data.length+'\n'+
+    'HEX: '+(hex||'(vazio)')+'\n'+
+    'ASCII: '+(ascii||'(sem texto imprimível)');
+  lcdIdentityStatus.textContent=isV016
+    ?'Resposta recebida: identidade SMK-37 Pro V016 confirmada.'
+    :'Resposta SysEx recebida. O conteúdo ainda precisa ser interpretado; não é confirmação de LCD controlável.';
+  lcdIdentityStatus.dataset.state=isV016?'identity-confirmed':'reply-received';
 };
 paintLcdAnimationPreference();
 

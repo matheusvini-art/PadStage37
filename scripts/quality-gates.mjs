@@ -68,6 +68,13 @@ assert.ok(activity.includes('WindowInsetsCompat.Type.ime()'), 'Insets do teclado
 assert.ok(activity.includes('FrameLayout root'), 'WebView não está isolado em container para edge-to-edge.');
 const manifest = readFileSync('app/src/main/AndroidManifest.xml', 'utf8');
 assert.ok(manifest.includes('android:resizeableActivity="true"'), 'Atividade não está marcada como redimensionável.');
+assert.ok(manifest.includes('android:allowBackup="false"'), 'Backup automático do Android deve permanecer desativado.');
+assert.ok(manifest.includes('android:usesCleartextTraffic="false"'), 'Tráfego HTTP em claro deve permanecer desativado.');
+assert.ok(!manifest.includes('android.permission.INTERNET'), 'Permissão INTERNET não esperada na versão offline.');
+assert.ok(activity.includes('shouldOverrideUrlLoading'), 'Bloqueio de navegação externa ausente.');
+assert.ok(activity.includes('settings.setAllowFileAccess(false)'), 'Acesso genérico a arquivos do WebView deve ficar desativado.');
+assert.ok(activity.includes('WebSettings.MIXED_CONTENT_NEVER_ALLOW'), 'Conteúdo misto deve ficar bloqueado.');
+
 
 console.log('Quality gates estáticos aprovados: pacote, ordem dos scripts, áudio, MIDI, interface e configuração Android.');
 console.log('Atenção: estes testes não substituem testes de execução, latência ou homologação com SMK37 físico.');

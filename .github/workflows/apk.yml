@@ -415,24 +415,15 @@ jobs:
           # Surface metrics only inside the diagnostics panel, not during performance.
           final_file = Path("final.js")
           final_source = final_file.read_text()
-          interval_anchor = """setInterval(()=>{
-            if(diag.hidden)return;
-            const outputs=window.Android?Android.outputs():'Navegador';
-            const route=window.Android?Android.routedOutputName():'';
-            info2.textContent='Áudio: '+(window.Android?(Android.audioReady()?'AudioTrack ativo':'AudioTrack parado'):(ac?ac.state:'desligado'))+' · rota: '+route+' · '+$('status').textContent+' · Saídas: '+outputs;
-          },1500);"""
-          interval_replacement = """const formatAudioStats=()=>{try{const x=JSON.parse(Android.audioStats());return ' · Buffer '+x.bufferFrames+'/'+x.bufferCapacityFrames+'f · Underruns '+x.underruns+' · Render '+x.lastRenderMs.toFixed(2)+' ms (máx. '+x.maxRenderMs.toFixed(2)+' ms) · Carga '+x.renderLoadPercent.toFixed(1)+'% · '+x.activeVoices+'/64 vozes · cortes '+x.voiceSteals}catch{return ' · Métricas nativas indisponíveis'}};
-          setInterval(()=>{
-            if(diag.hidden)return;
-            const outputs=window.Android?Android.outputs():'Navegador';
-            const route=window.Android?Android.routedOutputName():'';
-            const metrics=window.Android&&Android.audioStats?' '+formatAudioStats():'';
-            info2.textContent='Áudio: '+(window.Android?(Android.audioReady()?'AudioTrack ativo':'AudioTrack parado'):(ac?ac.state:'desligado'))+' · rota: '+route+' · '+$('status').textContent+' · Saídas: '+outputs+metrics;
-          },1500);"""
-          if interval_anchor in final_source:
-              final_source = final_source.replace(interval_anchor, interval_replacement, 1)
-          elif "const formatAudioStats=" not in final_source:
-              raise SystemExit("Não encontrei o painel de diagnóstico para exibir métricas.")
+          metric_anchor = "const diag=card('Diagnóstico',info2,el('p',{},test,' ',redo),logBox);"
+          metric_code = """const audioMetrics=el('p',{className:'audio-metrics',textContent:'Métricas nativas aguardando áudio.'});
+          diag.append(audioMetrics);
+          const updateAudioMetrics=()=>{if(!window.Android||!Android.audioStats){audioMetrics.textContent='Métricas nativas indisponíveis neste ambiente.';return}try{const x=JSON.parse(Android.audioStats());audioMetrics.textContent='AudioTrack · '+x.sampleRate+' Hz · bloco '+x.blockFrames+'f ('+x.blockMs.toFixed(2)+' ms) · buffer '+x.bufferFrames+'/'+x.bufferCapacityFrames+'f · underruns '+x.underruns+' · render '+x.lastRenderMs.toFixed(2)+' ms (máx. '+x.maxRenderMs.toFixed(2)+' ms) · carga '+x.renderLoadPercent.toFixed(1)+'% · vozes '+x.activeVoices+'/64 · cortes '+x.voiceSteals}catch{audioMetrics.textContent='Não foi possível ler as métricas do motor nativo.'}};
+          setInterval(()=>{if(!diag.hidden)updateAudioMetrics()},1500);"""
+          if metric_anchor in final_source:
+              final_source = final_source.replace(metric_anchor, metric_anchor + "\\n" + metric_code, 1)
+          elif "const audioMetrics=" not in final_source:
+              raise SystemExit("Não encontrei a criação do painel de diagnóstico.")
           final_file.write_text(final_source)
           PY
 

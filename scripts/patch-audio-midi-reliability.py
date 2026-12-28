@@ -165,6 +165,7 @@ final class StereoBlockLimiter {
         return Math.max(min, Math.min(max, value));
     }
 }
+'''
 limiter_path.write_text(limiter_source)
 
 # ---------------------------------------------------------------------------

@@ -33,4 +33,20 @@ assert.equal(result.accepted,false,'an expired candidate must restart capture');
 result=observe(pending,0xb0,21,10,2200);
 assert.equal(result.accepted,false,'unchanged CC value must not confirm');
 
-console.log('MIDI Learn K1-K8: 10 protocol/state assertions passed.');
+result=observe(null,0xb0,24,1,4000);
+pending=result.state;
+result=observe(pending,0xb0,24,1,4100);
+assert.equal(result.accepted,true,'relative encoder steps may repeat the same CC value');
+assert.equal(result.reason,'confirmed-relative');
+
+result=observe(null,0xb0,24,127,5000);
+pending=result.state;
+result=observe(pending,0xb0,24,127,5100);
+assert.equal(result.accepted,true,'counter-clockwise relative steps may repeat value 127');
+
+result=observe(null,0xb0,25,64,6000);
+pending=result.state;
+result=observe(pending,0xb0,25,64,6100);
+assert.equal(result.accepted,false,'unchanged absolute CC value must not confirm');
+
+console.log('MIDI Learn K1-K8: absolute and relative CC capture assertions passed.');

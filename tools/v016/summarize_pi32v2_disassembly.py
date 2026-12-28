@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 import re
+import struct
 
 BASE = 0x02000120
 TARGETS = {
@@ -49,8 +50,18 @@ def summarize(disassembly: Path, app_path: Path) -> list[str]:
                 pc = pc_of(line)
                 if pc is not None and pc not in refs:
                     refs.append(pc)
+        pointer = struct.pack("<I", address)
+        data_refs = []
+        cursor = 0
+        while True:
+            cursor = app.find(pointer, cursor)
+            if cursor < 0:
+                break
+            data_refs.append(cursor)
+            cursor += 1
         out.append(f"String {term!r}: file+0x{at:X}, XIP 0x{address:08X}")
-        out.append("  pointer references: " + (", ".join(f"0x{pc:08X}" for pc in refs[:32]) or "none found by literal scan"))
+        out.append("  disassembly literal references: " + (", ".join(f"0x{pc:08X}" for pc in refs[:32]) or "none found"))
+        out.append("  little-endian pointer table offsets: " + (", ".join(f"0x{offset:X}" for offset in data_refs[:32]) or "none found"))
     return out
 
 

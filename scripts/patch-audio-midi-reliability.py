@@ -42,33 +42,25 @@ old_sample_limiter = """                float preL = wetL * master;
 
 new_block_mix = """                float preL = wetL * master;
                 float preR = wetR * master;
-                // Sanitize invalid DSP values before they can poison the PCM block.
-                if (Float.isNaN(preL) || Float.isInfinite(preL)
-                        || Float.isNaN(preR) || Float.isInfinite(preR)) {
-                    preL = 0f;
-                    preR = 0f;
-                }
                 l[frame] = preL;
-                r[frame] = preR;
-                blockPeak = Math.max(blockPeak, Math.max(Math.abs(preL), Math.abs(preR)));"""
+                r[frame] = preR;"""
 
 engine = replace_once(engine, old_sample_limiter, new_block_mix, "Audio block collection")
 
 old_sample_meter = """                float peak = Math.max(Math.abs(outL), Math.abs(outR));
                 if (peak > meterPeak) meterPeak = peak;"""
-if old_sample_meter in engine:
-    engine = engine.replace(old_sample_meter, "", 1)
-elif "float peak = Math.max(Math.abs(outL), Math.abs(outR));" in engine:
-    raise SystemExit("Audio: obsolete per-sample meter still references removed output variables.")
+engine = engine.replace(old_sample_meter, "", 1)
 
+loop_anchor = "            float blockPeak = 0f;\n            for (int frame = 0; frame < BLOCK; frame++) {"
+loop_replacement = "            for (int frame = 0; frame < BLOCK; frame++) {"
+if loop_anchor in engine:
+    engine = engine.replace(loop_anchor, loop_replacement, 1)
+elif "float blockPeak = 0f;" in engine:
+    raise SystemExit("Audio: unexpected block-peak declaration.")
+elif "            for (int frame = 0; frame < BLOCK; frame++) {" not in engine:
+    raise SystemExit("Audio: render loop anchor not found.")
 
-loop_anchor = "            for (int frame = 0; frame < BLOCK; frame++) {"
-block_anchor = "            float blockPeak = 0f;\n" + loop_anchor
-if block_anchor not in engine:
-    engine = replace_once(engine, loop_anchor, block_anchor, "Audio block peak")
-
-render_anchor = "            long renderElapsed = System.nanoTime() - renderStartedNanos;"
-block_limiter = """            // One stereo-linked gain per 4 ms block prevents inter-channel image shifts.
+old_inline_limiter = """            // One stereo-linked gain per 4 ms block prevents inter-channel image shifts.
             // Attack is immediate; release is smoothed over roughly 50 ms.
             float targetGain = blockPeak > .88f ? (.88f / blockPeak) : 1f;
             if (targetGain < limiterGain) limiterGain = targetGain;
@@ -82,11 +74,76 @@ block_limiter = """            // One stereo-linked gain per 4 ms block prevents
                 if (outputPeak > meterPeak) meterPeak = outputPeak;
             }
 """
-if "One stereo-linked gain per 4 ms block" not in engine:
-    engine = replace_once(engine, render_anchor, block_limiter + render_anchor, "Audio block limiter")
-if "float blockPeak = 0f;" not in engine or "One stereo-linked gain per 4 ms block" not in engine:
-    raise SystemExit("Audio limiter: incomplete block-level limiter output.")
+engine = replace_once(engine, old_inline_limiter,
+                      "            meterPeak = limiter.process(l, r, pcm, BLOCK);\n",
+                      "Audio block limiter integration")
+
+engine = engine.replace("    private float limiterGain = 1f;\n", "", 1)
+if "private final StereoBlockLimiter limiter = new StereoBlockLimiter();" not in engine:
+    engine = replace_once(engine, "    private volatile float meterPeak;\n",
+                          "    private volatile float meterPeak;\n    private final StereoBlockLimiter limiter = new StereoBlockLimiter();\n",
+                          "Audio limiter field")
+
+if "blockPeak" in engine or "limiterGain" in engine or "new float[] {0}" in engine:
+    raise SystemExit("Audio limiter refactor left stale inline limiter state.")
+
 engine_path.write_text(engine)
+
+limiter_path = Path("app/src/main/java/com/padstage/app/StereoBlockLimiter.java")
+limiter_source = r'''package com.padstage.app;
+
+/** Zero-lookahead, stereo-linked block peak limiter for PCM16 output. */
+final class StereoBlockLimiter {
+    private static final float PEAK_TARGET = 0.88f;
+    private static final float PCM_CEILING = 0.90f;
+    private static final float RELEASE_COEFFICIENT = 0.08f;
+    private float gain = 1f;
+
+    float process(float[] left, float[] right, short[] pcm, int frames) {
+        if (left == null || right == null || pcm == null || frames < 0
+                || frames > left.length || frames > right.length || frames * 2 > pcm.length) {
+            throw new IllegalArgumentException("Invalid stereo block buffers.");
+        }
+
+        float blockPeak = 0f;
+        for (int i = 0; i < frames; i++) {
+            float l = finiteOrZero(left[i]);
+            float r = finiteOrZero(right[i]);
+            left[i] = l;
+            right[i] = r;
+            blockPeak = Math.max(blockPeak, Math.max(Math.abs(l), Math.abs(r)));
+        }
+
+        float targetGain = blockPeak > PEAK_TARGET ? PEAK_TARGET / blockPeak : 1f;
+        if (targetGain < gain) gain = targetGain;
+        else gain += (1f - gain) * RELEASE_COEFFICIENT;
+
+        float outputPeak = 0f;
+        for (int i = 0; i < frames; i++) {
+            float l = clamp(left[i] * gain, -PCM_CEILING, PCM_CEILING);
+            float r = clamp(right[i] * gain, -PCM_CEILING, PCM_CEILING);
+            pcm[i * 2] = (short) (l * 32767f);
+            pcm[i * 2 + 1] = (short) (r * 32767f);
+            outputPeak = Math.max(outputPeak, Math.max(Math.abs(l), Math.abs(r)));
+        }
+        return outputPeak;
+    }
+
+    float currentGain() { return gain; }
+
+    private static float finiteOrZero(float value) {
+        return Float.isNaN(value) || Float.isInfinite(value) ? 0f : value;
+    }
+
+    private static float clamp(float value, float min, float max) {
+        return Math.max(min, Math.min(max, value));
+    }
+}
+'''
+limiter_path.write_text(limiter_source)
+
+print("Stereo block limiter extracted, integrated and made independently testable.")
+
 
 
 # ---------------------------------------------------------------------------

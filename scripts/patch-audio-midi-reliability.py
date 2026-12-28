@@ -184,7 +184,7 @@ page_replacement = """                pageReady = true;
                 announceMidiDevices();
                 announceAudioDevices();
                 scheduleMidiFlush();"""
-if "scheduleMidiFlush();" not in activity:
+if page_replacement not in activity:
     activity = replace_once(activity, page_anchor, page_replacement, "MIDI flush after page ready")
 
 activity_path.write_text(activity)

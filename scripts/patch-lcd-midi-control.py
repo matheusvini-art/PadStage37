@@ -18,6 +18,11 @@ def once(source: str, old: str, new: str, label: str) -> str:
 def main() -> None:
     source = ACTIVITY.read_text(encoding="utf-8")
 
+    if "import android.media.midi.MidiInputPort;" not in source:
+        source = once(source, "package com.padstage.app;",
+                      "package com.padstage.app;\\n\\nimport android.media.midi.MidiInputPort;",
+                      "Android MIDI input-port import")
+
     if "openLcdInputPorts" not in source:
         field = re.search(
             r"(?m)^(    private final Map<Integer, List<MidiOutputPort>> openPorts = new HashMap<>\(\);)$",

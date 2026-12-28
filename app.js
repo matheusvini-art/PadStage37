@@ -62,7 +62,7 @@ function midi({data}){
  const event=decodeMidiMessage(data);if(!event)return;
  if(event.type==='noteOn'){
   const {note:a,velocity:b,channel}=event;
-  if(learning&&Number.isInteger(target)){const index=target;S.pads.forEach((p,j)=>{if(j!==index&&p.note===a&&(p.channel??9)===channel)p.note=null});S.pads[index].note=a;S.pads[index].cc=null;S.pads[index].channel=channel;target=null;save();draw();$('status').textContent='Pad '+(index+1)+' vinculado à nota '+a+' · canal '+(channel+1);return}
+  if(learning&&Number.isInteger(target)){const index=target;if(!PadStageMidiRouting.learnNote(S.pads,index,a,channel))return;target=null;save();draw();$('status').textContent='Pad '+(index+1)+' vinculado à nota '+a+' · canal '+(channel+1);return}
   // A identidade da nota é canal+pitch. O canal aprendido do pad é a fronteira
   // entre bateria e teclado; no mesmo canal/pitch o protocolo MIDI não informa a origem.
   const routed=midiNoteRouter.noteOn(event,S.pads,S.ch10!==false);
@@ -83,10 +83,10 @@ function midi({data}){
  }else if(event.type==='controlChange'){
   const {controller:a,value:b,channel}=event;
   if(learning&&Number.isInteger(target)){
-   const index=target;S.pads.forEach((p,j)=>{if(j!==index&&p.cc===a&&(p.channel??9)===channel)p.cc=null});
+   const index=target;if(!PadStageMidiRouting.learnCC(S.pads,index,a,channel))return;
    if(typeof knobs==='function')knobs().forEach(k=>{if(k.cc===a&&(k.channel??0)===channel){k.cc=null;k.channel=null}});
    S.cc||={};delete S.cc[channel+':'+a];if(channel===0)delete S.cc[a];
-   S.pads[index].cc=a;S.pads[index].note=null;S.pads[index].channel=channel;target=null;save();draw();
+   target=null;save();draw();
    $('status').textContent='Pad '+(index+1)+' vinculado ao CC '+a+' · canal '+(channel+1);return;
   }
   const padIndex=S.ch10!==false?S.pads.findIndex(p=>p.cc===a&&(p.channel??9)===channel):-1;
@@ -125,6 +125,7 @@ for(const k in S.mix){const l=document.createElement('label');l.textContent=k[0]
 $('keys').append(...NOTES.map((n,i)=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>playDrone(i);return b}));
 $('start').onclick=init;
 $('bank').onclick=()=>{bank^=1;$('bank').textContent='Banco '+'AB'[bank];draw()};
+$('learn').textContent='Aprender pads';
 $('learn').onclick=()=>{
  const next=!learning;
  if(typeof kwait!=='undefined'){kwait=null;kwaitCandidate=null}

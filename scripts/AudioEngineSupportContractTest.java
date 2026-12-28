@@ -57,7 +57,7 @@ public final class AudioEngineSupportContractTest {
         check(readInt(wav, 24) == 48000, "sample rate must be 48 kHz");
         check(readInt(wav, 40) == 20, "data chunk size must be exact");
         check(readUnsignedShort(wav, 44) == 100, "first left sample changed");
-        check(readUnsignedShort(wav, 46) == (short) -100 & 65535, "first right sample changed");
+        check(readUnsignedShort(wav, 46) == (((short) -100) & 65535), "first right sample changed");
         check(readUnsignedShort(wav, 60) == 500, "trailing partial chunk sample missing");
 
         System.out.println("Audio engine support tests passed: bounded FIFO queue, overflow release, chunked lock-free recording and WAV encoding.");

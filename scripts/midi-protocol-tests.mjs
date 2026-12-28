@@ -10,7 +10,7 @@ assert.ok(source.includes("held[routed.key]?.(.08);delete held[routed.key]"), 'N
 assert.ok(source.includes('PadStageMidiRouting.learnNote(S.pads,index,a,channel,sourceName)'), 'O app deve delegar MIDI Learn de nota ao helper testado.');
 assert.ok(source.includes('PadStageMidiRouting.learnCC(S.pads,index,a,channel,sourceName)'), 'O app deve delegar MIDI Learn de CC ao helper testado.');
 assert.ok(source.includes('PadStageMidiRouting.findPadCC(S.pads,event,sourceName)'), 'Pads aprendidos por CC devem ser disparados no canal correto.');
-assert.ok(source.includes('n.forEach(i=>i.onmidimessage=e=>midi(e))'), 'A entrada USB precisa usar o pipeline MIDI mais recente depois da inicialização.');
+assert.ok(source.includes('window.PadStageMidiMonitor?.record(e)') && source.includes('n.forEach(i=>i.onmidimessage=e=>{') && source.includes('midi(e)'), 'A entrada USB deve registrar a captura opcional e encaminhar o evento ao pipeline MIDI mais recente depois da inicialização.');
 const knobs = readFileSync('knobs.js', 'utf8');
 assert.ok(knobs.includes('b.onclick=async()=>') && knobs.includes("Object.assign(knobs()[index],{cc:a,channel,source:sourceName,mode:learnedMode})"), 'Cada controle K deve iniciar e salvar seu próprio MIDI Learn.');
 assert.ok(!knobs.includes("$('learn').onclick=async()=>"), 'K Learn não pode sobrescrever o botão principal de aprendizado dos pads.');

@@ -101,7 +101,9 @@ const LCD_ANIMATION_MODES=[
 ];
 const readLcdAnimation=()=>{
   try{
-    const value=Number(localStorage.getItem('padstage37.lcdAnimation'));
+    const saved=localStorage.getItem('padstage37.lcdAnimation');
+    if(saved===null)return -1;
+    const value=Number(saved);
     return Number.isInteger(value)&&value>=-1&&value<=4?value:-1;
   }catch(_){return -1}
 };

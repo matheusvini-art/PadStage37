@@ -21,12 +21,12 @@ old_output = """                float outL = (float) Math.tanh(wetL * master * .
 new_output = """                float preL = wetL * master;
                 float preR = wetR * master;
                 float inputPeak = Math.max(Math.abs(preL), Math.abs(preR));
-                float targetGain = inputPeak > .88f ? (.88f / inputPeak) : 1f;
-                // Fast attack and smooth release preserve transients without hard clipping.
-                if (targetGain < limiterGain) limiterGain += (targetGain - limiterGain) * .35f;
-                else limiterGain += (targetGain - limiterGain) * .0015f;
-                float outL = Math.max(-.98f, Math.min(.98f, preL * limiterGain));
-                float outR = Math.max(-.98f, Math.min(.98f, preR * limiterGain));"""
+                float targetGain = inputPeak > .84f ? (.84f / inputPeak) : 1f;
+                // Instant attack avoids a clipped first transient; slow per-sample release avoids pumping.
+                if (targetGain < limiterGain) limiterGain = targetGain;
+                else limiterGain += (1f - limiterGain) * .00015f;
+                float outL = preL * limiterGain;
+                float outR = preR * limiterGain;"""
 if old_output in source:
     source = source.replace(old_output, new_output, 1)
 elif "float inputPeak = Math.max(Math.abs(preL), Math.abs(preR));" not in source:

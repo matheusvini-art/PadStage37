@@ -141,6 +141,15 @@ print("Stereo block limiter extracted, integrated and made independently testabl
 activity_path = Path("app/src/main/java/com/padstage/app/MainActivity.java")
 activity = activity_path.read_text()
 
+connect_anchor = "        if (midi == null || !wantedDevices.add(info.getId())) return;"
+connect_replacement = connect_anchor + """
+        synchronized (midiPendingEvents) {
+            disconnectedMidiDevices.remove(info.getId());
+        }"""
+if connect_replacement not in activity:
+    activity = replace_once(activity, connect_anchor, connect_replacement, "MIDI reconnect queue state")
+
+
 if "private final ArrayDeque<String> midiPendingEvents" not in activity:
     activity = replace_once(
         activity,
@@ -151,6 +160,7 @@ if "private final ArrayDeque<String> midiPendingEvents" not in activity:
     fields_anchor = "    private final Map<Integer, Long> midiEventCounts = new HashMap<>();"
     fields_new = fields_anchor + """
     private final ArrayDeque<String> midiPendingEvents = new ArrayDeque<>();
+    private final Set<Integer> disconnectedMidiDevices = new HashSet<>();
     private boolean midiFlushScheduled;
 """
     activity = replace_once(activity, fields_anchor, fields_new, "MIDI queue fields")
@@ -186,6 +196,7 @@ new_send = """    private void sendMidiEvent(int deviceId, int portIndex, int[] 
             return;
         }
         synchronized (midiPendingEvents) {
+            if (disconnectedMidiDevices.contains(deviceId)) return;
             midiPendingEvents.addLast(event.toString());
         }
         scheduleMidiFlush();
@@ -243,6 +254,7 @@ if page_replacement not in activity:
 
 queue_cleanup = """    private void removePendingMidiEventsForDevice(int deviceId) {
         synchronized (midiPendingEvents) {
+            disconnectedMidiDevices.add(deviceId);
             java.util.Iterator<String> iterator = midiPendingEvents.iterator();
             while (iterator.hasNext()) {
                 String encoded = iterator.next();

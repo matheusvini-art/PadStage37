@@ -4,6 +4,18 @@
   function keyOf(channel,note){
     return (Number(channel)&15)+':'+(Number(note)&127);
   }
+  function learnNote(pads,index,note,channel){
+    if(!Array.isArray(pads)||!Number.isInteger(index)||!pads[index]||!Number.isInteger(note)||note<0||note>127||!Number.isInteger(channel)||channel<0||channel>15)return false;
+    pads.forEach((pad,i)=>{if(i!==index&&pad&&pad.note===note&&(pad.channel??9)===channel)pad.note=null});
+    pads[index].note=note;pads[index].cc=null;pads[index].channel=channel;
+    return true;
+  }
+  function learnCC(pads,index,controller,channel){
+    if(!Array.isArray(pads)||!Number.isInteger(index)||!pads[index]||!Number.isInteger(controller)||controller<0||controller>127||!Number.isInteger(channel)||channel<0||channel>15)return false;
+    pads.forEach((pad,i)=>{if(i!==index&&pad&&pad.cc===controller&&(pad.channel??9)===channel)pad.cc=null});
+    pads[index].cc=controller;pads[index].note=null;pads[index].channel=channel;
+    return true;
+  }
   function createRouter(){
     const active=new Map();
     return {
@@ -31,5 +43,5 @@
       size(){return active.size;}
     };
   }
-  root.PadStageMidiRouting={keyOf,createRouter};
+  root.PadStageMidiRouting={keyOf,learnNote,learnCC,createRouter};
 })(globalThis);

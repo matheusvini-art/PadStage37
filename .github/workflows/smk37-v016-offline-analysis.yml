@@ -98,6 +98,7 @@ jobs:
           echo "Candidate peripheral-reference locations (decoded constants):"
           python tools/v016/summarize_pi32v2_disassembly.py \
             "$RUNNER_TEMP/smk37-v016-app.dis" \
+            "$RUNNER_TEMP/smk37-v016-unpacked/files/app.bin" \
             --output "$RUNNER_TEMP/v016-peripheral-summary.txt"
           echo "Relevant app identity strings:"
           strings "$RUNNER_TEMP/smk37-v016-unpacked/files/app.bin" \

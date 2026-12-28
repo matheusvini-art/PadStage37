@@ -22,6 +22,7 @@ const expectedOrder = [
 assert.deepEqual(scripts, expectedOrder, 'A ordem de inicialização dos scripts mudou; revisar dependências antes de compilar.');
 
 const app = readFileSync('app.js', 'utf8');
+const bridge = readFileSync('bridge.js', 'utf8');
 const ui = readFileSync('ui.js', 'utf8');
 const extra = readFileSync('extra.js', 'utf8');
 const activity = readFileSync('app/src/main/java/com/padstage/app/MainActivity.java', 'utf8');
@@ -71,7 +72,8 @@ assert.ok(knobs.includes("(!k.source||k.source===sourceName)") && knobs.includes
 assert.ok(knobs.includes("'Principal · Fader 1':'f1'") && knobs.includes("'Camada 2 · Fader 2':'f2'") && knobs.includes("/^f[1-4]$/.test(f)"), 'K1-K8 devem poder controlar diretamente os quatro volumes de camada.');
 assert.ok(ui.includes('padVisualPrefs') && ui.includes('deviceMiniDisplay'), 'Preferências visuais e visor de palco no app ausentes.');
 assert.ok(app.includes('function setBpm(value)') && app.includes('window.__padStageSetBpm=setBpm'), 'BPM precisa ter uma fonte única de atualização.');
-assert.ok(app.includes('n.forEach(i=>i.onmidimessage=e=>midi(e))'), 'Callbacks MIDI devem apontar para o roteador atual, sem capturar wrapper antigo.');
+assert.ok(app.includes('window.PadStageMidiMonitor?.record(e)') && app.includes('n.forEach(i=>i.onmidimessage=e=>{') && app.includes('midi(e)'), 'Callback deve registrar a captura opcional e encaminhar cada evento ao roteador MIDI atual.');
+assert.ok(bridge.includes('MAX_EVENTS = 4096') && bridge.includes('function record(event)') && ui.includes('Monitor MIDI do SMK-37 Pro') && ui.includes('exportMidiCapture'), 'Monitor MIDI bruto deve ser opt-in, limitado e exportável.');
 assert.ok(app.includes('S.keyboardChannel??0') && ui.includes("id:'keyboard-midi-channel'"), 'Canal MIDI do teclado deve ser configurável e ter prioridade no roteamento.');
 assert.ok(knobs.includes('mode:learnedMode') && knobs.includes('source:sourceName') && knobs.includes("k.mode==='relative'"), 'MIDI Learn K precisa preservar origem e modo relativo/absoluto.');
 assert.ok(extra.includes('learningNow||mappedKnob||mappedMix||mappedPad'), 'Sustain CC64 não pode interceptar K Learn, Fader Learn nem mapeamentos explícitos.');

@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 
 const required = [
   'index.html', 'app.js', 'bridge.js', 'pro.js', 'plus.js',
-  'faders.js', 'knobs.js', 'native-audio.js', 'final.js',
+  'faders.js', 'midi-learn-core.js', 'knobs.js', 'native-audio.js', 'final.js',
   'ui.js', 'extra.js', 'runtime.js', 'style.css', 'design.css',
   'ui.css', 'plus.css', 'responsive.css', 'manifest.json'
 ];
@@ -16,7 +16,7 @@ assert.ok(html.includes('responsive.css'), 'Camada responsiva final não foi car
 const scripts = [...html.matchAll(/<script\s+src="([^"]+)"/g)].map(m => m[1]);
 const expectedOrder = [
   'bridge.js', 'app.js', 'pro.js', 'plus.js', 'faders.js',
-  'knobs.js', 'native-audio.js', 'final.js', 'ui.js',
+  'midi-learn-core.js', 'knobs.js', 'native-audio.js', 'final.js', 'ui.js',
   'extra.js', 'runtime.js'
 ];
 assert.deepEqual(scripts, expectedOrder, 'A ordem de inicialização dos scripts mudou; revisar dependências antes de compilar.');

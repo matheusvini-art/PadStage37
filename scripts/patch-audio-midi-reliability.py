@@ -17,23 +17,45 @@ old_pcm = """                float outL = preL * limiterGain;
                 l[frame] = outL; r[frame] = outR;
                 pcm[frame * 2] = (short) (outL * 32767f);
                 pcm[frame * 2 + 1] = (short) (outR * 32767f);"""
-new_pcm = """                float outL = preL * limiterGain;
-                float outR = preR * limiterGain;
-                // Guard the PCM boundary against NaN/Infinity and any transient
-                // outside signed 16-bit full scale. Keep stereo linked.
-                if (!Float.isFinite(outL) || !Float.isFinite(outR)) {
-                    outL = 0f;
-                    outR = 0f;
+new_pcm = """                // Store the dry/wet mix first. Limiting is applied once per
+                // 4 ms block below, not per sample (which modulates the waveform).
+                if (!Float.isFinite(preL) || !Float.isFinite(preR)) {
+                    preL = 0f;
+                    preR = 0f;
                 }
-                outL = clamp(outL, -.92f, .92f);
-                outR = clamp(outR, -.92f, .92f);
-                l[frame] = outL; r[frame] = outR;
-                pcm[frame * 2] = (short) (outL * 32767f);
-                pcm[frame * 2 + 1] = (short) (outR * 32767f);"""
+                l[frame] = preL;
+                r[frame] = preR;
+                blockPeak = Math.max(blockPeak, Math.max(Math.abs(preL), Math.abs(preR)));"""
 if old_pcm in source:
     source = source.replace(old_pcm, new_pcm, 1)
 elif "Guard the PCM boundary against NaN/Infinity" not in source:
     raise SystemExit("Audio: PCM output boundary anchor not found.")
+loop_anchor = "            for (int frame = 0; frame < BLOCK; frame++) {"
+if loop_anchor in source and "float blockPeak = 0f;" not in source:
+    source = source.replace(loop_anchor, "            float blockPeak = 0f;\\n" + loop_anchor, 1)
+elif "float blockPeak = 0f;" not in source:
+    raise SystemExit("Audio: render block loop anchor not found.")
+
+timer_anchor = "            long renderElapsed = System.nanoTime() - renderStartedNanos;"
+limiter = """            // Linked block limiter: constant gain across each block prevents
+            // sample-by-sample gain modulation and audible harmonic distortion.
+            float targetGain = blockPeak > .88f ? (.88f / blockPeak) : 1f;
+            if (targetGain < limiterGain) limiterGain = targetGain;
+            else limiterGain += (targetGain - limiterGain) * .18f;
+            for (int frame = 0; frame < BLOCK; frame++) {
+                float outL = clamp(l[frame] * limiterGain, -.90f, .90f);
+                float outR = clamp(r[frame] * limiterGain, -.90f, .90f);
+                pcm[frame * 2] = (short) (outL * 32767f);
+                pcm[frame * 2 + 1] = (short) (outR * 32767f);
+                float peak = Math.max(Math.abs(outL), Math.abs(outR));
+                if (peak > meterPeak) meterPeak = peak;
+            }
+"""
+if timer_anchor in source and "Linked block limiter" not in source:
+    source = source.replace(timer_anchor, limiter + timer_anchor, 1)
+elif "Linked block limiter" not in source:
+    raise SystemExit("Audio: render block limiter insertion anchor not found.")
+
 engine.write_text(source)
 
 activity = Path("app/src/main/java/com/padstage/app/MainActivity.java")

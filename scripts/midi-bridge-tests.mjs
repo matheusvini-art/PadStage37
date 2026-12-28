@@ -25,7 +25,8 @@ assert.ok(nativePatch.includes('decoder.accept(message, offset, length'), 'Andro
 
 const status = { textContent: '', title: '' };
 const removedInputs = [];
-const android = { scan() {} };
+let scanCalls = 0;
+const android = { scan() { scanCalls++; } };
 const sandbox = {
   Android: android,
   window: { Android: android, setTimeout, __devices: null, __midiInputRemoved: input => removedInputs.push(input.id) },
@@ -39,7 +40,9 @@ const sandbox = {
   String
 };
 vm.runInNewContext(bridge, sandbox);
+assert.equal(scanCalls, 1, 'USB MIDI discovery must start automatically when the app bridge loads');
 const access = await sandbox.navigator.requestMIDIAccess();
+assert.equal(scanCalls, 1, 'requestMIDIAccess must reuse the initial USB scan instead of duplicating it');
 sandbox.window.__devices([{id: 17,name:'SMK-37',outputPorts:2,inputPorts:0,state:'CONNECTED'}]);
 assert.equal(access.inputs.size, 2, 'one Web MIDI input must be exposed for each device output port');
 let received = null;

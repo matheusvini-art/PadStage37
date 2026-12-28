@@ -547,6 +547,9 @@ jobs:
           activity = Path("app/src/main/java/com/padstage/app/MainActivity.java").read_text()
           bridge = Path("bridge.js").read_text()
           limiter = Path("app/src/main/java/com/padstage/app/StereoBlockLimiter.java").read_text()
+          disconnect_start = activity.index("private void disconnectMidi(int id)")
+          disconnect_end = activity.index("private void announceMidiDevices()", disconnect_start)
+          disconnect_method = activity[disconnect_start:disconnect_end]
           checks = {
               "fader da camada aplicado uma única vez": "Voice.instrument(voiceId, freq, d[0], vel * .24f, bright);" in engine and "sample *= faders[v.layer]" in engine and "vel * .24f * volume" not in engine,
               "limitador estéreo isolado": "limiter.process(l, r, pcm, BLOCK)" in engine and "class StereoBlockLimiter" in limiter,
@@ -558,6 +561,7 @@ jobs:
               "agendamento de flush único": "private void scheduleMidiFlush()" in activity and "scheduleMidiFlush();" in activity,
               "fila preservada até WebView pronto": "if (web == null || !pageReady)" in activity,
           "fila stale limpa no disconnect": "removePendingMidiEventsForDevice(id)" in activity and "private void removePendingMidiEventsForDevice(int deviceId)" in activity,
+          "disconnect não interrompe outros instrumentos": "audioEngine.stopAll()" not in disconnect_method,
           "corrida de disconnect protegida": "disconnectedMidiDevices.contains(deviceId)" in activity and "disconnectedMidiDevices.add(deviceId)" in activity and "disconnectedMidiDevices.remove(info.getId())" in activity,
           }
           failed = [name for name, ok in checks.items() if not ok]

@@ -6,7 +6,7 @@ from pathlib import Path
 
 repo = Path(__file__).resolve().parents[1]
 script = repo / "scripts/patch-lcd-midi-control.py"
-fixture = r\'''package com.padstage.app;
+fixture = r'''package com.padstage.app;
 import android.media.midi.*;
 import android.webkit.*;
 import java.util.*;
@@ -18,7 +18,7 @@ class MainActivity {
         @JavascriptInterface public void scan() {}
     }
 }
-\'''
+'''
 
 
 def run_gate(root: Path) -> subprocess.CompletedProcess:
@@ -53,7 +53,7 @@ with tempfile.TemporaryDirectory() as tmp:
         "CC119",
         "window.__padStageLcdAck",
     ):
-        target.write_text(fixture + "\\n// legacy marker: " + token + "\\n", encoding="utf-8")
+        target.write_text(fixture + "\n// legacy marker: " + token + "\n", encoding="utf-8")
         blocked = run_gate(root)
         assert blocked.returncode != 0, f"Unsafe token was not blocked: {token}"
         assert token in blocked.stderr, f"Blocked-token diagnostic missing: {token}"

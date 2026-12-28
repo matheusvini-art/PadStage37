@@ -39,3 +39,12 @@ O botão PATCH permanece reservado ao comportamento original do SMK-37 Pro. O Pa
 Só habilitar a transmissão física depois que for encontrada uma API oficial para o Pro V016 ou evidência técnica estática e reproduzível de que o firmware stock já contém um receptor gráfico compatível. A validação deve ocorrer primeiro em documentação, código ou ambiente de bancada separado; nunca por envio de pacotes desconhecidos ao teclado do usuário.
 
 Até esse critério ser satisfeito, não declarar a LCD física como controlável pelo PadStage. A tela original deve continuar funcionando normalmente, sem qualquer alteração de firmware.
+
+
+## Hipótese de ponte física externa (pesquisa posterior)
+
+O repositório público da M‑VAVE smk37_open expõe funções internas de painel como fm1_screen_init, fm1_screen_fill e fm1_screen_blit, além do driver ST7789. Essas funções são chamadas no firmware embarcado; não constituem uma API USB/MIDI para que o Android as invoque no firmware stock V016.
+
+A proposta em estudo é uma placa intermediária que observa passivamente o SPI original, reconstrói um framebuffer sombra e, por meio de um seletor break-before-make com estado padrão STOCK, dirige o ST7789 diretamente durante uma sessão temporária. A placa externa falaria PDL com o app. O processador SMK continuaria executando V016 e não receberia PDL.
+
+A implementação inicial do codec PDL e do simulador local está em pdl-protocol.js; a arquitetura, os riscos e os gates de bancada estão em PDL_DISPLAY_BRIDGE_ARCHITECTURE.md. Nenhum firmware da placa ou circuito de takeover está pronto. Não conectar ou testar esta hipótese na unidade do usuário.

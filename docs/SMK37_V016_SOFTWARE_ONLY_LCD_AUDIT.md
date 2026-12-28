@@ -146,3 +146,17 @@ O CI de Android passou em `compileDebugJavaWithJavac`, e as verificações confi
 **Ainda não confirmado:** um handler SysEx no V016 que aceite dados gráficos, pixels, coordenadas ou uma solicitação de desenho; qualquer chamada entre o parser de USB-MIDI e as rotinas de desenho da LCD.
 
 **Próximo passo:** continuar o rastreamento estático das rotinas de recepção USB/MIDI no binário V016, seguir seus dispatchers e callbacks, e verificar se algum fluxo alcança as rotinas internas que comandam SPI1/LCD. Os candidatos continuarão sendo reproduzidos apenas no emulador até haver prova suficiente para qualquer teste físico.
+
+
+### 7.5 Decodificação da resposta de identidade e teste Android
+
+A resposta recebida pelo emulador pode ser decodificada usando a compactação MIDI 7-bit. O corpo reconstruído tem 34 bytes:
+- cabeçalho: `00 59 11`;
+- comprimento declarado: 27;
+- texto de identidade: `SMK-37 Pro_016`, seguido de preenchimento zero.
+
+O PadStage agora possui `identity-protocol.js`, que valida a moldura SysEx, reconstrói os bytes 8-bit e interpreta modelo/versão apenas quando o cabeçalho e o comprimento correspondem ao protocolo. O teste de regressão usa a resposta observada no emulador stock V016 e também cobre cabeçalho incorreto, frame malformado e dados MIDI fora da faixa de 7 bits.
+
+Resultado do CI Android na branch de pesquisa (run `52408614794`): sucesso nos testes Node, na verificação da única mensagem MIDI de saída permitida e na compilação ` :app:compileDebugJavaWithJavac `. A aplicação não transmite comandos gráficos e não foi gerado APK para controlar a LCD.
+
+Essa etapa confirma identificação do modelo/firmware via USB no emulador. Ela não prova capacidade de escrever pixels na LCD.

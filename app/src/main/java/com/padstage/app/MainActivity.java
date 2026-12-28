@@ -15,10 +15,20 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 public class MainActivity extends Activity {
+  private static final int MAX_SYSEX_BYTES = 1024;
+  private static final long IDENTITY_PORT_HOLD_MS = 3000L;
+
+  // Documented, read-only M-VAVE identity query. No settings, presets or firmware are written.
+  private static final byte[] STOCK_IDENTITY_QUERY = new byte[] {
+      (byte) 0xF0, 0x00, 0x32, 0x45, 0x00, 0x00, 0x00, 0x40, 0x7F, (byte) 0xF7
+  };
+
   private WebView web;
   private MidiManager midi;
   private final Handler ui = new Handler(Looper.getMainLooper());
   private final Map<Integer, MidiDevice> open = new HashMap<>();
+  private final Map<Integer, MidiInputPort> identityInputPorts = new HashMap<>();
+  private final Map<Integer, Runnable> identityPortClosers = new HashMap<>();
   private final Set<Integer> wanted = new HashSet<>();
   private ValueCallback<Uri[]> picker;
   private String backup;
@@ -55,6 +65,7 @@ public class MainActivity extends Activity {
       @Override public void onDeviceAdded(MidiDeviceInfo d) { connect(d); }
       @Override public void onDeviceRemoved(MidiDeviceInfo d) {
         wanted.remove(d.getId());
+        closeIdentityInputPort(d.getId());
         close(open.remove(d.getId()));
         announce();
       }
@@ -62,11 +73,26 @@ public class MainActivity extends Activity {
     web.loadUrl("https://appassets.androidplatform.net/assets/index.html");
   }
 
-  private static String deviceName(MidiDeviceInfo info) {
-    String name = info.getProperties().getString(MidiDeviceInfo.PROPERTY_NAME);
-    return name == null ? "Dispositivo MIDI" : name;
+  private static String property(MidiDeviceInfo info, String key) {
+    String value = info.getProperties().getString(key);
+    return value == null ? "" : value;
   }
 
+  private static String deviceName(MidiDeviceInfo info) {
+    String name = property(info, MidiDeviceInfo.PROPERTY_NAME);
+    return name.isEmpty() ? "Dispositivo MIDI" : name;
+  }
+
+  private static boolean isSmk37Pro(MidiDeviceInfo info) {
+    String identity = (deviceName(info) + " " +
+        property(info, MidiDeviceInfo.PROPERTY_MANUFACTURER) + " " +
+        property(info, MidiDeviceInfo.PROPERTY_PRODUCT)).toUpperCase(Locale.ROOT);
+    String compact = identity.replaceAll("[^A-Z0-9]", "");
+    return compact.contains("SMK37PRO")
+        && !compact.contains("ELITE")
+        && !compact.contains("MKEP37")
+        && !compact.contains("STARRYKEY");
+  }
 
   private void connect(MidiDeviceInfo info) {
     if ((info.getOutputPortCount() == 0 && info.getInputPortCount() == 0) ||
@@ -79,22 +105,52 @@ public class MainActivity extends Activity {
       }
       open.put(info.getId(), device);
 
-      // Android output ports receive MIDI emitted by the keyboard.
-      for (int i = 0; i < info.getOutputPortCount(); i++) {
-        final int portIndex = i;
-        MidiOutputPort port = device.openOutputPort(i);
+      // Device OUTPUT ports are messages arriving from the keyboard to Android.
+      for (MidiDeviceInfo.PortInfo portInfo : info.getPorts()) {
+        if (portInfo.getType() != MidiDeviceInfo.PortInfo.TYPE_OUTPUT) continue;
+        final int portIndex = portInfo.getPortNumber();
+        MidiOutputPort port = device.openOutputPort(portIndex);
         if (port != null) port.connect(new MidiReceiver() {
           private int status, first = -1;
+          private ByteArrayOutputStream sysex;
+
           @Override public void onSend(byte[] msg, int off, int count, long time) {
             for (int k = off; k < off + count; k++) {
               int x = msg[k] & 255;
+
+              // Preserve complete SysEx frames for the explicit identity probe.
+              if (sysex != null) {
+                if (x == 0xF7) {
+                  sysex.write(x);
+                  publishSysEx(info.getId(), portIndex, sysex.toByteArray());
+                  sysex = null;
+                } else if (x == 0xF0) {
+                  sysex.reset();
+                  sysex.write(x);
+                } else if (x >= 0xF8) {
+                  // Real-time messages may be interleaved with SysEx.
+                } else if (x < 0x80) {
+                  sysex.write(x);
+                  if (sysex.size() > MAX_SYSEX_BYTES) sysex = null;
+                } else {
+                  sysex = null; // Malformed/interrupted SysEx: discard it.
+                }
+                continue;
+              }
+
+              if (x == 0xF0) {
+                sysex = new ByteArrayOutputStream();
+                sysex.write(x);
+                status = 0;
+                first = -1;
+                continue;
+              }
               if (x >= 248) continue;
               if (x >= 128) { status = x < 240 ? x : 0; first = -1; continue; }
               if (status == 0) continue;
               int type = status & 240;
               if (type == 192 || type == 208) continue;
               if (first < 0) { first = x; continue; }
-              // Consume it here so it cannot be mistaken for a musical MIDI controller.
               js("window.__midi&&__midi(" + info.getId() + "," + portIndex +
                   ",[" + status + "," + first + "," + x + "])");
               first = -1;
@@ -103,10 +159,102 @@ public class MainActivity extends Activity {
         });
       }
 
-      // Only expose the LCD command to a device identified as an M-VAVE SMK-37.
-      // Other connected MIDI instruments never receive the reserved CC.
       announce();
     }, ui);
+  }
+
+  private MidiDeviceInfo.PortInfo findIdentityInputPort(MidiDeviceInfo info) {
+    MidiDeviceInfo.PortInfo onlyInput = null;
+    MidiDeviceInfo.PortInfo privateInput = null;
+    int count = 0;
+    for (MidiDeviceInfo.PortInfo portInfo : info.getPorts()) {
+      if (portInfo.getType() != MidiDeviceInfo.PortInfo.TYPE_INPUT) continue;
+      count++;
+      onlyInput = portInfo;
+      String name = portInfo.getName();
+      if (name != null && name.toLowerCase(Locale.ROOT).contains("private")) {
+        if (privateInput != null) return null; // Ambiguous: refuse to guess.
+        privateInput = portInfo;
+      }
+    }
+    if (privateInput != null) return privateInput;
+    return count == 1 ? onlyInput : null;
+  }
+
+  private void sendStockIdentityQuery(int deviceId) {
+    MidiDevice device = open.get(deviceId);
+    if (device == null) {
+      probeStatus(deviceId, "error", "O dispositivo MIDI não está conectado.");
+      return;
+    }
+    MidiDeviceInfo info = device.getInfo();
+    if (!isSmk37Pro(info)) {
+      probeStatus(deviceId, "blocked", "Bloqueado: dispositivo não identificado como SMK-37 Pro.");
+      return;
+    }
+    if (info.getType() != MidiDeviceInfo.TYPE_USB) {
+      probeStatus(deviceId, "blocked", "Bloqueado: esta consulta exige USB físico, não Bluetooth.");
+      return;
+    }
+    if (identityInputPorts.containsKey(deviceId)) {
+      probeStatus(deviceId, "busy", "Já existe uma consulta de identidade em andamento.");
+      return;
+    }
+
+    MidiDeviceInfo.PortInfo portInfo = findIdentityInputPort(info);
+    if (portInfo == null) {
+      probeStatus(deviceId, "blocked",
+          "Não encontrei uma única porta MIDI de entrada inequívoca. Nenhuma mensagem foi enviada.");
+      return;
+    }
+
+    MidiInputPort target = device.openInputPort(portInfo.getPortNumber());
+    if (target == null) {
+      probeStatus(deviceId, "error",
+          "O Android não conseguiu abrir a porta de entrada MIDI. Nenhuma mensagem foi enviada.");
+      return;
+    }
+
+    try {
+      target.send(STOCK_IDENTITY_QUERY, 0, STOCK_IDENTITY_QUERY.length, System.nanoTime());
+      identityInputPorts.put(deviceId, target);
+      Runnable closer = () -> closeIdentityInputPort(deviceId);
+      identityPortClosers.put(deviceId, closer);
+      ui.postDelayed(closer, IDENTITY_PORT_HOLD_MS);
+      probeStatus(deviceId, "sent",
+          "Consulta SysEx de identidade (somente leitura) enviada. Aguardando resposta.");
+    } catch (IOException | RuntimeException error) {
+      try { target.close(); } catch (IOException ignored) { }
+      probeStatus(deviceId, "error", "Falha ao enviar consulta: " + safeMessage(error));
+    }
+  }
+
+  private static String safeMessage(Throwable error) {
+    String message = error == null ? "" : error.getMessage();
+    return message == null || message.trim().isEmpty() ? "erro MIDI" : message;
+  }
+
+  private void closeIdentityInputPort(int deviceId) {
+    Runnable closer = identityPortClosers.remove(deviceId);
+    if (closer != null) ui.removeCallbacks(closer);
+    MidiInputPort port = identityInputPorts.remove(deviceId);
+    if (port != null) {
+      try { port.close(); } catch (IOException ignored) { }
+    }
+  }
+
+  private void publishSysEx(int deviceId, int portIndex, byte[] message) {
+    JSONArray data = new JSONArray();
+    for (byte value : message) data.put(value & 255);
+    js("window.__padStageIdentityReply&&window.__padStageIdentityReply(" +
+        deviceId + "," + portIndex + "," + data + ")");
+    // A complete SysEx response has arrived, so the temporary sender can be released.
+    closeIdentityInputPort(deviceId);
+  }
+
+  private void probeStatus(int deviceId, String state, String detail) {
+    js("window.__padStageProbeStatus&&window.__padStageProbeStatus(" +
+        deviceId + "," + JSONObject.quote(state) + "," + JSONObject.quote(detail) + ")");
   }
 
   private void announce() {
@@ -114,19 +262,31 @@ public class MainActivity extends Activity {
     for (MidiDevice d : open.values()) {
       MidiDeviceInfo info = d.getInfo();
       JSONObject item = new JSONObject();
+      JSONArray inputNames = new JSONArray();
+      JSONArray outputNames = new JSONArray();
       try {
+        for (MidiDeviceInfo.PortInfo port : info.getPorts()) {
+          if (port.getType() == MidiDeviceInfo.PortInfo.TYPE_INPUT) inputNames.put(port.getName());
+          else outputNames.put(port.getName());
+        }
         item.put("id", info.getId());
         item.put("name", deviceName(info));
         item.put("outputPorts", info.getOutputPortCount());
         item.put("inputPorts", info.getInputPortCount());
-        item.put("manufacturer", info.getProperties().getString(MidiDeviceInfo.PROPERTY_MANUFACTURER));
-        item.put("version", info.getProperties().getString(MidiDeviceInfo.PROPERTY_VERSION));
+        item.put("inputPortNames", inputNames);
+        item.put("outputPortNames", outputNames);
+        item.put("manufacturer", property(info, MidiDeviceInfo.PROPERTY_MANUFACTURER));
+        item.put("product", property(info, MidiDeviceInfo.PROPERTY_PRODUCT));
+        item.put("version", property(info, MidiDeviceInfo.PROPERTY_VERSION));
+        item.put("usb", info.getType() == MidiDeviceInfo.TYPE_USB);
+        item.put("smk37ProCandidate", isSmk37Pro(info));
         devices.put(item);
       } catch (org.json.JSONException ignored) { }
     }
-    js("window.__devices&&__devices(" + devices + ")");
+    String payload = devices.toString();
+    js("window.__padStageLcdDevices&&__padStageLcdDevices(" + payload + ")");
+    js("window.__devices&&__devices(" + payload + ")");
   }
-
 
   private void js(String code) { ui.post(() -> web.evaluateJavascript(code, null)); }
   private void close(Closeable c) { try { if (c != null) c.close(); } catch (IOException ignored) {} }
@@ -144,6 +304,9 @@ public class MainActivity extends Activity {
         if (midi != null) for (MidiDeviceInfo d : midi.getDevices()) connect(d);
         announce();
       });
+    }
+    @JavascriptInterface public void probeStockIdentity(int deviceId) {
+      ui.post(() -> sendStockIdentityQuery(deviceId));
     }
     @JavascriptInterface public void stage(boolean on) {
       ui.post(() -> {
@@ -184,7 +347,9 @@ public class MainActivity extends Activity {
   }
 
   @Override protected void onDestroy() {
+    for (Integer id : new ArrayList<>(identityInputPorts.keySet())) closeIdentityInputPort(id);
     for (MidiDevice d : open.values()) close(d);
+    open.clear();
     web.destroy();
     super.onDestroy();
   }

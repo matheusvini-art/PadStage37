@@ -31,6 +31,12 @@ A especificação técnica de integração e a matriz de comportamentos estão e
 
 O monitor MIDI bruto registra mensagens somente quando o usuário inicia uma captura, mantém um buffer limitado e permite exportar JSON. O rótulo escolhido identifica qual controle está sendo testado; não é uma interpretação automática do firmware.
 
+## Sessão USB e LCD física do SMK-37 Pro
+
+Ao conectar um SMK-37 Pro por USB, o Android detecta o dispositivo MIDI e o PadStage inicia sua sessão externa automaticamente; ao remover o cabo, a sessão é encerrada sem alterar o firmware do instrumento. O firmware confirmado para a unidade de referência é V016.
+
+**Limite atual da LCD:** ainda não foi encontrada uma interface gráfica comprovada no firmware original Pro V016. O visor continua sob o controle do teclado. As opções de animação no aplicativo são preferências locais e não são enviadas à LCD física. O CI bloqueia os antigos caminhos experimentais CC119/CC118. Consulte [a análise de compatibilidade da LCD stock V016](docs/LCD_STOCK_V016_COMPATIBILITY.md).
+
 ## Arquitetura
 
 - Android nativo em Java para USB MIDI, AudioTrack e integração com o sistema.

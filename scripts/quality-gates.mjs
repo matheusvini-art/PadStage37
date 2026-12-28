@@ -37,6 +37,9 @@ assert.match(activity, /WebViewAssetLoader/, 'WebView não usa carregamento loca
 assert.match(activity, /MidiManager/, 'Integração MIDI Android ausente.');
 assert.match(engine, /AudioTrack/, 'Motor não usa AudioTrack.');
 assert.match(engine, /renderLoop/, 'Loop de renderização do áudio ausente.');
+assert.match(engine, /String diagnostics\\(\\)/, 'Diagnóstico nativo do áudio ausente.');
+assert.match(engine, /getUnderrunCount\\(\\)/, 'Contador de underruns do AudioTrack ausente.');
+assert.match(activity, /audioStats\\(\\)/, 'Ponte de métricas nativas ausente.');
 
 const gradle = readFileSync('app/build.gradle', 'utf8');
 const target = Number(gradle.match(/targetSdk\s+(\d+)/)?.[1] ?? 0);

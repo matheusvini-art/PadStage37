@@ -23,3 +23,15 @@ jobs:
         run: |
           python3 -m py_compile firmware/smk37-v016/apply-to-smk37-open.py
           python3 firmware/smk37-v016/tests/test_apply_to_smk37_open.py
+      - name: Fetch official M-VAVE OPEN firmware source
+        uses: actions/checkout@v4
+        with:
+          repository: m-vave/smk37_open
+          ref: main
+          path: smk37-open-source
+      - name: Verify integration against the real LCD and MIDI router sources
+        run: |
+          python3 firmware/smk37-v016/apply-to-smk37-open.py smk37-open-source
+          grep -q "draw_lcd_animation();" smk37-open-source/app/screen.c
+          grep -q "lcd_animation_wait_for_paint" smk37-open-source/app/screen.c
+          grep -q "m[0] == 0xbfU && m[1] == 119U" smk37-open-source/app/midi_router.c

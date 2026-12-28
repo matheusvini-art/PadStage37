@@ -281,6 +281,18 @@ if disconnect_replacement not in activity:
     activity = replace_once(activity, disconnect_anchor, disconnect_replacement,
                              "Discard queued events from disconnected MIDI device")
 
+old_disconnect_stop = """        close(device);
+        if (audioEngine != null) audioEngine.stopAll();
+        announceMidiDevices();"""
+new_disconnect_stop = """        close(device);
+        announceMidiDevices();"""
+if old_disconnect_stop in activity:
+    activity = activity.replace(old_disconnect_stop, new_disconnect_stop, 1)
+elif "private void disconnectMidi(int id)" in activity:
+    start = activity.index("    private void disconnectMidi(int id)")
+    end = activity.index("    private void announceMidiDevices()", start)
+    if "audioEngine.stopAll()" in activity[start:end]:
+        raise SystemExit("MIDI disconnect still globally stops audio.")
 activity_path.write_text(activity)
 
 

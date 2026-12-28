@@ -8,6 +8,16 @@ if(S.ch10===undefined)S.ch10=true;
 S.pads.forEach(p=>{if(p.channel===undefined)p.channel=9});
 const samples={}, held={};
 const midiNoteRouter=PadStageMidiRouting.createRouter();
+window.__midiInputRemoved = input => {
+ const sourceName=input?.name||input?.id||null;
+ if(!sourceName)return;
+ const released=midiNoteRouter.clearSource(sourceName);
+ for(const route of released){
+  if(route.kind!=='keyboard')continue;
+  held[route.key]?.(.035);delete held[route.key];
+  window.__padStageVirtualKey?.(route.note,'midi-'+sourceName+'-'+route.channel,false);
+ }
+};
 const save=()=>store('state',S);
 function db(mode,fn){return new Promise((ok,no)=>{const r=indexedDB.open('padstage',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');r.onerror=no;r.onsuccess=()=>{const q=fn(r.result.transaction('s',mode).objectStore('s'));q.onsuccess=()=>ok(q.result);q.onerror=no}})}
 const gain=(v,to)=>{const g=ac.createGain();g.gain.value=v;if(to)g.connect(to);return g};
@@ -23,7 +33,7 @@ async function init(){
  noise=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
  await loadSamples();
  try{if(ac.setSinkId){const list=await navigator.mediaDevices.enumerateDevices();const outs=list.filter(d=>d.kind==='audiooutput'&&d.deviceId&&d.deviceId!=='default');if(outs.length){$('out').hidden=false;$('out').replaceChildren(new Option('Saída padrão',''),...outs.map(d=>new Option(d.label||'Saída',d.deviceId)));$('out').onchange=e=>ac.setSinkId(e.target.value)}}}catch{}
- try{const m=await navigator.requestMIDIAccess();const bind=()=>{const n=[...m.inputs.values()];n.forEach(i=>i.onmidimessage=midi);$('status').textContent=n.length?n.map(i=>i.name).join(', '):'áudio ok, sem teclado'};m.onstatechange=()=>{for(const n in held){held[n](.03);delete held[n]}midiNoteRouter.clear();ac.resume();bind()};bind()}catch{$('status').textContent='áudio ok, MIDI indisponível neste navegador'}
+ try{const m=await navigator.requestMIDIAccess();const bind=()=>{const n=[...m.inputs.values()];n.forEach(i=>i.onmidimessage=midi);$('status').textContent=n.length?n.map(i=>i.name).join(', '):'áudio ok, sem teclado'};m.onstatechange=()=>{ac.resume();bind()};bind()}catch{$('status').textContent='áudio ok, MIDI indisponível neste navegador'}
 }
 function env(t,peak,dur,out){const g=gain(0,out);g.gain.setValueAtTime(peak,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);return g}
 function tone(t,type,f0,f1,dur,peak,out){const o=ac.createOscillator();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dur);o.connect(env(t,peak,dur,out));o.start(t);o.stop(t+dur)}

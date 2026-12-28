@@ -22,5 +22,5 @@ for (let i=1;i<layout.length;i++) assert.equal(layout[i].note,layout[i-1].note+1
 assert.ok(ui.includes('pointerdown')&&ui.includes('pointerup'),'Controles de toque do teclado ausentes.');
 assert.ok(ui.includes('window.__padStageVirtualKey'),'Realce de notas MIDI no teclado virtual ausente.');
 const css=readFileSync('ui.css','utf8');
-assert.ok(css.includes('.white-key')&&css.includes('.black-key')&&css.includes('.virtual-key-viewport'),'Estilos responsivos do teclado ausentes.');
+assert.ok(css.includes('.white-key')&&css.includes('.black-key')&&css.includes('.virtual-keyboard-viewport'),'Estilos responsivos do teclado ausentes.');
 console.log('Virtual keyboard tests passed: 37 notes, 22 white keys, 15 black keys, correct C3–C6 layout and touch/MIDI feedback.');

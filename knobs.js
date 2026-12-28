@@ -15,18 +15,7 @@ const krows=[...Array(8)].map((_,i)=>{const sel=el('select'),b=el('button'),dial
  kbox.append(el('label',{},'K'+(i+1),sel,dial,b));return {sel,b,dial}});
 const kfill=()=>krows.forEach((o,i)=>{const k=knobs()[i];o.sel.value=k.f||'';o.dial.value=knobValue(k.f);o.b.textContent=kwait===i?'Gire K'+(i+1)+' agora':k.cc==null?'Aprender':'CC '+k.cc+' · CH '+((k.channel??0)+1)+' ✓'});
 const draw2=draw;draw=()=>{draw2();kfill();bright(S.bright??1)};
-// The main "Aprender MIDI" action also learns the next unassigned K control.
- // Non-CC messages are swallowed while learning so pitch/aftertouch/note data can never sound.
-$('learn').onclick=async()=>{
- if(learning||kwait!==null){learning=false;target=null;kwait=null;kwaitCandidate=null;$('learn').classList.remove('on');$('learn').textContent='MIDI Learn';kfill();$('status').textContent='MIDI Learn cancelado';return}
- try{
-  await init();
-  const next=knobs().findIndex(k=>k.cc==null);
-  kwait=next<0?0:next;kwaitCandidate=null;waiting=null;learning=true;target=null;
-  $('learn').classList.add('on');$('learn').textContent='Cancelar MIDI Learn';
-  $('status').textContent='Gire o controle físico K'+(kwait+1)+' no SMK37 para vinculá-lo ao K'+(kwait+1)+' do aplicativo.';
- }catch(e){kwait=null;learning=false;$('status').textContent='Não foi possível iniciar MIDI Learn: '+e.message}
-};
+// K1-K8 are learned from their own buttons; the main Learn button belongs to pad mapping.
 const midi2=midi;
 midi=e=>{
  const data=e&&e.data?Array.from(e.data):[];

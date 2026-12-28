@@ -57,43 +57,11 @@ if "private void sendMidiEvent(int deviceId" not in source:
                         continue;
                     }
                     final int currentPort = portIndex;
+                    final MidiStreamDecoder decoder = new MidiStreamDecoder();
                     port.connect(new MidiReceiver() {
-                        private int status;
-                        private int expected;
-                        private int count;
-                        private final int[] data = new int[2];
-                        private boolean inSysEx;
-
                         @Override public void onSend(byte[] message, int offset, int length, long timestamp) {
-                            if (message == null || offset < 0 || length < 0 || offset + length > message.length) return;
-                            for (int i = offset; i < offset + length; i++) {
-                                int value = message[i] & 0xff;
-                                if (value >= 0xf8) continue; // realtime does not disturb running status
-                                if (value >= 0xf0) {
-                                    inSysEx = value == 0xf0;
-                                    status = 0;
-                                    expected = 0;
-                                    count = 0;
-                                    continue;
-                                }
-                                if (inSysEx) continue;
-                                if (value >= 0x80) {
-                                    status = value;
-                                    int type = status & 0xf0;
-                                    expected = (type == 0xc0 || type == 0xd0) ? 1 : 2;
-                                    count = 0;
-                                    continue;
-                                }
-                                if (status == 0 || expected == 0) continue;
-                                data[count++] = value & 0x7f;
-                                if (count >= expected) {
-                                    int[] event = expected == 1
-                                            ? new int[]{status, data[0]}
-                                            : new int[]{status, data[0], data[1]};
-                                    sendMidiEvent(deviceId, currentPort, event);
-                                    count = 0; // preserve channel status for running status
-                                }
-                            }
+                            decoder.accept(message, offset, length,
+                                    event -> sendMidiEvent(deviceId, currentPort, event));
                         }
                     });
                     ports.add(port);
@@ -194,5 +162,80 @@ if disconnect_anchor in source:
 elif 'midiStates.put(id, "REMOVED")' not in source:
     raise SystemExit("MainActivity: disconnectMidi anchor not found")
 
+decoder_path = Path("app/src/main/java/com/padstage/app/MidiStreamDecoder.java")
+decoder_source = r'''package com.padstage.app;
+
+/** Stateful MIDI 1.0 byte-stream decoder; keep one instance per USB output port. */
+final class MidiStreamDecoder {
+    interface Listener { void onMessage(int[] message); }
+
+    private int runningStatus = -1;
+    private int expectedData = 0;
+    private int pendingCount = 0;
+    private int systemCommonRemaining = 0;
+    private boolean inSysEx = false;
+    private final int[] pending = new int[2];
+
+    void accept(byte[] bytes, int offset, int length, Listener listener) {
+        if (bytes == null || listener == null || offset < 0 || length < 0
+                || offset > bytes.length - length) return;
+
+        for (int index = offset; index < offset + length; index++) {
+            int value = bytes[index] & 0xff;
+
+            // Realtime messages may appear between any two bytes and must not
+            // disturb channel running status or an in-progress SysEx message.
+            if (value >= 0xf8) continue;
+
+            if (inSysEx) {
+                if (value == 0xf7) inSysEx = false;
+                continue;
+            }
+
+            if (value >= 0xf0) {
+                runningStatus = -1;
+                expectedData = 0;
+                pendingCount = 0;
+                if (value == 0xf0) {
+                    inSysEx = true;
+                    systemCommonRemaining = 0;
+                } else if (value == 0xf1 || value == 0xf3) {
+                    systemCommonRemaining = 1;
+                } else if (value == 0xf2) {
+                    systemCommonRemaining = 2;
+                } else {
+                    systemCommonRemaining = 0;
+                }
+                continue;
+            }
+
+            if (systemCommonRemaining > 0) {
+                systemCommonRemaining--;
+                continue;
+            }
+
+            if (value >= 0x80) {
+                runningStatus = value;
+                int type = runningStatus & 0xf0;
+                expectedData = (type == 0xc0 || type == 0xd0) ? 1 : 2;
+                pendingCount = 0;
+                continue;
+            }
+
+            if (runningStatus < 0 || expectedData == 0) continue;
+            pending[pendingCount++] = value & 0x7f;
+            if (pendingCount == expectedData) {
+                int[] event = expectedData == 1
+                        ? new int[]{runningStatus, pending[0]}
+                        : new int[]{runningStatus, pending[0], pending[1]};
+                listener.onMessage(event);
+                pendingCount = 0;
+            }
+        }
+    }
+}
+'''
+decoder_path.write_text(decoder_source)
+
 path.write_text(source)
-print("USB-MIDI discovery, per-port events and diagnostics applied.")
+print("USB-MIDI discovery, per-port MIDI stream decoder and diagnostics applied.")

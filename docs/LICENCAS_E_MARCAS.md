@@ -2,7 +2,7 @@
 
 ## Código e dependências
 
-A versão 16.0 inclui, entre outros componentes:
+A versão 18.0 inclui, entre outros componentes:
 - AndroidX WebKit 1.11.0 — biblioteca AndroidX, licença Apache License 2.0.
 - AndroidX Core 1.15.0 — biblioteca AndroidX, licença Apache License 2.0.
 - Android Gradle Plugin 8.10.1 e Gradle 8.11.1 — ferramentas de build; não são bibliotecas de áudio distribuídas como conteúdo do app.
@@ -11,7 +11,7 @@ Antes da publicação, gerar e arquivar um inventário SBOM/depêndencias comple
 
 ## Sons e samples
 
-Na árvore de assets da versão 16.0 examinada não há uma biblioteca de samples de terceiros empacotada. O motor gera os timbres básicos por síntese e aceita samples importados pelo usuário.
+Na árvore de assets da versão 18.0 examinada não há uma biblioteca de samples de terceiros empacotada. O motor gera os timbres básicos por síntese e aceita samples importados pelo usuário.
 
 Regras para o lançamento:
 1. Não incorporar samples extraídos de teclados, bibliotecas comerciais, apps concorrentes, vídeos ou gravações sem licença explícita.

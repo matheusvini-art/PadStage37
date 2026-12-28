@@ -12,12 +12,14 @@ import androidx.webkit.WebViewAssetLoader;
 import java.io.*;
 import java.util.*;
 import org.json.JSONArray;
+import org.json.JSONObject;
 
 public class MainActivity extends Activity {
   private WebView web;
   private MidiManager midi;
   private final Handler ui = new Handler(Looper.getMainLooper());
   private final Map<Integer, MidiDevice> open = new HashMap<>();
+  private final Map<Integer, List<MidiInputPort>> lcdPorts = new HashMap<>();
   private final Set<Integer> wanted = new HashSet<>();
   private ValueCallback<Uri[]> picker;
   private String backup;
@@ -54,6 +56,7 @@ public class MainActivity extends Activity {
       @Override public void onDeviceAdded(MidiDeviceInfo d) { connect(d); }
       @Override public void onDeviceRemoved(MidiDeviceInfo d) {
         wanted.remove(d.getId());
+        closePorts(lcdPorts.remove(d.getId()));
         close(open.remove(d.getId()));
         announce();
       }
@@ -61,12 +64,35 @@ public class MainActivity extends Activity {
     web.loadUrl("https://appassets.androidplatform.net/assets/index.html");
   }
 
+  private static String deviceName(MidiDeviceInfo info) {
+    String name = info.getProperties().getString(MidiDeviceInfo.PROPERTY_NAME);
+    return name == null ? "Dispositivo MIDI" : name;
+  }
+
+  private static boolean isSmk37(MidiDeviceInfo info) {
+    String name = deviceName(info).toUpperCase(Locale.ROOT);
+    String manufacturer = info.getProperties().getString(MidiDeviceInfo.PROPERTY_MANUFACTURER);
+    String product = info.getProperties().getString(MidiDeviceInfo.PROPERTY_PRODUCT);
+    String identity = name + " " + (manufacturer == null ? "" : manufacturer) +
+        " " + (product == null ? "" : product);
+    identity = identity.toUpperCase(Locale.ROOT);
+    return identity.contains("SMK") || identity.contains("M-VAVE") || identity.contains("MVAVE");
+  }
+
   private void connect(MidiDeviceInfo info) {
-    if (info.getOutputPortCount() == 0 || !wanted.add(info.getId())) return;
+    if ((info.getOutputPortCount() == 0 && info.getInputPortCount() == 0) ||
+        !wanted.add(info.getId())) return;
     midi.openDevice(info, device -> {
-      if (device == null) { wanted.remove(info.getId()); return; }
+      if (device == null) {
+        wanted.remove(info.getId());
+        announce();
+        return;
+      }
       open.put(info.getId(), device);
+
+      // Android output ports receive MIDI emitted by the keyboard.
       for (int i = 0; i < info.getOutputPortCount(); i++) {
+        final int portIndex = i;
         MidiOutputPort port = device.openOutputPort(i);
         if (port != null) port.connect(new MidiReceiver() {
           private int status, first = -1;
@@ -79,25 +105,67 @@ public class MainActivity extends Activity {
               int type = status & 240;
               if (type == 192 || type == 208) continue;
               if (first < 0) { first = x; continue; }
-              js("window.__midi&&__midi([" + status + "," + first + "," + x + "])");
+              js("window.__midi&&__midi(" + info.getId() + "," + portIndex +
+                  ",[" + status + "," + first + "," + x + "])");
               first = -1;
             }
           }
         });
+      }
+
+      // Only expose the LCD command to a device identified as an M-VAVE SMK-37.
+      // Other connected MIDI instruments never receive the reserved CC.
+      if (isSmk37(info) && info.getInputPortCount() > 0) {
+        List<MidiInputPort> ports = new ArrayList<>();
+        for (int i = 0; i < info.getInputPortCount(); i++) {
+          MidiInputPort port = device.openInputPort(i);
+          if (port != null) ports.add(port);
+        }
+        if (!ports.isEmpty()) lcdPorts.put(info.getId(), ports);
       }
       announce();
     }, ui);
   }
 
   private void announce() {
-    JSONArray names = new JSONArray();
-    for (MidiDevice d : open.values())
-      names.put(String.valueOf(d.getInfo().getProperties().getString(MidiDeviceInfo.PROPERTY_NAME)));
-    js("window.__devices&&__devices(" + names + ")");
+    JSONArray devices = new JSONArray();
+    for (MidiDevice d : open.values()) {
+      MidiDeviceInfo info = d.getInfo();
+      JSONObject item = new JSONObject();
+      try {
+        item.put("id", info.getId());
+        item.put("name", deviceName(info));
+        item.put("outputPorts", info.getOutputPortCount());
+        item.put("inputPorts", info.getInputPortCount());
+        item.put("manufacturer", info.getProperties().getString(MidiDeviceInfo.PROPERTY_MANUFACTURER));
+        item.put("version", info.getProperties().getString(MidiDeviceInfo.PROPERTY_VERSION));
+        devices.put(item);
+      } catch (org.json.JSONException ignored) { }
+    }
+    js("window.__devices&&__devices(" + devices + ")");
+    js("window.__padStageLcdPorts&&window.__padStageLcdPorts(" + lcdPorts.size() + ")");
+  }
+
+  private void sendLcdAnimation(int mode) {
+    final int value = mode < 0 ? 127 : Math.max(0, Math.min(4, mode));
+    final byte[] command = new byte[] {(byte) 0xBF, (byte) 119, (byte) value};
+    int sent = 0;
+    for (List<MidiInputPort> ports : lcdPorts.values()) {
+      for (MidiInputPort port : ports) {
+        try {
+          port.send(command, 0, command.length, System.nanoTime() / 1000L);
+          sent++;
+        } catch (IOException | IllegalStateException ignored) { }
+      }
+    }
+    js("window.__padStageLcdResult&&window.__padStageLcdResult(" + sent + "," + value + ")");
   }
 
   private void js(String code) { ui.post(() -> web.evaluateJavascript(code, null)); }
   private void close(Closeable c) { try { if (c != null) c.close(); } catch (IOException ignored) {} }
+  private void closePorts(List<MidiInputPort> ports) {
+    if (ports != null) for (MidiInputPort port : ports) close(port);
+  }
 
   class Bridge {
     @JavascriptInterface public String outputs() {
@@ -112,6 +180,9 @@ public class MainActivity extends Activity {
         if (midi != null) for (MidiDeviceInfo d : midi.getDevices()) connect(d);
         announce();
       });
+    }
+    @JavascriptInterface public void sendLcdAnimation(int mode) {
+      ui.post(() -> sendLcdAnimation(mode));
     }
     @JavascriptInterface public void stage(boolean on) {
       ui.post(() -> {
@@ -152,6 +223,8 @@ public class MainActivity extends Activity {
   }
 
   @Override protected void onDestroy() {
+    for (List<MidiInputPort> ports : lcdPorts.values()) closePorts(ports);
+    lcdPorts.clear();
     for (MidiDevice d : open.values()) close(d);
     web.destroy();
     super.onDestroy();

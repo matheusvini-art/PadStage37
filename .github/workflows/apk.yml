@@ -149,7 +149,7 @@ jobs:
           activity = Path("app/src/main/java/com/padstage/app/MainActivity.java")
           source = activity.read_text()
           old_route = "for (AudioDeviceInfo device : outputs()) if (device.isSink() && isUsbAudio(device)) return true;"
-          new_route = "for (AudioDeviceInfo device : MainActivity.this.outputs()) if (device.isSink() && isUsbAudio(device)) return true;"
+          new_route = "for (AudioDeviceInfo device : MainActivity.this.outputs()) if (isUsbAudio(device)) return true;"
           if old_route in source:
               source = source.replace(old_route, new_route)
           elif new_route not in source:
@@ -486,7 +486,6 @@ jobs:
           outputs_bridge = """        @JavascriptInterface public String audioOutputs() {
                   org.json.JSONArray result = new org.json.JSONArray();
                   for (android.media.AudioDeviceInfo device : MainActivity.this.outputs()) {
-                      if (!device.isSink()) continue;
                       org.json.JSONObject item = new org.json.JSONObject();
                       try {
                           item.put("id", device.getId());
@@ -502,7 +501,7 @@ jobs:
                   if (audioEngine == null) return false;
                   if (id < 0) return audioEngine.selectOutput(null);
                   for (android.media.AudioDeviceInfo device : MainActivity.this.outputs())
-                      if (device.isSink() && device.getId() == id)
+                      if (device.getId() == id)
                           return audioEngine.selectOutput(device);
                   return false;
               }

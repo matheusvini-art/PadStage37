@@ -95,9 +95,10 @@ jobs:
           fi
           echo "Disassembly generated successfully."
           echo "Disassembly bytes: $DIS_BYTES"
-          echo "Candidate peripheral-reference locations:"
-          grep -Ein '0x0*11d00|0x0*11800|0x0*51020|0x0*12100' \
-            "$RUNNER_TEMP/smk37-v016-app.dis" | cut -d: -f1 | head -80 || true
+          echo "Candidate peripheral-reference locations (decoded constants):"
+          python tools/v016/summarize_pi32v2_disassembly.py \
+            "$RUNNER_TEMP/smk37-v016-app.dis" \
+            --output "$RUNNER_TEMP/v016-peripheral-summary.txt"
           echo "Relevant app identity strings:"
           strings "$RUNNER_TEMP/smk37-v016-unpacked/files/app.bin" \
             | grep -Ei 'SMK-37|MIDI|USB|PATCH|LCD|DISPLAY|SYSEX' \
@@ -111,3 +112,4 @@ jobs:
             echo "Raw firmware, dump and disassembly were kept in runner temp storage and were not uploaded."
           } > "$RUNNER_TEMP/v016-analysis-status.txt"
           cat "$RUNNER_TEMP/v016-analysis-status.txt"
+          cat "$RUNNER_TEMP/v016-peripheral-summary.txt"

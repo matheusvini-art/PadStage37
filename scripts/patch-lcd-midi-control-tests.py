@@ -31,6 +31,9 @@ class MainActivity {
         List<MidiOutputPort> ports = new ArrayList<>();
         openPorts.put(deviceId, ports);
     }
+    private void sendMidiEvent(int deviceId, int portIndex, int[] values) {
+        JSONArray data = new JSONArray();
+    }
     private void disconnectMidi(int id) {
         wantedDevices.remove(id);
         List<MidiOutputPort> ports = openPorts.remove(id);
@@ -68,4 +71,6 @@ with tempfile.TemporaryDirectory() as tmp:
     assert "MainActivity.this.sendLcdAnimationNow(mode)" in patched
     assert "byte[] command = new byte[] {(byte) 0xbf, (byte) 119, (byte) value};" in patched
     assert "identity.contains(\"SMK-37\")" in patched
+    assert "values[0] == 0xbf && values[1] == 118" in patched
+    assert "window.__padStageLcdAck" in patched
 print("Android SMK-37 LCD command patcher tests: PASS")

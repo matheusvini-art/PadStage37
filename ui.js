@@ -122,7 +122,16 @@ const paintVirtualKey=(note,source,pressed)=>{
   if(key){const on=sources.size>0;key.classList.toggle('is-active',on);key.setAttribute('aria-pressed',String(on))}
   if(!sources.size)activeVirtualSources.delete(note);
 };
-window.__padStageVirtualKey=(note,source,pressed)=>paintVirtualKey(Number(note),String(source),!!pressed);
+window.__padStageVirtualKey=(note,source,pressed)=>{
+  note=Number(note);
+  paintVirtualKey(note,String(source),!!pressed);
+  if(!pressed)return;
+  const viewport=virtualKeyboardSection.querySelector('.virtual-keyboard-viewport');
+  const key=virtualKeyboardKeys.querySelector('[data-note="'+note+'"]');
+  if(!viewport||!key)return;
+  const next=key.offsetLeft+key.offsetWidth/2-viewport.clientWidth/2;
+  viewport.scrollLeft=Math.max(0,Math.min(next,viewport.scrollWidth-viewport.clientWidth));
+};
 window.__padStageMidiEvent=event=>{
   if(!event||!['noteOn','noteOff'].includes(event.type))return;
   const status=$('physical-key-status');if(!status)return;

@@ -266,7 +266,7 @@ body[data-page="Ajustes"] .midi-input-settings{display:none}
   position:relative;
   display:flex;
   width:100%;
-  min-width:0;
+  min-width:840px;
   height:210px;
   overflow:hidden;
   border:1px solid rgba(0,0,0,.55);
@@ -332,7 +332,7 @@ body[data-page="Ajustes"] .midi-input-settings{display:none}
 }
 @media(max-width:760px){
   .virtual-keyboard-section{padding:11px;border-radius:15px}
-  .virtual-keyboard{min-width:0;height:190px}
+  .virtual-keyboard{min-width:840px;height:210px}
   .virtual-keyboard-heading{margin-bottom:9px;flex-wrap:wrap}
   .physical-key-status{flex-basis:100%}
 }

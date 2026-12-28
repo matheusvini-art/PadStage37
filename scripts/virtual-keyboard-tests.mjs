@@ -23,4 +23,6 @@ assert.ok(ui.includes('pointerdown')&&ui.includes('pointerup'),'Controles de toq
 assert.ok(ui.includes('window.__padStageVirtualKey'),'Realce de notas MIDI no teclado virtual ausente.');
 const css=readFileSync('ui.css','utf8');
 assert.ok(css.includes('.white-key')&&css.includes('.black-key')&&css.includes('.virtual-keyboard-viewport'),'Estilos responsivos do teclado ausentes.');
+assert.ok(css.includes('min-width:840px'),'O teclado de celular precisa manter teclas largas.');
+assert.ok(ui.includes('viewport.scrollLeft='),'O teclado precisa acompanhar automaticamente a nota tocada no SMK-37.');
 console.log('Virtual keyboard tests passed: 37 notes, 22 white keys, 15 black keys, correct C3–C6 layout and touch/MIDI feedback.');

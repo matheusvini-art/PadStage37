@@ -45,4 +45,17 @@ const cases = [
   [[0xF8], null]
 ];
 for (const [input, expected] of cases) assert.deepEqual(decode(input), expected, 'Falha ao decodificar MIDI: '+input.join(','));
-console.log('MIDI protocol tests passed: Note On/Off, async native key start, safe K/fader Learn, CC, Program Change, aftertouch and pitch bend.');
+const ui=readFileSync('ui.js','utf8');
+const css=readFileSync('ui.css','utf8');
+const pro=readFileSync('pro.js','utf8');
+const final=readFileSync('final.js','utf8');
+const extra=readFileSync('extra.js','utf8');
+const nativeAudio=readFileSync('native-audio.js','utf8');
+assert.ok(ui.includes('physical-key-status')&&ui.includes('window.__padStageMidiEvent='), 'A tela precisa mostrar a nota física e o canal MIDI.');
+assert.ok(ui.includes('viewport.scrollLeft='), 'O teclado virtual deve acompanhar a tecla física sem rolagem manual.');
+assert.ok(css.includes('min-width:840px')&&css.includes('.virtual-keyboard-viewport{width:100%;overflow:hidden'), 'O teclado no celular deve manter teclas grandes e seguir a nota ativa.');
+assert.ok(pro.includes('const loopLength=')&&pro.includes('syncBpm')&&pro.includes('window.__nativeMixSync?.()'), 'BPM precisa atualizar motor de áudio e loop.');
+assert.ok(!final.includes('const STEPS='), 'O assistente antigo de mapeamento arbitrário não pode voltar.');
+assert.ok(extra.includes('Perfil SMK-37 Pro: teclas no canal MIDI 1 e pads no canal 10'), 'A ajuda deve explicar o perfil MIDI padrão e o requisito CC dos encoders.');
+assert.ok(nativeAudio.includes("$('start').onclick=init"), 'O botão de áudio deve acionar a inicialização nativa atualizada.');
+console.log('SMK-37 performance tests passed: MIDI channel routing, safe Learn, async physical key audio, virtual key tracking, large mobile keybed, BPM sync and loop length.');

@@ -61,6 +61,13 @@ public final class MidiStreamDecoderContractTest {
         decoder.accept(new byte[]{(byte) 0x90, 65, 100, (byte) 0xf1, 1, 66, 100}, 0, 7, events::add);
         expect(events, new int[][]{{0x90, 65, 100}}, "System Common running-status reset");
 
+        // A channel status arriving before an incomplete System Common message
+        // finishes must cancel that message, not be consumed as its data.
+        events.clear();
+        decoder = new MidiStreamDecoder();
+        decoder.accept(new byte[]{(byte) 0xf2, 1, (byte) 0x91, 68, 96}, 0, 5, events::add);
+        expect(events, new int[][]{{0x91, 68, 96}}, "channel status interrupts System Common");
+
         // A new status byte abandons an incomplete previous message.
         events.clear();
         decoder = new MidiStreamDecoder();

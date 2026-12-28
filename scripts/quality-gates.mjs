@@ -40,6 +40,12 @@ assert.match(engine, /renderLoop/, 'Loop de renderização do áudio ausente.');
 assert.match(engine, /String diagnostics\(\)/, 'Diagnóstico nativo do áudio ausente.');
 assert.match(engine, /getUnderrunCount\(\)/, 'Contador de underruns do AudioTrack ausente.');
 assert.match(activity, /audioStats\(\)/, 'Ponte de métricas nativas ausente.');
+assert.ok(app.includes('function decodeMidiMessage(data)'), 'Decoder de protocolo MIDI ausente.');
+assert.ok(app.includes('Android.pitchBend(event.value/8192*2)'), 'Pitch bend não chega ao motor nativo.');
+assert.ok(app.includes('Android.aftertouch(event.pressure/127)'), 'Channel aftertouch não chega ao motor nativo.');
+assert.ok(app.includes('Android.polyAftertouch(event.note,event.pressure/127)'), 'Polyphonic aftertouch não chega ao motor nativo.');
+assert.match(engine, /void polyAftertouch\(int midiNote, float value\)/, 'Motor nativo sem polyphonic aftertouch.');
+assert.match(activity, /polyAftertouch\(int note, float pressure\)/, 'Ponte Android sem polyphonic aftertouch.');
 
 const gradle = readFileSync('app/build.gradle', 'utf8');
 const target = Number(gradle.match(/targetSdk\s+(\d+)/)?.[1] ?? 0);

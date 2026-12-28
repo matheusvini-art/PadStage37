@@ -65,6 +65,6 @@ assert.ok(!pro.includes("$('bpm').addEventListener('input',syncBpm)"), 'O campo 
 assert.ok(!final.includes('const STEPS='), 'O assistente antigo de mapeamento arbitrário não pode voltar.');
 assert.ok(extra.includes('Perfil SMK-37 Pro: teclas no canal MIDI 1 e pads no canal 10'), 'A ajuda deve explicar o perfil MIDI padrão e o requisito CC dos encoders.');
 assert.ok(extra.includes('learningNow||mappedKnob||mappedMix||mappedPad'), 'CC64 não pode interceptar MIDI Learn nem controles explicitamente mapeados.');
-assert.ok(source.includes('PadStageMidiLearn.shouldSuppressPerformanceEvent?.(event.type,learnMode,sourceName,event.channel,eventTime)'), 'O bloqueio de expressão deve considerar origem, canal e janela pós-aprendizado.');
+assert.ok(source.includes('PadStageMidiLearn?.shouldSuppressPerformanceEvent?.(event.type,learnMode,sourceName,event.channel,eventTime)'), 'O bloqueio de expressão deve considerar origem, canal e janela pós-aprendizado.');
 assert.ok(nativeAudio.includes("$('start').onclick=init"), 'O botão de áudio deve acionar a inicialização nativa atualizada.');
 console.log('SMK-37 performance tests passed: MIDI channel routing, safe Learn, async physical key audio, virtual key tracking, large mobile keybed, BPM sync and loop length.');

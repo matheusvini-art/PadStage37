@@ -11,11 +11,17 @@ const box=el('section',{},el('h2',{textContent:'Camadas de som · 4 faders'}));b
 const rows=[1,2,3,4].map(n=>{const sel=el('select'),r=el('input',{type:'range',min:0,max:1,step:.01}),learn=el('button',{textContent:'Aprender fader'});
  sel.append(...Object.keys(TIMBRES).map(x=>new Option(x)));
  sel.onchange=()=>{$('panic').click();layers()[n-1].t=sel.value;save()};r.oninput=()=>setMix('f'+n,+r.value);
- learn.onclick=async()=>{await init();if(typeof kwait!=='undefined')kwait=null;if(typeof kwaitCandidate!=='undefined')kwaitCandidate=null;learning=false;target=null;$('learn').classList.remove('on');$('learn').textContent='MIDI Learn';waiting='f'+n;waitingCandidate=null;learn.textContent='Mova o fader '+n;$('status').textContent='MIDI Learn: mova o fader físico '+n+' duas vezes para confirmar.'};
+ learn.onclick=async()=>{await init();if(waiting==='f'+n){waiting=null;waitingCandidate=null;fill();$('status').textContent='Aprendizado do fader '+n+' cancelado';return}if(typeof kwait!=='undefined')kwait=null;if(typeof kwaitCandidate!=='undefined')kwaitCandidate=null;learning=false;target=null;$('learn').classList.remove('on');$('learn').textContent='MIDI Learn';waiting='f'+n;waitingCandidate=null;fill();$('status').textContent='MIDI Learn: mova o fader físico '+n+' duas vezes para confirmar.'};
  box.append(el('label',{},'Fader '+n,sel),el('label',{},r,learn));return {sel,r,learn}});
 const ch=el('input',{type:'checkbox'});ch.onchange=()=>{S.ch10=ch.checked;save()};
 box.append(el('label',{},'Habilitar entrada MIDI dos pads (canal aprendido ou canal 10 padrão)',ch));
-const fill=()=>{rows.forEach((o,i)=>{const l=layers()[i];o.sel.value=l.t;o.r.value=l.v;o.learn.textContent='Aprender fader'});ch.checked=!!S.ch10};
+const fill=()=>{rows.forEach((o,i)=>{
+ const l=layers()[i],name='f'+(i+1),mapping=Object.entries(S.cc||{}).find(([,value])=>value===name);
+ o.sel.value=l.t;o.r.value=l.v;
+ if(waiting===name)o.learn.textContent='Mova o fader '+(i+1);
+ else if(mapping){const parts=mapping[0].split(':'),channel=parts.length>1?Number(parts[0]):0,cc=Number(parts[parts.length-1]);o.learn.textContent='CC '+cc+' · CH '+(channel+1)+' ✓'}
+ else o.learn.textContent='Aprender fader';
+ });ch.checked=!!S.ch10};
 const mix1=setMix;setMix=(k,v)=>{if(!/^f[1-4]$/.test(k))return mix1(k,v);const i=k[1]-1;layers()[i].v=v;rows[i].r.value=v;if(bus[k])bus[k].gain.value=v;save()};
 const draw1=draw;draw=()=>{draw1();fill();if(bus.f1)layers().forEach((l,i)=>bus['f'+(i+1)].gain.value=l.v)};
 const midi1=midi;

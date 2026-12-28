@@ -1,0 +1,74 @@
+name: PadStage 37 — SMK-37 USB identity probe
+
+on:
+  push:
+    branches:
+      - research/stock-v016-sysex-probe
+    paths:
+      - 'app/src/main/java/com/padstage/app/MainActivity.java'
+      - 'ui.js'
+      - 'design.css'
+      - '.github/workflows/smk37-usb-identity-probe.yml'
+  pull_request:
+    paths:
+      - 'app/src/main/java/com/padstage/app/MainActivity.java'
+      - 'ui.js'
+      - 'design.css'
+      - '.github/workflows/smk37-usb-identity-probe.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout PadStage
+        uses: actions/checkout@v4
+
+      - name: Check JavaScript syntax
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          node --check ui.js
+          node --check app.js
+          node --check bridge.js
+          node --check final.js
+
+      - name: Verify the only outbound MIDI message is the documented read-only identity request
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          source = Path("app/src/main/java/com/padstage/app/MainActivity.java").read_text()
+          expected = "(byte) 0xF0, 0x00, 0x32, 0x45, 0x00, 0x00, 0x00, 0x40, 0x7F, (byte) 0xF7"
+          assert expected in source, "Documented identity request bytes changed"
+          assert source.count(".send(") == 1, "Unexpected additional outbound MIDI send path"
+          assert "target.send(STOCK_IDENTITY_QUERY" in source, "Identity query is not the sole send payload"
+          assert "info.getType() != MidiDeviceInfo.TYPE_USB" in source, "USB-only guard missing"
+          assert "if (!isSmk37Pro(info))" in source, "SMK-37 Pro model guard missing"
+          assert "findIdentityInputPort(info)" in source, "Unambiguous input-port selection missing"
+          assert "0x7D" not in source and "0x35" not in source, "Bootloader/update command bytes must not be present"
+          print("PASS: outbound path is limited to the read-only identity query with model/USB/port guards.")
+          PY
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android 36 platform
+        run: sdkmanager --install "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Compile Android application
+        run: gradle --no-daemon :app:compileDebugJavaWithJavac

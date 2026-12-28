@@ -205,7 +205,7 @@ window.__padStageLcdDevices=devices=>{
     ?'SMK-37 Pro candidato identificado por USB. Versão do firmware ainda não confirmada; consulte a identidade.'
     :candidates.length>1
       ?'Mais de um dispositivo SMK-37 Pro aparece por USB. Consulta bloqueada para evitar escolher a porta errada.'
-      :'Aguardando SMK-37 Pro Pro por USB. A LCD continua sob controle do firmware original.';
+      :'Aguardando SMK-37 Pro por USB. A LCD continua sob controle do firmware original.';
   lcdAnimationStatus.dataset.state=connected?'candidate':'waiting';
   if(!connected){
     lcdIdentityStatus.textContent='Consulta desativada: ainda não há um dispositivo USB Pro único identificado.';

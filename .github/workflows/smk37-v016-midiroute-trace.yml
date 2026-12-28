@@ -6,6 +6,7 @@ on:
       - research/stock-v016-sysex-probe
     paths:
       - 'tools/v016/summarize_emu_breakpoints.py'
+      - 'tools/v016/summarize_emu_profile.py'
       - '.github/workflows/smk37-v016-midiroute-trace.yml'
   workflow_dispatch:
 
@@ -47,38 +48,36 @@ jobs:
         working-directory: fm1-emu
         run: cargo build --release -p fm1-live
 
-      - name: Compare V016 baseline versus read-only SysEx with function-entry probes
+      - name: Compare baseline and identity-query CPU profiles around USB reception
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/v016-traces"
+          mkdir -p "$RUNNER_TEMP/v016-profiles"
           cd fm1-emu
 
-          # These are inferred function/task entry candidates, not assumed symbols.
-          # Baseline and query runs use the same emulated USB attachment and duration.
-          for pc in 0x02036B1A 0x0202DD5C 0x0202C148 0x02005028 0x02004DE6 0x0202429C; do
-            label=$(printf '%s' "$pc" | sed 's/^0x//')
-            for mode in baseline identity; do
-              log="$RUNNER_TEMP/v016-traces/${label}-${mode}.log"
-              if [ "$mode" = identity ]; then
-                FM1_USB_SEND='1000:F0003245000000407FF7' \
-                FM1_USB_TRACE=1 \
-                FM1_LCD_TRACE=1 \
-                FM1_BREAK_PCS="$pc" \
-                FM1_BREAK_MAX=100 \
-                ./target/release/fm1-live \
-                  --fwsc ../upstream-open/sdk/firmware/SMK37-Pro-V16.fwsc \
-                  --usb --shot 2500 --lcd-only > "$log" 2>&1
-              else
-                FM1_USB_TRACE=1 \
-                FM1_LCD_TRACE=1 \
-                FM1_BREAK_PCS="$pc" \
-                FM1_BREAK_MAX=100 \
-                ./target/release/fm1-live \
-                  --fwsc ../upstream-open/sdk/firmware/SMK37-Pro-V16.fwsc \
-                  --usb --shot 2500 --lcd-only > "$log" 2>&1
-              fi
-              python ../tools/v016/summarize_emu_breakpoints.py "$log" "$pc $mode"
-            done
-          done
-          echo "All comparisons used only the V016 emulator; no USB packet was sent to a physical keyboard."
+          # Same stock package, duration, USB attach and 990–1030 ms profile window.
+          FM1_USB_TRACE=1 \
+          FM1_LCD_TRACE=1 \
+          FM1_TPROF="$RUNNER_TEMP/v016-profiles/baseline.prof,990,1030" \
+            ./target/release/fm1-live \
+              --fwsc ../upstream-open/sdk/firmware/SMK37-Pro-V16.fwsc \
+              --usb --shot 2500 --lcd-only \
+              > "$RUNNER_TEMP/v016-profiles/baseline.log" 2>&1
+
+          FM1_USB_SEND='1000:F0003245000000407FF7' \
+          FM1_USB_TRACE=1 \
+          FM1_LCD_TRACE=1 \
+          FM1_TPROF="$RUNNER_TEMP/v016-profiles/identity.prof,990,1030" \
+            ./target/release/fm1-live \
+              --fwsc ../upstream-open/sdk/firmware/SMK37-Pro-V16.fwsc \
+              --usb --shot 2500 --lcd-only \
+              > "$RUNNER_TEMP/v016-profiles/identity.log" 2>&1
+
+          test -s "$RUNNER_TEMP/v016-profiles/baseline.prof"
+          test -s "$RUNNER_TEMP/v016-profiles/identity.prof"
+          python ../tools/v016/summarize_emu_profile.py \
+            "$RUNNER_TEMP/v016-profiles/baseline.prof" \
+            "$RUNNER_TEMP/v016-profiles/identity.prof" \
+            "$RUNNER_TEMP/v016-profiles/baseline.log" \
+            "$RUNNER_TEMP/v016-profiles/identity.log"
+          echo "Both profiles used only the V016 emulator; no USB packet was sent to a physical keyboard."

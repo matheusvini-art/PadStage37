@@ -55,6 +55,7 @@ assert.ok(ui.includes('physical-key-status')&&ui.includes('window.__padStageMidi
 assert.ok(ui.includes('viewport.scrollLeft='), 'O teclado virtual deve acompanhar a tecla física sem rolagem manual.');
 assert.ok(css.includes('min-width:840px')&&css.includes('.virtual-keyboard-viewport{width:100%;overflow:hidden'), 'O teclado no celular deve manter teclas grandes e seguir a nota ativa.');
 assert.ok(pro.includes('const loopLength=')&&pro.includes('syncBpm')&&pro.includes('window.__nativeMixSync?.()'), 'BPM precisa atualizar motor de áudio e loop.');
+assert.ok(!pro.includes("$('bpm').addEventListener('input',syncBpm)"), 'O campo BPM não pode sobrescrever o número durante a digitação.');
 assert.ok(!final.includes('const STEPS='), 'O assistente antigo de mapeamento arbitrário não pode voltar.');
 assert.ok(extra.includes('Perfil SMK-37 Pro: teclas no canal MIDI 1 e pads no canal 10'), 'A ajuda deve explicar o perfil MIDI padrão e o requisito CC dos encoders.');
 assert.ok(nativeAudio.includes("$('start').onclick=init"), 'O botão de áudio deve acionar a inicialização nativa atualizada.');

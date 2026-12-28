@@ -27,7 +27,7 @@ const syncBpm=()=>{
  window.__nativeMixSync?.();save();
 };
 $('bpm').onchange=e=>{originalBpmChange?.(e);syncBpm()};
-$('bpm').addEventListener('input',syncBpm);
+// Apply manual BPM edits on commit/blur; never overwrite a value while the user is typing.
 $('save').onclick=()=>{const n=prompt('Nome da música:',$('set').value==='Carregar set…'?'':$('set').value);if(!n)return;S.key=drone?drone.n:null;sets[n]=structuredClone(S);store('sets',sets);draw();$('set').value=n};
 const move=d=>{const n=Object.keys(sets);if(!n.length)return;let i=n.indexOf($('set').value);i=i<0?0:(i+d+n.length)%n.length;apply(n[i])};
 $('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);

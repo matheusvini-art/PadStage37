@@ -133,7 +133,7 @@ if old_route in source:
 elif "Android ainda não confirmou a rota solicitada" not in source:
     raise SystemExit("Native output selector anchor not found")
 init_anchor = """};
- 
+
 const originalSetMix=setMix;"""
 init_replacement = """};
 $('start').onclick=init;

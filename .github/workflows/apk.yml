@@ -154,7 +154,7 @@ jobs:
           if profile_note not in extra_source:
               if p2_note not in extra_source:
                   raise SystemExit("Não encontrei o parágrafo da saída P2 para acrescentar o perfil MIDI.")
-              extra_source = extra_source.replace(p2_note, p2_note + "\\n" + profile_note, 1)
+              extra_source = extra_source.replace(p2_note, p2_note + chr(10) + profile_note, 1)
           extra_file.write_text(extra_source)
 
           gradle_file = Path("app/build.gradle")

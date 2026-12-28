@@ -101,7 +101,7 @@ assert.ok(audioMetricsUi.includes('pico pré-limit') && audioMetricsUi.includes(
 const audioSupport = readFileSync('app/src/main/java/com/padstage/app/AudioEngineSupport.java', 'utf8');
 assert.ok(engine.includes('BoundedCommandQueue(2048)') && engine.includes('MAX_COMMANDS_PER_BLOCK') && engine.includes('consumeEmergencyRelease()'), 'Motor precisa limitar a fila e o trabalho por bloco, com liberação de segurança.');
 assert.ok(engine.includes('enqueueSafetyCommand(() -> {') && engine.includes('commands.clear()'), 'Note Off e Stop All precisam de recuperação de overflow.');
-assert.ok(engine.includes('recordingBuffer.append(pcm)') && !engine.includes('synchronized (recordLock)') && audioSupport.includes('volatile int publishedFrames'), 'Gravação não pode bloquear o thread de áudio nem clonar blocos continuamente.');
+assert.ok(engine.includes('recorder.append(pcm)') && !engine.includes('synchronized (recordLock)') && audioSupport.includes('volatile int publishedFrames'), 'Gravação não pode bloquear o thread de áudio nem clonar blocos continuamente.');
 assert.ok(engine.includes('v.panLeft') && engine.includes('final int delaySamples') && engine.includes('if (++reverbIndex1'), 'Cálculos constantes devem sair do loop por amostra.');
 assert.ok(engine.includes('Fatal audio render failure') && engine.includes('finally'), 'Falhas fatais do renderer devem atualizar o estado e notificar o host.');
 assert.ok(audioSupport.includes('class BoundedCommandQueue') && audioSupport.includes('class RecordingBuffer'), 'Primitivos de estabilidade do motor ausentes.');

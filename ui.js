@@ -225,17 +225,23 @@ window.__padStageIdentityReply=(deviceId,portIndex,bytes)=>{
   if(Number(deviceId)!==selectedSmkIdentityDeviceId)return;
   const data=Array.isArray(bytes)?bytes.map(value=>Number(value)&255):[];
   const hex=data.map(value=>value.toString(16).padStart(2,'0').toUpperCase()).join(' ');
-  const ascii=data.map(value=>value>=32&&value<=126?String.fromCharCode(value):'·').join('');
-  const isV016=ascii.includes('SMK-37 Pro_016');
+  const parsed=window.PadStageIdentityProtocol
+    ?window.PadStageIdentityProtocol.parseIdentitySysEx(data)
+    :{valid:false,reason:'decoder-not-loaded'};
   lcdIdentityReply.textContent=
     'Porta MIDI de saída: '+portIndex+'\n'+
     'Bytes recebidos: '+data.length+'\n'+
     'HEX: '+(hex||'(vazio)')+'\n'+
-    'ASCII: '+(ascii||'(sem texto imprimível)');
+    (parsed.valid
+      ?'Identidade decodificada: '+parsed.identity+'\nModelo: '+parsed.model+'\nFirmware: '+parsed.firmware
+      :'Resposta SysEx ainda não reconhecida: '+String(parsed.reason||'unknown'));
+  const isV016=parsed.valid&&parsed.model==='SMK-37 Pro'&&parsed.firmware==='016';
   lcdIdentityStatus.textContent=isV016
     ?'Resposta recebida: identidade SMK-37 Pro V016 confirmada.'
-    :'Resposta SysEx recebida. O conteúdo ainda precisa ser interpretado; não é confirmação de LCD controlável.';
-  lcdIdentityStatus.dataset.state=isV016?'identity-confirmed':'reply-received';
+    :parsed.valid
+      ?'Identidade recebida: '+parsed.identity+'. Esta não é uma confirmação de controle gráfico da LCD.'
+      :'Resposta SysEx recebida, mas a identidade não pôde ser validada pelo formato stock.';
+  lcdIdentityStatus.dataset.state=isV016?'identity-confirmed':parsed.valid?'identity-received':'reply-received';
 };
 paintLcdAnimationPreference();
 

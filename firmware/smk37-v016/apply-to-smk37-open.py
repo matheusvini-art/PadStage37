@@ -45,6 +45,7 @@ def main() -> None:
         """static uint8_t key_note[27], key_track[27], retry_reset;
 /* Cross-task request/state: no LCD drawing occurs in the MIDI callback. */
 static volatile uint8_t lcd_animation_request = 255u;
+static volatile uint8_t lcd_animation_ack_pending = 255u;
 static volatile uint8_t lcd_animation_note = 255u;
 static volatile uint8_t lcd_animation_velocity;
 static volatile uint32_t lcd_animation_note_until;
@@ -141,6 +142,12 @@ static void draw_lcd_animation(void)
         lcd_animation_drawn_mode = 255u;
         saved_cache.shown_page = ~0U;
     }
+    /* Acknowledge only from the screen/control task, after it applies the mode. */
+    if (lcd_animation_ack_pending != 255u) {
+        uint8_t ack[3] = {0xbfU, 118U, lcd_animation_ack_pending};
+        (void)fm1_midi_send_port(FM1_MIDI_USB, ack, sizeof ack);
+        lcd_animation_ack_pending = 255u;
+    }
     /* HOME is a hardware escape hatch; all other original controls still run. */
     if (lcd_animation_mode < PS37_LCD_ANIM_COUNT &&
         (controls.buttons & BUTTON(HOME)) && !(previous_buttons & BUTTON(HOME))) {
@@ -155,6 +162,7 @@ static void draw_lcd_animation(void)
         """void smk37_screen_animation_set(unsigned mode)
 {
     lcd_animation_request = mode < PS37_LCD_ANIM_COUNT ? (uint8_t)mode : 255u;
+    lcd_animation_ack_pending = mode < PS37_LCD_ANIM_COUNT ? (uint8_t)mode : 127u;
 }
 
 void smk37_screen_animation_note(unsigned note, unsigned velocity)

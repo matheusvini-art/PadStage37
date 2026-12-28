@@ -11,7 +11,7 @@ for (const token of ['private void connectMidi(MidiDeviceInfo info)', 'sendMidiE
   assert.ok(native.includes(token), 'compiled MainActivity missing '+token);
 }
 const patch = readFileSync('scripts/patch-midi-bridge.py', 'utf8');
-for (const token of ['DETECTED_NO_OUTPUT_PORT', 'OPEN_FAILED', 'NO_RECEIVER', 'sendMidiEvent', 'midiDiagnosticsJson', 'runningStatus']) {
+for (const token of ['DETECTED_NO_OUTPUT_PORT', 'OPEN_FAILED', 'NO_RECEIVER', 'sendMidiEvent', 'midiDiagnosticsJson', 'inSysEx']) {
   assert.ok(patch.includes(token), 'MIDI patch missing '+token);
 }
 

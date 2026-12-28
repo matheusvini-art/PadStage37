@@ -12,10 +12,13 @@
     if(!previous||previous.controller!==cc||previous.channel!==channel||time<previous.firstAt||time-previous.firstAt>window){
       return {accepted:false,state:{controller:cc,channel,firstValue:v,lastValue:v,firstAt:time},reason:'confirm-with-second-movement'};
     }
-    if(previous.lastValue===v){
+    const relative = v===1||v===2||v===126||v===127;
+    const previousRelative = previous.lastValue===1||previous.lastValue===2||previous.lastValue===126||previous.lastValue===127;
+    if(previous.lastValue===v&&!relative&&!previousRelative){
       return {accepted:false,state:previous,reason:'value-unchanged'};
     }
-    return {accepted:true,state:null,reason:'confirmed'};
+    // Relative encoders often repeat the same step value (1 clockwise, 127 counter-clockwise).
+    return {accepted:true,state:null,reason:relative||previousRelative?'confirmed-relative':'confirmed'};
   }
   root.PadStageMidiLearn={observe};
 })(globalThis);

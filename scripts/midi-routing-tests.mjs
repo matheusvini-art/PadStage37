@@ -6,7 +6,7 @@ const source=readFileSync('midi-routing-core.js','utf8');
 const app=readFileSync('app.js','utf8');
 const faders=readFileSync('faders.js','utf8');
 const knobs=readFileSync('knobs.js','utf8');
-assert.ok(app.includes('midiNoteRouter.noteOn(event,S.pads,S.ch10!==false)') && app.includes('midiNoteRouter.noteOff(event)'), 'App must route note ownership through channel-aware router.');
+assert.ok(app.includes('midiNoteRouter.noteOn(event,S.pads,S.ch10!==false,sourceName)') && app.includes('midiNoteRouter.noteOff(event,sourceName)'), 'App must route note ownership through channel-aware router.');
 assert.ok(app.includes("PadStageMidiRouting.learnNote(S.pads,index,a,channel)") && app.includes("PadStageMidiRouting.learnCC(S.pads,index,a,channel)") && app.includes("learning?'Cancelar aprendizado dos pads':'Aprender pads'"), 'The main Learn button must map virtual pads to physical MIDI note/CC input.');
 assert.ok(!knobs.includes("$('learn').onclick=async()=>"), 'K Learn must not override the main pad-learning button.');
 assert.ok(knobs.includes("b.onclick=async()=>") && knobs.includes('knobs()[index].cc=a'), 'Each K control must keep its own learn action.');
@@ -22,10 +22,24 @@ const learnPads=[{note:36,channel:9,cc:null},{note:40,channel:9,cc:null}];
 assert.equal(api.learnNote(learnPads,1,36,9),true);
 assert.equal(learnPads[0].note,null,'learning a duplicate note must clear the previous pad assignment');
 assert.deepEqual({...learnPads[1]},{note:36,channel:9,cc:null});
-assert.equal(api.learnCC(learnPads,0,22,4),true);
-assert.deepEqual({...learnPads[0]},{note:null,channel:4,cc:22});
+assert.equal(api.learnCC(learnPads,0,22,4,'SMK-37 · Porta 1'),true);
+assert.deepEqual({...learnPads[0]},{note:null,channel:4,cc:22,source:'SMK-37 · Porta 1'});
 assert.equal(api.learnNote(learnPads,7,60,0),false,'invalid pad indexes must not mutate state');
 assert.equal(api.learnCC(learnPads,1,128,0),false,'invalid CC numbers must be rejected');
+const portPads=[
+ {note:36,channel:9,source:null},
+ {note:36,channel:9,source:'SMK-37 · Porta 1'}
+];
+const portRouter=api.createRouter();
+const learnedPort=portRouter.noteOn({channel:9,note:36},portPads,true,'SMK-37 · Porta 1');
+assert.equal(learnedPort.padIndex,1,'a learned port-specific pad must take priority over the default pad mapping');
+const defaultPort=portRouter.noteOn({channel:9,note:36},portPads,true,'SMK-37 · Porta 2');
+assert.equal(defaultPort.padIndex,0,'the default mapping remains available on other ports');
+assert.equal(portRouter.size(),2,'the same note from separate ports must have independent ownership');
+assert.equal(portRouter.noteOff({channel:9,note:36},'SMK-37 · Porta 2').padIndex,0);
+assert.equal(portRouter.size(),1,'Note Off from one port must not clear another port');
+assert.equal(portRouter.noteOff({channel:9,note:36},'SMK-37 · Porta 1').padIndex,1);
+assert.equal(portRouter.size(),0);
 
 const drum=router.noteOn({channel:9,note:36},pads,true);
 assert.equal(drum.kind,'pad','note 36 on the learned drum channel must route to a pad');

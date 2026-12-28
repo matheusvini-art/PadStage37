@@ -7,6 +7,7 @@ let S=load('state')||def(), sets=load('sets')||{}, ac, bus={}, noise, bank=0, le
 if(S.ch10===undefined)S.ch10=true;
 S.pads.forEach(p=>{if(p.channel===undefined)p.channel=9});
 const samples={}, held={};
+const midiNoteRouter=PadStageMidiRouting.createRouter();
 const save=()=>store('state',S);
 function db(mode,fn){return new Promise((ok,no)=>{const r=indexedDB.open('padstage',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');r.onerror=no;r.onsuccess=()=>{const q=fn(r.result.transaction('s',mode).objectStore('s'));q.onsuccess=()=>ok(q.result);q.onerror=no}})}
 const gain=(v,to)=>{const g=ac.createGain();g.gain.value=v;if(to)g.connect(to);return g};
@@ -22,7 +23,7 @@ async function init(){
  noise=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
  await loadSamples();
  try{if(ac.setSinkId){const list=await navigator.mediaDevices.enumerateDevices();const outs=list.filter(d=>d.kind==='audiooutput'&&d.deviceId&&d.deviceId!=='default');if(outs.length){$('out').hidden=false;$('out').replaceChildren(new Option('Saída padrão',''),...outs.map(d=>new Option(d.label||'Saída',d.deviceId)));$('out').onchange=e=>ac.setSinkId(e.target.value)}}}catch{}
- try{const m=await navigator.requestMIDIAccess();const bind=()=>{const n=[...m.inputs.values()];n.forEach(i=>i.onmidimessage=midi);$('status').textContent=n.length?n.map(i=>i.name).join(', '):'áudio ok, sem teclado'};m.onstatechange=()=>{for(const n in held){held[n](.1);delete held[n]}ac.resume();bind()};bind()}catch{$('status').textContent='áudio ok, MIDI indisponível neste navegador'}
+ try{const m=await navigator.requestMIDIAccess();const bind=()=>{const n=[...m.inputs.values()];n.forEach(i=>i.onmidimessage=midi);$('status').textContent=n.length?n.map(i=>i.name).join(', '):'áudio ok, sem teclado'};m.onstatechange=()=>{for(const n in held){held[n](.03);delete held[n]}midiNoteRouter.clear();ac.resume();bind()};bind()}catch{$('status').textContent='áudio ok, MIDI indisponível neste navegador'}
 }
 function env(t,peak,dur,out){const g=gain(0,out);g.gain.setValueAtTime(peak,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);return g}
 function tone(t,type,f0,f1,dur,peak,out){const o=ac.createOscillator();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dur);o.connect(env(t,peak,dur,out));o.start(t);o.stop(t+dur)}
@@ -62,14 +63,22 @@ function midi({data}){
  if(event.type==='noteOn'){
   const {note:a,velocity:b,channel}=event;
   if(learning&&Number.isInteger(target)){const index=target;S.pads.forEach((p,j)=>{if(j!==index&&p.note===a&&(p.channel??9)===channel)p.note=null});S.pads[index].note=a;S.pads[index].cc=null;S.pads[index].channel=channel;target=null;save();draw();$('status').textContent='Pad '+(index+1)+' vinculado à nota '+a+' · canal '+(channel+1);return}
-  // Pads use their learned MIDI channel (default channel 10), separate from keyboard notes on other channels.
-  const i=S.ch10!==false?S.pads.findIndex(p=>p.note===a&&(p.channel??9)===channel):-1;
-  if(i>=0)return hit(i,b/127);
+  // A identidade da nota é canal+pitch. O canal aprendido do pad é a fronteira
+  // entre bateria e teclado; no mesmo canal/pitch o protocolo MIDI não informa a origem.
+  const routed=midiNoteRouter.noteOn(event,S.pads,S.ch10!==false);
+  if(routed.previous?.kind==='keyboard')held[routed.key]?.(.015);
+  if(routed.kind==='pad'){
+   delete held[routed.key];
+   hit(routed.padIndex,b/127);
+   return;
+  }
   window.__padStageVirtualKey?.(a,'midi-'+channel,true);
-  held[a]?.(.2);held[a]=keyNote(a,b/127);
+  held[routed.key]=keyNote(a,b/127);
  }else if(event.type==='noteOff'){
-  if(S.ch10!==false&&S.pads.some(p=>p.note===event.note&&(p.channel??9)===event.channel))return;
-  held[event.note]?.(.4);delete held[event.note];
+  const routed=midiNoteRouter.noteOff(event);
+  if(!routed)return;
+  if(routed.kind==='pad')return;
+  held[routed.key]?.(.08);delete held[routed.key];
   window.__padStageVirtualKey?.(event.note,'midi-'+event.channel,false);
  }else if(event.type==='controlChange'){
   const {controller:a,value:b,channel}=event;
@@ -80,8 +89,11 @@ function midi({data}){
   }
   const padIndex=S.ch10!==false?S.pads.findIndex(p=>p.cc===a&&(p.channel??9)===channel):-1;
   if(padIndex>=0){if(b>0)hit(padIndex,b/127);return}
-  if(learning&&typeof target==='string'){S.cc[a]=target;target=null;save();draw()}
-  else if(S.cc[a])setMix(S.cc[a],b/127);
+  const ccKey=channel+':'+a,legacyMix=channel===0?S.cc[a]:null,mixTarget=S.cc[ccKey]||legacyMix;
+  if(learning&&typeof target==='string'){
+   S.cc||={};for(const key in S.cc)if(S.cc[key]===target)delete S.cc[key];
+   S.cc[ccKey]=target;target=null;save();draw();return;
+  }else if(mixTarget)setMix(mixTarget,b/127);
  }else if(event.type==='pitchBend'){
   if(window.Android?.pitchBend)Android.pitchBend(event.value/8192*2);
  }else if(event.type==='channelPressure'){
@@ -119,6 +131,6 @@ function stopMetro(){clearInterval(timer);timer=null;$('metro').textContent='Ini
 $('metro').onclick=async()=>{await init();if(timer)return stopMetro();let next=ac.currentTime+.05,n=0;timer=setInterval(()=>{while(next<ac.currentTime+.1){tone(next,'square',n%4?900:1500,800,.04,.3,bus.master);next+=60/S.bpm;n++}},25);$('metro').textContent='Parar'};
 $('save').onclick=()=>{const n=prompt('Nome do set:');if(n){sets[n]=structuredClone(S);store('sets',sets);draw()}};
 $('set').onchange=e=>{const s=sets[e.target.value];if(s){S=structuredClone(s);for(const k in S.mix)setMix(k,S.mix[k]);draw()}};
-$('panic').onclick=()=>{stopDrone();stopMetro();for(const n in held){held[n](.05);delete held[n]}};
+$('panic').onclick=()=>{stopDrone();stopMetro();for(const n in held){held[n](.02);delete held[n]}midiNoteRouter.clear();};
 draw();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');

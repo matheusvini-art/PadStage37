@@ -116,8 +116,14 @@ if (window.Android) {
   const access = { inputs, onstatechange: null };
   const keyOf = (deviceId, portIndex) => String(deviceId) + ':' + String(portIndex);
 
+  let initialScanRequested = false;
+  const scanNative = () => {
+    if (initialScanRequested) return;
+    try { Android.scan(); initialScanRequested = true; }
+    catch (_) { initialScanRequested = false; }
+  };
   navigator.requestMIDIAccess = async () => {
-    window.setTimeout(() => Android.scan(), 0);
+    scanNative();
     return access;
   };
 
@@ -174,4 +180,8 @@ if (window.Android) {
           : 'Áudio pronto · conecte o SMK-37';
     status.title = diagnostic.summary || '';
   };
+
+  // Detect already-connected SMK hardware as soon as the app page loads.
+  // MidiManager's DeviceCallback handles later USB attach/detach events.
+  scanNative();
 }

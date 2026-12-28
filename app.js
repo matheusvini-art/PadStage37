@@ -8,51 +8,9 @@ const samples={}, held={};
 const save=()=>store('state',S);
 function db(mode,fn){return new Promise((ok,no)=>{const r=indexedDB.open('padstage',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');r.onerror=no;r.onsuccess=()=>{const q=fn(r.result.transaction('s',mode).objectStore('s'));q.onsuccess=()=>ok(q.result);q.onerror=no}})}
 const gain=(v,to)=>{const g=ac.createGain();g.gain.value=v;if(to)g.connect(to);return g};
-
-// Audio destination selection: Android native routing is authoritative on-device.
-// A USB MIDI endpoint is never treated as USB Audio unless Android enumerates it as an output.
-let selectedAudioOutput='-1';
-const usbAudioOutputs=devices=>(Array.isArray(devices)?devices:[]).filter(d=>d&&d.usb===true&&Number.isInteger(Number(d.id)));
-function refreshAudioOutputs(){
- const select=$('out');if(!select)return;
- if(window.Android&&typeof Android.audioOutputs==='function'){
-  try{
-   const devices=JSON.parse(Android.audioOutputs()||'[]');
-   const usb=usbAudioOutputs(devices);
-   const current=String(Android.routedOutputId?.()??selectedAudioOutput);
-   select.replaceChildren(new Option('Alto-falante / fone do dispositivo','-1'),
-    ...usb.map(d=>new Option('P2 do SMK37 · '+(d.name||'Áudio USB'),String(d.id))));
-   select.hidden=false;
-   select.value=[...select.options].some(o=>o.value===current)?current:selectedAudioOutput;
-   const route=Android.routedOutputName?.()||'';
-   select.title=route?'Saída ativa: '+route:'Selecione a saída de áudio';
-   return;
-  }catch(error){console.warn('Falha ao consultar saídas Android',error)}
- }
- if(ac&&typeof ac.setSinkId==='function'&&navigator.mediaDevices?.enumerateDevices){
-  navigator.mediaDevices.enumerateDevices().then(list=>{
-   const outs=list.filter(d=>d.kind==='audiooutput'&&d.deviceId&&d.deviceId!=='default');
-   select.replaceChildren(new Option('Saída padrão do dispositivo',''),...outs.map(d=>new Option(d.label||'Saída externa',d.deviceId)));
-   select.hidden=false;
-  }).catch(()=>{});
- }
-}
-window.__padStageAudioDevicesChanged=refreshAudioOutputs;
-function chooseAudioOutput(value){
- selectedAudioOutput=String(value);
- if(window.Android&&typeof Android.selectAudioOutput==='function'){
-  const ok=Android.selectAudioOutput(Number(value));
-  $('status').textContent=ok?'Solicitação de saída enviada; verificando rota…':'Não foi possível ativar essa saída. Mantendo a rota atual.';
-  $('status').dataset.state=ok?'info':'error';
-  setTimeout(refreshAudioOutputs,350);
-  return;
- }
- if(ac&&typeof ac.setSinkId==='function')ac.setSinkId(value).catch(e=>{$('status').textContent='Falha ao selecionar saída: '+e.message});
-}
-
 function impulse(sec){const n=ac.sampleRate*sec,b=ac.createBuffer(2,n,ac.sampleRate);for(let c=0;c<2;c++){const d=b.getChannelData(c);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n)**3}return b}
 async function init(){
- if(ac){await ac.resume();refreshAudioOutputs();return ac;}
+ if(ac)return ac.resume();
  ac=new AudioContext({latencyHint:'interactive'});
  const comp=ac.createDynamicsCompressor();comp.connect(ac.destination);
  bus.master=gain(S.mix.master,comp);bus.drums=gain(S.mix.drums,bus.master);bus.pad=gain(S.mix.pad,bus.master);
@@ -61,8 +19,7 @@ async function init(){
  for(const src of [bus.drums,bus.pad])for(const k of ['delay','reverb','ambiencia'])src.connect(bus[k]);
  noise=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
  await loadSamples();
- refreshAudioOutputs();
- $('out').onchange=e=>chooseAudioOutput(e.target.value);
+ try{if(ac.setSinkId){const list=await navigator.mediaDevices.enumerateDevices();const outs=list.filter(d=>d.kind==='audiooutput'&&d.deviceId&&d.deviceId!=='default');if(outs.length){$('out').hidden=false;$('out').replaceChildren(new Option('Saída padrão',''),...outs.map(d=>new Option(d.label||'Saída',d.deviceId)));$('out').onchange=e=>ac.setSinkId(e.target.value)}}}catch{}
  try{const m=await navigator.requestMIDIAccess();const bind=()=>{const n=[...m.inputs.values()];n.forEach(i=>i.onmidimessage=midi);$('status').textContent=n.length?n.map(i=>i.name).join(', '):'áudio ok, sem teclado'};m.onstatechange=()=>{for(const n in held){held[n](.1);delete held[n]}ac.resume();bind()};bind()}catch{$('status').textContent='áudio ok, MIDI indisponível neste navegador'}
 }
 function env(t,peak,dur,out){const g=gain(0,out);g.gain.setValueAtTime(peak,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);return g}
@@ -141,7 +98,6 @@ $('ok').onclick=async()=>{Object.assign(S.pads[cur],{name:$('en').value,color:$(
 for(const k in S.mix){const l=document.createElement('label');l.textContent=k[0].toUpperCase()+k.slice(1);const r=document.createElement('input');Object.assign(r,{id:'m_'+k,type:'range',min:0,max:1,step:.01});r.oninput=()=>setMix(k,+r.value);r.onpointerdown=()=>{if(learning){target=k;$('status').textContent='mova um fader para '+k}};l.append(r);$('mix').append(l)}
 $('keys').append(...NOTES.map((n,i)=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>playDrone(i);return b}));
 $('start').onclick=init;
-$('out').onchange=e=>chooseAudioOutput(e.target.value);
 $('bank').onclick=()=>{bank^=1;$('bank').textContent='Banco '+'AB'[bank];draw()};
 $('learn').onclick=()=>{learning=!learning;target=null;$('learn').classList.toggle('on',learning);draw()};
 $('edit').onclick=()=>{editing=!editing;$('edit').classList.toggle('on',editing)};

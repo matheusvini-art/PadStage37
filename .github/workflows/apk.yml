@@ -558,7 +558,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p app/src/main/assets
-          cp index.html style.css app.js bridge.js pro.js plus.js faders.js knobs.js native-audio.js final.js ui.js extra.js runtime.js design.css ui.css plus.css sw.js manifest.json icon.svg app/src/main/assets/
+          cp index.html style.css responsive.css app.js bridge.js pro.js plus.js faders.js knobs.js native-audio.js final.js ui.js extra.js runtime.js design.css ui.css plus.css sw.js manifest.json icon.svg app/src/main/assets/
 
       - name: Conferir metadados e empacotar a fonte reconstruída
         shell: bash

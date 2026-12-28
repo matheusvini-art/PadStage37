@@ -25,7 +25,7 @@
     const type=String(eventType||'');
     if(type==='noteOff')return false;
     if(mode==='pad')return type!=='noteOn'&&type!=='controlChange';
-    if(mode==='mix')return type!=='controlChange';
+    if(mode==='knob'||mode==='fader'||mode==='mix')return type!=='controlChange';
     return true;
   }
   root.PadStageMidiLearn={observe,shouldSuppressPerformanceEvent};

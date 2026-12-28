@@ -162,7 +162,7 @@ jobs:
           manifest = Path("app/src/main/AndroidManifest.xml")
           manifest_source = manifest.read_text()
           old_orientation = 'android:screenOrientation="sensorLandscape"'
-          new_orientation = 'android:screenOrientation="unspecified" android:resizeableActivity="true"'
+          new_orientation = 'android:screenOrientation="unspecified" android:resizeableActivity="true" android:windowSoftInputMode="adjustResize"'
           if old_orientation in manifest_source:
               manifest_source = manifest_source.replace(old_orientation, new_orientation, 1)
           elif 'android:resizeableActivity="true"' not in manifest_source:

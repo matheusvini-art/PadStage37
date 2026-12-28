@@ -77,8 +77,8 @@ const pro = readFileSync('pro.js', 'utf8');
 const gradle = readFileSync('app/build.gradle', 'utf8');
 assert.ok(pro.includes('function isValidBackup(data)'), 'Validador de backup ausente.');
 assert.ok(pro.includes('schemaVersion:BACKUP_SCHEMA_VERSION'), 'Exportação de backup sem versão de esquema.');
-assert.ok(gradle.includes('versionCode 16'), 'VersionCode não foi atualizado para 16.');
-assert.ok(gradle.includes("versionName '16.0'"), 'VersionName não foi atualizado para 16.0.');
+assert.ok(gradle.includes('versionCode 17'), 'VersionCode não foi atualizado para 16.');
+assert.ok(gradle.includes("versionName '17.0'"), 'VersionName não foi atualizado para 16.0.');
 
 
 const target = Number(gradle.match(/targetSdk\s+(\d+)/)?.[1] ?? 0);

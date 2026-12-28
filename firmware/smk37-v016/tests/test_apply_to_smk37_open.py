@@ -50,6 +50,8 @@ void fm1_app_midi_received(unsigned source, const uint8_t *m, size_t n)
     assert "lcd_animation_request = 255u;" in screen
     assert "m[0] == 0xbfU && m[1] == 119U" in midi
     assert "smk37_screen_animation_set(m[2]);" in midi
+    assert "lcd_animation_ack_pending = mode < PS37_LCD_ANIM_COUNT" in screen
+    assert "fm1_midi_send_port(FM1_MIDI_USB, ack, sizeof ack)" in screen
     assert "(void)fm1_midi_post(m, n);" in midi
     assert (app / "lcd_animation.c").is_file()
     assert (app / "lcd_animation.h").is_file()

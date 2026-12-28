@@ -51,7 +51,7 @@ assert.match(activity, /audioStats\(\)/, 'Ponte de métricas nativas ausente.');
 
 assert.ok(app.includes('function decodeMidiMessage(data)'), 'Decoder de protocolo MIDI ausente.');
 const midiRouting = readFileSync('midi-routing-core.js', 'utf8');
-assert.ok(app.includes('PadStageMidiRouting.createRouter()') && app.includes('midiNoteRouter.noteOn(event,S.pads,S.ch10!==false,sourceName)') && app.includes('midiNoteRouter.noteOff(event,sourceName)'), 'Teclado e pads devem usar roteamento com propriedade por porta, canal e nota.');
+assert.ok(app.includes('PadStageMidiRouting.createRouter()') && app.includes('midiNoteRouter.noteOn(event,S.pads,S.ch10!==false,sourceName,S.keyboardChannel??0)') && app.includes('midiNoteRouter.noteOff(event,sourceName)'), 'Teclado e pads devem usar roteamento com propriedade por porta, canal e nota.');
 assert.ok(midiRouting.includes("Number(channel)&15)+':'+(Number(note)&127") && midiRouting.includes('previous'), 'O roteador deve separar canais e sinalizar retrigger para evitar notas presas.');
 assert.ok(midiRouting.includes('function sourceKey(source)') && midiRouting.includes('function findPadNote(pads,event,source)') && midiRouting.includes('function findPadCC(pads,event,source)') && app.includes('PadStageMidiRouting.findPadCC(S.pads,event,sourceName)'), 'Pads devem ser mapeados pela porta de origem, canal e nota/CC.');
 assert.ok(midiRouting.includes('function learnNote(pads,index,note,channel,source)') && midiRouting.includes('function learnCC(pads,index,controller,channel,source)') && app.includes('PadStageMidiRouting.learnNote(S.pads,index,a,channel,sourceName)') && app.includes('PadStageMidiRouting.learnCC(S.pads,index,a,channel,sourceName)'), 'MIDI Learn de pads deve guardar nota/CC, canal e porta pelo roteador.');
@@ -60,16 +60,24 @@ assert.ok(app.includes("if(!ac||!S.pads[i]||!bus.drums)return"), 'Disparo de pad
 const knobs = readFileSync('knobs.js', 'utf8');
 assert.ok(knobs.includes('if(kwait!==null){') && knobs.toLowerCase().includes('nenhum som foi disparado'), 'MIDI Learn K1-K8 deve bloquear eventos musicais enquanto espera CC.');
 assert.ok(app.includes("learning?'Cancelar aprendizado dos pads':'Aprender pads'") && app.includes('PadStageMidiRouting.learnNote(S.pads,index,a,channel,sourceName)'), 'O botão principal deve aprender pads físicos pela porta de entrada.');
-assert.ok(!knobs.includes("$('learn').onclick=async()=>") && knobs.includes('b.onclick=async()=>') && knobs.includes('knobs()[index].cc=a'), 'K1-K8 devem usar botões próprios sem sobrescrever o MIDI Learn dos pads.');
+assert.ok(!knobs.includes("$('learn').onclick=async()=>") && knobs.includes('b.onclick=async()=>') && knobs.includes("Object.assign(knobs()[index],{cc:a,channel,source:sourceName,mode:learnedMode})"), 'K1-K8 devem usar botões próprios sem sobrescrever o MIDI Learn dos pads.');
 assert.ok(knobs.includes('Pitch Bend') && knobs.includes('Configure este encoder como CC no MIDI Suite') && knobs.includes('PadStageMidiLearn.observe') && knobs.toLowerCase().includes('nenhum som será disparado'), 'Sinais não-CC devem ser identificados e bloqueados sem tocar áudio; CC deve exigir confirmação de movimento.');
-assert.ok(knobs.includes("k.channel??0)===(s&15)") && knobs.includes('knobs()[index].channel=channel'), 'Os controles K devem armazenar e respeitar o canal MIDI aprendido.');
+assert.ok(knobs.includes("k.channel??0)===(s&15)") && knobs.includes("Object.assign(knobs()[index],{cc:a,channel,source:sourceName,mode:learnedMode})"), 'Os controles K devem armazenar e respeitar o canal MIDI aprendido.');
 assert.ok(knobs.includes('return;') && knobs.includes('midi2(e);'), 'O modo MIDI Learn precisa encerrar o roteamento antes do sintetizador.');
 const faders = readFileSync('faders.js', 'utf8');
 assert.ok(faders.includes("if(typeof kwait!=='undefined')kwait=null;if(typeof kwaitCandidate!=='undefined')kwaitCandidate=null;") && faders.includes("learning=false;target=null;") && faders.includes("Android.pitchBend(0);Android.aftertouch(0)"), 'Aprender fader deve cancelar a captura pendente de K e neutralizar controles de expressão.');
 assert.ok(faders.includes('PadStageMidiLearn.observe') && faders.includes("S.cc[channel+':'+a]=destination") && faders.includes('waitingCandidate=null') && faders.includes('return;'), 'Fader Learn deve confirmar movimento CC, salvar canal e bloquear o evento capturado.');
-assert.ok(knobs.includes("motionKey=channel+':'+a") && knobs.includes('if(waiting){midi2(e);return;}'), 'K Learn deve isolar CC por canal e não reagir enquanto um fader está aprendendo.');
+assert.ok(knobs.includes("(!k.source||k.source===sourceName)") && knobs.includes('if(waiting){midi2(e);return;}') && knobs.includes("k.mode==='relative'"), 'K Learn deve isolar CC por canal e não reagir enquanto um fader está aprendendo.');
 assert.ok(knobs.includes("'Principal · Fader 1':'f1'") && knobs.includes("'Camada 2 · Fader 2':'f2'") && knobs.includes("/^f[1-4]$/.test(f)"), 'K1-K8 devem poder controlar diretamente os quatro volumes de camada.');
 assert.ok(ui.includes('padVisualPrefs') && ui.includes('deviceMiniDisplay'), 'Preferências visuais e visor de palco no app ausentes.');
+assert.ok(app.includes('function setBpm(value)') && app.includes('window.__padStageSetBpm=setBpm'), 'BPM precisa ter uma fonte única de atualização.');
+assert.ok(app.includes('S.keyboardChannel??0') && ui.includes("id:'keyboard-midi-channel'"), 'Canal MIDI do teclado deve ser configurável e ter prioridade no roteamento.');
+assert.ok(knobs.includes('mode:learnedMode') && knobs.includes('source:sourceName') && knobs.includes("k.mode==='relative'"), 'MIDI Learn K precisa preservar origem e modo relativo/absoluto.');
+assert.ok(extra.includes('learningNow||mappedKnob||mappedMix||mappedPad'), 'Sustain CC64 não pode interceptar K Learn, Fader Learn nem mapeamentos explícitos.');
+assert.ok(ui.includes('renderVirtualKeyboard') && ui.includes('keyboardEnd') && !ui.includes('viewport.scrollLeft='), 'Teclado virtual deve acompanhar a faixa de notas físicas sem rolagem lateral.');
+const midiLearn = readFileSync('midi-learn-core.js', 'utf8');
+assert.ok(midiLearn.includes('armShield') && midiLearn.includes('previous.source!==origin'), 'Captura MIDI Learn deve isolar a origem e bloquear eventos residuais após o vínculo.');
+
 assert.ok(ui.includes('window.__padStageReleaseVirtualKeys=') && app.includes('window.__padStageReleaseVirtualKeys?.()') && app.includes('Android.stopAll()'), 'Parar tudo deve liberar teclado virtual, teclado MIDI e vozes/pads do motor nativo.');
 assert.ok(faders.includes('window.__nativeMixSync?.()'), 'Alterações de sets precisam sincronizar os volumes das camadas com o motor nativo.');
 const uiCss = readFileSync('ui.css', 'utf8');
@@ -93,8 +101,8 @@ const pro = readFileSync('pro.js', 'utf8');
 const gradle = readFileSync('app/build.gradle', 'utf8');
 assert.ok(pro.includes('function isValidBackup(data)'), 'Validador de backup ausente.');
 assert.ok(pro.includes('schemaVersion:BACKUP_SCHEMA_VERSION'), 'Exportação de backup sem versão de esquema.');
-assert.ok(gradle.includes('versionCode 19'), 'VersionCode não foi atualizado para 18.');
-assert.ok(gradle.includes("versionName '19.0'"), 'VersionName não foi atualizado para 18.0.');
+assert.ok(gradle.includes('versionCode 20'), 'VersionCode não foi atualizado para 20.');
+assert.ok(gradle.includes("versionName '20.0'"), 'VersionName não foi atualizado para 20.0.');
 
 
 const target = Number(gradle.match(/targetSdk\s+(\d+)/)?.[1] ?? 0);

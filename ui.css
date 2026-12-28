@@ -374,3 +374,24 @@ body.padstage-intro #drums .pad{animation:padEntrance .62s cubic-bezier(.2,.8,.2
 .visual-settings-note{margin:0;color:#91a0b2;font-size:10px;line-height:1.5}
 @media(max-width:760px){.page-context{flex-wrap:wrap;align-items:flex-start}.page-context-right{width:100%;min-width:0;flex-wrap:wrap;justify-content:space-between}.device-mini-display{min-width:0;width:100%;max-width:none}.visual-settings-card label{align-items:flex-start}}
 @media(prefers-reduced-motion:reduce){#drums .pad::after,#splash img,#splash span{animation:none!important}.padstage-intro #drums .pad{animation:none!important}}
+
+/* SMK-37 v20: the 37-note keybed fits the available screen width; no sideways scrolling. */
+.virtual-keyboard-viewport{width:100%;max-width:100%;overflow:hidden;touch-action:pan-y}
+.virtual-keyboard{width:100%!important;min-width:0!important;height:clamp(210px,30vw,270px)!important}
+.virtual-key{min-width:0}
+.white-key{flex:1 1 0}
+.black-key{position:absolute}
+@media(max-width:760px){
+  .virtual-keyboard-section{width:100%;min-width:0}
+  .virtual-keyboard{height:clamp(210px,56vw,250px)!important}
+  .virtual-keyboard-heading{align-items:flex-start;flex-wrap:wrap}
+  .keyboard-range{flex-basis:auto}
+  .physical-key-status{flex-basis:100%}
+}
+@media(max-width:390px){
+  .virtual-keyboard{height:210px!important}
+  .virtual-key{font-size:8px}
+}
+.track-actions .bpm-adjust{min-width:31px;min-height:36px;padding:4px 8px;font-size:17px;font-weight:900}
+.keyboard-channel-setting{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px;padding:10px 12px;border:1px solid var(--line,#29313d);border-radius:11px;background:#101720;color:var(--text,#f4f1e9);font-size:11px}
+.keyboard-channel-setting select{max-width:48%;min-width:112px}

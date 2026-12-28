@@ -16,17 +16,9 @@ $('recb').onclick=async()=>{await init();recording=!recording;$('recb').classLis
 $('play').onclick=async()=>{await init();looper?halt():run()};
 $('clear').onclick=()=>{S.loop=[];save()};
 $('panic').addEventListener('click',halt);
-async function apply(n){const s=sets[n];if(!s)return;halt();S=structuredClone(s);for(const k in S.mix)setMix(k,S.mix[k]);draw();$('set').value=n;if(ac){await loadSamples();bus.dtime.delayTime.value=45/S.bpm}if(S.key!=null){stopDrone();playDrone(S.key)}}
+async function apply(n){const s=sets[n];if(!s)return;halt();S=structuredClone(s);setBpm(S.bpm||90);for(const k in S.mix)setMix(k,S.mix[k]);draw();$('set').value=n;if(ac){await loadSamples();if(bus.dtime)bus.dtime.delayTime.value=60/S.bpm*(Number(O().dtime)||.75)}if(S.key!=null){stopDrone();playDrone(S.key)}}
 $('set').onchange=e=>apply(e.target.value);
-const originalBpmChange=$('bpm').onchange;
-const syncBpm=()=>{
- S.bpm=Math.min(240,Math.max(40,Math.round(Number($('bpm').value)||90)));
- $('bpm').value=String(S.bpm);
- if(ac&&bus.dtime){const ratio=typeof O==='function'?(Number(O().dtime)||.75):.75;bus.dtime.delayTime.value=Math.max(.03,Math.min(1.8,60/S.bpm*ratio));}
- if(typeof tune==='function'&&ac)tune();
- window.__nativeMixSync?.();save();
-};
-$('bpm').onchange=e=>{originalBpmChange?.(e);syncBpm()};
+$('bpm').onchange=e=>setBpm(e.target.value);
 // Apply manual BPM edits on commit/blur; never overwrite a value while the user is typing.
 $('save').onclick=()=>{const n=prompt('Nome da música:',$('set').value==='Carregar set…'?'':$('set').value);if(!n)return;S.key=drone?drone.n:null;sets[n]=structuredClone(S);store('sets',sets);draw();$('set').value=n};
 const move=d=>{const n=Object.keys(sets);if(!n.length)return;let i=n.indexOf($('set').value);i=i<0?0:(i+d+n.length)%n.length;apply(n[i])};

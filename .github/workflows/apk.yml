@@ -1,6 +1,6 @@
-name: PadStage 37 - Core MIDI/Audio Fixes / APK v19
+name: PadStage 37 - Core MIDI/Audio Fixes / APK v20
 # Commercial-candidate validation: hardware certification remains a separate gate.
-# MIDI Learn v19: CC-only K/fader capture, physical key audio startup and Note Off safety.
+# MIDI Learn v20: CC-only K/fader capture, physical key audio startup and Note Off safety.
 # Fader Learn explicitly exits K capture mode to keep control mappings isolated.
 # Quality gate text matching is case-insensitive for localized MIDI Learn status messages.
 on:
@@ -62,6 +62,8 @@ jobs:
           cp faders.js "$RUNNER_TEMP/padstage-faders.js"
           cp pro.js "$RUNNER_TEMP/padstage-pro.js"
           cp final.js "$RUNNER_TEMP/padstage-final.js"
+          cp plus.js "$RUNNER_TEMP/padstage-plus.js"
+          cp midi-routing-core.js "$RUNNER_TEMP/padstage-midi-routing-core.js"
           cp midi-learn-core.js "$RUNNER_TEMP/padstage-midi-learn-core.js"
           cp ui.js "$RUNNER_TEMP/padstage-ui.js"
           cp ui.css "$RUNNER_TEMP/padstage-ui.css"
@@ -78,6 +80,8 @@ jobs:
           cp "$RUNNER_TEMP/padstage-faders.js" faders.js
           cp "$RUNNER_TEMP/padstage-pro.js" pro.js
           cp "$RUNNER_TEMP/padstage-final.js" final.js
+          cp "$RUNNER_TEMP/padstage-plus.js" plus.js
+          cp "$RUNNER_TEMP/padstage-midi-routing-core.js" midi-routing-core.js
           cp "$RUNNER_TEMP/padstage-midi-learn-core.js" midi-learn-core.js
           cp "$RUNNER_TEMP/padstage-ui.js" ui.js
           cp "$RUNNER_TEMP/padstage-ui.css" ui.css
@@ -156,6 +160,33 @@ jobs:
                   raise SystemExit("Não encontrei o parágrafo da saída P2 para acrescentar o perfil MIDI.")
               extra_source = extra_source.replace(p2_note, p2_note + chr(10) + profile_note, 1)
           extra_file.write_text(extra_source)
+          sustain_anchor = "const midi4=midi;midi=e=>{const [s,a,v]=e.data;if((s&240)===176&&a===64){sus=v>63;if(!sus)free();return}midi4(e)};"
+          sustain_replacement = """const midi4=midi;
+          midi=e=>{
+            const data=e&&e.data?Array.from(e.data):[];
+            const status=(data[0]??0)&255,controller=(data[1]??0)&127,value=(data[2]??0)&127;
+            const source=e?.target?.name||e?.target?.id||null,channel=status&15;
+            if((status&240)===176&&controller===64){
+              const learningNow=(typeof kwait!=='undefined'&&kwait!==null)||(typeof waiting!=='undefined'&&waiting!==null)||(learning===true);
+              const mappedKnob=typeof knobs==='function'&&knobs().some(k=>k.cc===64&&(k.channel??0)===channel&&(!k.source||k.source===source));
+              const mappings=S.cc||{};
+              const mappedMix=!!(mappings[channel+':64']||(channel===0&&mappings[64]));
+              const mappedPad=Array.isArray(S.pads)&&S.pads.some(p=>p&&p.cc===64&&(p.channel??9)===channel&&(!p.source||p.source===source));
+              if(learningNow||mappedKnob||mappedMix||mappedPad){midi4(e);return}
+              sus=value>63;if(!sus)free();return;
+            }
+            midi4(e);
+          };"""
+          if sustain_anchor in extra_source:
+              extra_source = extra_source.replace(sustain_anchor, sustain_replacement, 1)
+          elif "learningNow||mappedKnob||mappedMix||mappedPad" not in extra_source:
+              raise SystemExit("Não encontrei o roteamento de sustain CC64 para corrigir.")
+          extra_source = extra_file.read_text()
+          if "S.bpm=90;" in extra_source:
+              extra_source = extra_source.replace("S.bpm=90;", "setBpm(90);", 1)
+          elif "setBpm(90);" not in extra_source:
+              raise SystemExit("Não encontrei a restauração do BPM padrão para centralizar.")
+          extra_file.write_text(extra_source)
 
           gradle_file = Path("app/build.gradle")
           gradle_source = gradle_file.read_text()
@@ -164,8 +195,8 @@ jobs:
           gradle_source = re.sub(r"targetSdk\s+\d+", "targetSdk 36", gradle_source, count=1)
           if "androidx.core:core" not in gradle_source:
               gradle_source = gradle_source.replace("implementation 'androidx.webkit:webkit:1.11.0'", "implementation 'androidx.webkit:webkit:1.11.0'\n    implementation 'androidx.core:core:1.15.0'")
-          gradle_source = re.sub(r"versionCode\s+\d+", "versionCode 19", gradle_source, count=1)
-          gradle_source = re.sub(r"versionName\s+['\"][^'\"]+['\"]", "versionName '19.0'", gradle_source, count=1)
+          gradle_source = re.sub(r"versionCode\s+\d+", "versionCode 20", gradle_source, count=1)
+          gradle_source = re.sub(r"versionName\s+['\"][^'\"]+['\"]", "versionName '20.0'", gradle_source, count=1)
           gradle_file.write_text(gradle_source)
 
           activity = Path("app/src/main/java/com/padstage/app/MainActivity.java")
@@ -657,12 +688,12 @@ jobs:
           if not re.search(r"versionCode\s+19", s):
               raise SystemExit("versionCode não foi atualizado para 19")
           if not re.search(r"versionName\s+['\"]19\.0['\"]", s):
-              raise SystemExit("versionName não foi atualizado para 19.0")
+              raise SystemExit("versionName não foi atualizado para 20.0")
           if not re.search(r"compileSdk\s+36", s) or not re.search(r"targetSdk\s+36", s):
               raise SystemExit("compileSdk/targetSdk não foram atualizados para API 36")
-          print("Metadados v19 conferidos.")
+          print("Metadados v20 conferidos.")
           PY
-          zip -qr "$RUNNER_TEMP/PadStage37-source-v19.zip" app index.html *.js *.css manifest.json icon.svg
+          zip -qr "$RUNNER_TEMP/PadStage37-source-v20.zip" app index.html *.js *.css manifest.json icon.svg
 
       - name: Compilar classes Java Android sem gerar APK
         run: gradle --no-daemon :app:compileDebugJavaWithJavac
@@ -674,8 +705,8 @@ jobs:
       - name: Publicar código-fonte efetivamente compilado
         uses: actions/upload-artifact@v4
         with:
-          name: PadStage37-source-v19
-          path: ${{ runner.temp }}/PadStage37-source-v19.zip
+          name: PadStage37-source-v20
+          path: ${{ runner.temp }}/PadStage37-source-v20.zip
           if-no-files-found: error
           retention-days: 14
 
@@ -683,7 +714,7 @@ jobs:
         if: (github.event_name == 'workflow_dispatch' && inputs.build_apk == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[build-apk]'))
         uses: actions/upload-artifact@v4
         with:
-          name: PadStage37-Android-v19-smk37-midi-audio-fix
+          name: PadStage37-Android-v20-smk37-midi-audio-fix
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
@@ -704,7 +735,7 @@ jobs:
         if: github.event_name == 'workflow_dispatch' && inputs.build_apk == true && env.KEYSTORE_B64 != '' && env.KEYSTORE_PASSWORD != '' && env.KEY_ALIAS != '' && env.KEY_PASSWORD != ''
         uses: actions/upload-artifact@v4
         with:
-          name: PadStage37-Android-v19-release-assinado
+          name: PadStage37-Android-v20-release-assinado
           path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 30

@@ -6,12 +6,12 @@ const source=readFileSync('midi-routing-core.js','utf8');
 const app=readFileSync('app.js','utf8');
 const faders=readFileSync('faders.js','utf8');
 const knobs=readFileSync('knobs.js','utf8');
-assert.ok(app.includes('midiNoteRouter.noteOn(event,S.pads,S.ch10!==false,sourceName)') && app.includes('midiNoteRouter.noteOff(event,sourceName)'), 'App must route note ownership through channel-aware router.');
+assert.ok(app.includes('midiNoteRouter.noteOn(event,S.pads,S.ch10!==false,sourceName,S.keyboardChannel??0)') && app.includes('midiNoteRouter.noteOff(event,sourceName)'), 'App must route note ownership through channel-aware router.');
 assert.ok(app.includes("PadStageMidiRouting.learnNote(S.pads,index,a,channel,sourceName)") && app.includes("PadStageMidiRouting.learnCC(S.pads,index,a,channel,sourceName)") && app.includes("learning?'Cancelar aprendizado dos pads':'Aprender pads'"), 'The main Learn button must map virtual pads to physical MIDI note/CC input.');
 assert.ok(!knobs.includes("$('learn').onclick=async()=>"), 'K Learn must not override the main pad-learning button.');
 assert.ok(app.includes('midiNoteRouter.clearSource(sourceName)') && app.includes('window.__midiInputRemoved = input =>'), 'disconnecting one controller must release only that source.');
 assert.ok(app.includes("m.onstatechange=event=>{if(event?.port?.state==='disconnected')window.__midiInputRemoved?.(event.port);ac.resume();bind()}"), 'connecting a second controller must not cancel held notes on the first.');
-assert.ok(knobs.includes("b.onclick=async()=>") && knobs.includes('knobs()[index].cc=a'), 'Each K control must keep its own learn action.');
+assert.ok(knobs.includes("b.onclick=async()=>") && knobs.includes('Object.assign(knobs()[index],{cc:a,channel,source:sourceName,mode:learnedMode})'), 'Each K control must keep its own learn action.');
 assert.ok(faders.includes('PadStageMidiLearn.observe') && faders.includes("S.cc[channel+':'+a]=destination") && faders.includes('if(waiting){') && faders.includes('waitingCandidate=null;') && faders.includes('sinal não-CC ignorado'), 'Fader Learn must confirm CC, save channel and suppress non-CC events.');
 assert.ok(faders.includes("((s&240)===144&&v===0)){midi1(e);return}"), 'Fader Learn must preserve Note Off to avoid stuck keyboard voices.');
 assert.ok(knobs.includes("motionKey=channel+':'+a") && knobs.includes('if(waiting){midi2(e);return;}'), 'K Learn must isolate each channel and yield to fader capture.');
@@ -83,5 +83,12 @@ assert.equal(router.size(),0);
 
 const disabled=router.noteOn({channel:9,note:36},pads,false);
 assert.equal(disabled.kind,'keyboard','disabling MIDI pad input must leave notes available to the keyboard');
+const channelOverride=api.createRouter();
+const keyboardOnPadChannel=channelOverride.noteOn({channel:9,note:36},pads,true,'SMK-37',9);
+assert.equal(keyboardOnPadChannel.kind,'keyboard','the configured keyboard channel must take priority over matching pad notes');
+assert.equal(channelOverride.noteOff({channel:9,note:36},'SMK-37').kind,'keyboard');
+const padOnOtherChannel=channelOverride.noteOn({channel:9,note:36},pads,true,'SMK-37',0);
+assert.equal(padOnOtherChannel.kind,'pad','pads must remain available when the keyboard is configured on another channel');
+
 
 console.log('MIDI routing tests passed: channel isolation, pad ownership, paired Note Off, retrigger and panic.');

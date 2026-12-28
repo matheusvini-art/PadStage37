@@ -16,7 +16,7 @@ const valueText=f=>f==='bpm'?(S.bpm||90)+' BPM':f==='bright'?Math.round((S.brigh
 
 const trackBar=div('track-bar',
   div('track-identity',el('span',{className:'eyebrow',textContent:'SESSÃO ATUAL'}),$('song')),
-  div('track-actions',action('‹',()=>move(-1),'icon-action'),el('span',{id:'quick-bpm',className:'bpm-chip',textContent:(S.bpm||90)+' BPM'}),action('›',()=>move(1),'icon-action'))
+  div('track-actions',action('‹',()=>move(-1),'icon-action'),action('−',()=>setBpm((S.bpm||90)-1),'bpm-adjust'),el('span',{id:'quick-bpm',className:'bpm-chip',textContent:(S.bpm||90)+' BPM'}),action('+',()=>setBpm((S.bpm||90)+1),'bpm-adjust'),action('›',()=>move(1),'icon-action'))
 );
 
 const knobWidgets=krows.map((control,i)=>{
@@ -84,6 +84,11 @@ const midiHeading=box.querySelector('h2');if(midiHeading)midiHeading.textContent
 [...box.querySelectorAll('label')].forEach(label=>{
   if(!label.querySelector('input[type="checkbox"]'))label.remove();
 });
+const keyboardChannelSelect=el('select',{id:'keyboard-midi-channel','aria-label':'Canal MIDI do teclado'});
+for(let channel=0;channel<16;channel++)keyboardChannelSelect.append(new Option('Canal '+(channel+1),String(channel)));
+keyboardChannelSelect.value=String(S.keyboardChannel??0);
+keyboardChannelSelect.onchange=()=>{S.keyboardChannel=Number(keyboardChannelSelect.value)&15;save()};
+box.append(el('label',{className:'keyboard-channel-setting'},'Canal do teclado (padrão: 1)',keyboardChannelSelect));
 const deck=div('performance-deck',faderPanel,padsSection);
 quick.hidden=true;lb.hidden=true;st.hidden=true;
 const tools=div('play-tools',
@@ -104,9 +109,11 @@ const virtualKeyboardKeys=div('virtual-keyboard');
 virtualKeyboardSection.querySelector('.virtual-keyboard-viewport').append(virtualKeyboardKeys);
 const whiteKeys=[],blackKeys=[];
 const activeVirtualSources=new Map(),pendingVirtualSources=new Set();
-function virtualKeyboardLayout(start=48,end=84){
+let keyboardStart=48,keyboardEnd=84;
+const keyboardRange=virtualKeyboardSection.querySelector('.keyboard-range');
+function virtualKeyboardLayout(start=48,end=start+36){
   const blackNotes=new Set([1,3,6,8,10]);let whiteBefore=0;const result=[];
-  for(let note=start;note<=end;note++){
+  for(let note=start;note<=Math.min(127,end);note++){
     const black=blackNotes.has(note%12);
     result.push({note,black,whiteBefore});
     if(!black)whiteBefore++;
@@ -122,15 +129,54 @@ const paintVirtualKey=(note,source,pressed)=>{
   if(key){const on=sources.size>0;key.classList.toggle('is-active',on);key.setAttribute('aria-pressed',String(on))}
   if(!sources.size)activeVirtualSources.delete(note);
 };
+const renderVirtualKeyboard=start=>{
+  keyboardStart=Math.max(0,Math.min(91,Math.trunc(Number(start??keyboardStart))));
+  keyboardEnd=Math.min(127,keyboardStart+36);
+  const layout=virtualKeyboardLayout(keyboardStart,keyboardEnd);
+  const whiteCount=layout.filter(key=>!key.black).length;
+  const whiteWidth=100/Math.max(1,whiteCount);
+  whiteKeys.length=0;blackKeys.length=0;
+  const built=[];
+  for(const entry of layout){
+    const note=entry.note,black=entry.black,label=virtualKeyLabel(note);
+    const key=el('button',{type:'button',className:'virtual-key '+(black?'black-key':'white-key'),textContent:black?'':(note%12===0?label:''),'aria-label':'Tocar nota '+label,'aria-pressed':'false'});
+    key.dataset.note=String(note);
+    if(black){
+      key.style.left=(entry.whiteBefore*whiteWidth-whiteWidth*.31)+'%';
+      key.style.width=(whiteWidth*.62)+'%';
+      blackKeys.push(key);
+    }else whiteKeys.push(key);
+    key.addEventListener('pointerdown',event=>{
+      if(event.button!==undefined&&event.button!==0)return;
+      event.preventDefault();pressVirtualKey(note,'pointer-'+event.pointerId,key);
+      try{key.setPointerCapture(event.pointerId)}catch{}
+    });
+    key.addEventListener('pointerup',event=>releaseVirtualKey('pointer-'+event.pointerId));
+    key.addEventListener('pointercancel',event=>releaseVirtualKey('pointer-'+event.pointerId));
+    key.addEventListener('lostpointercapture',event=>releaseVirtualKey('pointer-'+event.pointerId));
+    key.addEventListener('keydown',event=>{
+      if((event.key===' '||event.key==='Enter')&&!event.repeat){event.preventDefault();pressVirtualKey(note,'keyboard-'+note,key)}
+    });
+    key.addEventListener('keyup',event=>{
+      if(event.key===' '||event.key==='Enter'){event.preventDefault();releaseVirtualKey('keyboard-'+note)}
+    });
+    key.addEventListener('blur',()=>releaseVirtualKey('keyboard-'+note));
+    built.push(key);
+  }
+  virtualKeyboardKeys.replaceChildren(...whiteKeys,...blackKeys);
+  keyboardRange.textContent='37 teclas · '+virtualKeyLabel(keyboardStart)+' — '+virtualKeyLabel(keyboardEnd);
+  for(const [note,sources] of activeVirtualSources){
+    const key=virtualKeyboardKeys.querySelector('[data-note="'+note+'"]');
+    if(key&&sources.size){key.classList.add('is-active');key.setAttribute('aria-pressed','true')}
+  }
+};
 window.__padStageVirtualKey=(note,source,pressed)=>{
   note=Number(note);
+  if(pressed&&(note<keyboardStart||note>keyboardEnd)){
+    const octaveStart=Math.floor(note/12)*12;
+    renderVirtualKeyboard(Math.max(0,Math.min(91,octaveStart-12)));
+  }
   paintVirtualKey(note,String(source),!!pressed);
-  if(!pressed)return;
-  const viewport=virtualKeyboardSection.querySelector('.virtual-keyboard-viewport');
-  const key=virtualKeyboardKeys.querySelector('[data-note="'+note+'"]');
-  if(!viewport||!key)return;
-  const next=key.offsetLeft+key.offsetWidth/2-viewport.clientWidth/2;
-  viewport.scrollLeft=Math.max(0,Math.min(next,viewport.scrollWidth-viewport.clientWidth));
 };
 window.__padStageMidiEvent=event=>{
   if(!event||!['noteOn','noteOff'].includes(event.type))return;
@@ -161,21 +207,7 @@ window.__padStageReleaseVirtualKeys=()=>{
   pendingVirtualSources.clear();
   for(const source of [...heldVirtualSources.keys()])releaseVirtualKey(source);
 };
-for(const layout of virtualKeyboardLayout()){
-  const note=layout.note,black=layout.black,label=virtualKeyLabel(note);
-  const key=el('button',{type:'button',className:'virtual-key '+(black?'black-key':'white-key'),textContent:black?'':label, 'aria-label':'Tocar nota '+label,'aria-pressed':'false'});
-  key.dataset.note=String(note);
-  if(black){const whiteWidth=100/22;key.style.left=(layout.whiteBefore*whiteWidth-whiteWidth*.31)+'%';key.style.width=(whiteWidth*.62)+'%';blackKeys.push(key)}
-  else{whiteKeys.push(key)}
-  key.addEventListener('pointerdown',event=>{if(event.button!==undefined&&event.button!==0)return;event.preventDefault();pressVirtualKey(note,'pointer-'+event.pointerId,key);try{key.setPointerCapture(event.pointerId)}catch{}});
-  key.addEventListener('pointerup',event=>releaseVirtualKey('pointer-'+event.pointerId));
-  key.addEventListener('pointercancel',event=>releaseVirtualKey('pointer-'+event.pointerId));
-  key.addEventListener('lostpointercapture',event=>releaseVirtualKey('pointer-'+event.pointerId));
-  key.addEventListener('keydown',event=>{if((event.key===' '||event.key==='Enter')&&!event.repeat){event.preventDefault();pressVirtualKey(note,'keyboard-'+note,key)}});
-  key.addEventListener('keyup',event=>{if(event.key===' '||event.key==='Enter'){event.preventDefault();releaseVirtualKey('keyboard-'+note)}});
-  key.addEventListener('blur',()=>releaseVirtualKey('keyboard-'+note));
-}
-virtualKeyboardKeys.append(...whiteKeys,...blackKeys);
+renderVirtualKeyboard(48);
 const play=el('section',{id:'performance-console',className:'play-console'},trackBar,virtualKeyboardSection,dialPanel,deck,tools);
 document.querySelector('main').prepend(play);
 
@@ -192,6 +224,7 @@ function refreshKnobs(){
     node.querySelector('.fader-value').textContent=Math.round((+layer.v||0)*100)+'%';
   });
   $('quick-bpm').textContent=(S.bpm||90)+' BPM';
+  keyboardChannelSelect.value=String(S.keyboardChannel??0);
 }
 const drawBase=draw;
 draw=()=>{drawBase();decoratePads();refreshKnobs()};

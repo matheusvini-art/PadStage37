@@ -46,11 +46,12 @@
   function createRouter(){
     const active=new Map();
     return {
-      noteOn(event,pads,padsEnabled,source){
+      noteOn(event,pads,padsEnabled,source,keyboardChannel=0){
         const origin=sourceKey(source);
         const key=keyOf(event.channel,event.note,origin);
         const previous=active.get(key)||null;
-        const padIndex=padsEnabled?findPadNote(pads,event,origin):-1;
+        const isKeyboardChannel=(Number(event.channel)&15)===(Number(keyboardChannel)&15);
+        const padIndex=padsEnabled&&!isKeyboardChannel?findPadNote(pads,event,origin):-1;
         const route={key,kind:padIndex>=0?'pad':'keyboard',padIndex,channel:event.channel,note:event.note,source:origin};
         active.set(key,route);
         return {...route,previous};

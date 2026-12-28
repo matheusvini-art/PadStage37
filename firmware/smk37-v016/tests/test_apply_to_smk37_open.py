@@ -20,8 +20,8 @@ void paint_flush(void)
         paint_left[band] = FM1_SCREEN_WIDTH;
         paint_right[band] = 0;
         paint_priority &= ~(1U << band);
-        paint_rendering = 0;
-        cache = &saved_cache;
+    paint_rendering = 0;
+    cache = &saved_cache;
 }
 void groove_screen_init(void)
 {

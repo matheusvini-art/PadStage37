@@ -4,14 +4,15 @@ import vm from 'node:vm';
 
 const source = readFileSync('app.js', 'utf8');
 assert.ok(!source.includes('when explicitly enabled.\\n  const i='), 'Comentário não pode engolir a declaração de roteamento MIDI.');
-assert.ok(source.includes('midiNoteRouter.noteOn(event,S.pads,S.ch10!==false,sourceName)') && source.includes('midiNoteRouter.noteOff(event,sourceName)'), 'O roteamento deve emparelhar Note On/Off por canal e pitch.');
+assert.ok(source.includes('midiNoteRouter.noteOn(event,S.pads,S.ch10!==false,sourceName,S.keyboardChannel??0)') && source.includes('midiNoteRouter.noteOff(event,sourceName)'), 'O roteamento deve emparelhar Note On/Off por canal e pitch.');
 assert.ok(source.includes("held[routed.key]=releasePending") && source.includes("init().then(startPhysicalVoice)") && source.includes("releaseVoice=keyNote(a,b/127)"), 'Teclas físicas devem aguardar o AudioTrack, iniciar a voz e preservar o vínculo Note On/Off por canal e nota.');
 assert.ok(source.includes("held[routed.key]?.(.08);delete held[routed.key]"), 'Note Off deve liberar a mesma voz física que foi iniciada.');
 assert.ok(source.includes('PadStageMidiRouting.learnNote(S.pads,index,a,channel,sourceName)'), 'O app deve delegar MIDI Learn de nota ao helper testado.');
 assert.ok(source.includes('PadStageMidiRouting.learnCC(S.pads,index,a,channel,sourceName)'), 'O app deve delegar MIDI Learn de CC ao helper testado.');
 assert.ok(source.includes('PadStageMidiRouting.findPadCC(S.pads,event,sourceName)'), 'Pads aprendidos por CC devem ser disparados no canal correto.');
+assert.ok(source.includes('n.forEach(i=>i.onmidimessage=e=>midi(e))'), 'A entrada USB precisa usar o pipeline MIDI mais recente depois da inicialização.');
 const knobs = readFileSync('knobs.js', 'utf8');
-assert.ok(knobs.includes('b.onclick=async()=>') && knobs.includes('knobs()[index].cc=a'), 'Cada controle K deve iniciar e salvar seu próprio MIDI Learn.');
+assert.ok(knobs.includes('b.onclick=async()=>') && knobs.includes("Object.assign(knobs()[index],{cc:a,channel,source:sourceName,mode:learnedMode})"), 'Cada controle K deve iniciar e salvar seu próprio MIDI Learn.');
 assert.ok(!knobs.includes("$('learn').onclick=async()=>"), 'K Learn não pode sobrescrever o botão principal de aprendizado dos pads.');
 assert.ok(knobs.includes("Configure este encoder como CC no MIDI Suite") && knobs.includes("nenhum som será disparado") && knobs.includes('PadStageMidiLearn.observe'), 'Mensagens Note/Pitch/Aftertouch não podem gerar som durante MIDI Learn; a captura CC exige confirmação.');
 assert.ok(knobs.includes("if(kwait!==null){") && knobs.includes("return;"), 'MIDI Learn precisa bloquear o evento antes de chegar ao sintetizador.');

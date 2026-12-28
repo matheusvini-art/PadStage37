@@ -582,9 +582,9 @@ jobs:
           import re
           s = Path("app/build.gradle").read_text()
           if not re.search(r"versionCode\s+17", s):
-              raise SystemExit("versionCode não foi atualizado para 16")
+              raise SystemExit("versionCode não foi atualizado para 17")
           if not re.search(r"versionName\s+['\"]17\.0['\"]", s):
-              raise SystemExit("versionName não foi atualizado para 16.0")
+              raise SystemExit("versionName não foi atualizado para 17.0")
           if not re.search(r"compileSdk\s+36", s) or not re.search(r"targetSdk\s+36", s):
               raise SystemExit("compileSdk/targetSdk não foram atualizados para API 36")
           print("Metadados v17 conferidos.")
@@ -597,8 +597,8 @@ jobs:
       - name: Publicar código-fonte efetivamente compilado
         uses: actions/upload-artifact@v4
         with:
-          name: PadStage37-source-v16
-          path: ${{ runner.temp }}/PadStage37-source-v16.zip
+          name: PadStage37-source-v17
+          path: ${{ runner.temp }}/PadStage37-source-v17.zip
           if-no-files-found: error
           retention-days: 14
 

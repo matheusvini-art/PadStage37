@@ -53,6 +53,14 @@ new_block_mix = """                float preL = wetL * master;
 
 engine = replace_once(engine, old_sample_limiter, new_block_mix, "Audio block collection")
 
+old_sample_meter = """                float peak = Math.max(Math.abs(outL), Math.abs(outR));
+                if (peak > meterPeak) meterPeak = peak;"""
+if old_sample_meter in engine:
+    engine = engine.replace(old_sample_meter, "", 1)
+elif "float peak = Math.max(Math.abs(outL), Math.abs(outR));" in engine:
+    raise SystemExit("Audio: obsolete per-sample meter still references removed output variables.")
+
+
 loop_anchor = "            for (int frame = 0; frame < BLOCK; frame++) {"
 block_anchor = "            float blockPeak = 0f;\n" + loop_anchor
 if block_anchor not in engine:

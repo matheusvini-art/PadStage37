@@ -86,8 +86,14 @@ jobs:
           "$JIELI_OBJDUMP" -d "$RUNNER_TEMP/smk37-v016-app.elf" \
             > "$RUNNER_TEMP/smk37-v016-app.dis"
           test -s "$RUNNER_TEMP/smk37-v016-app.dis"
+          DIS_BYTES="$(wc -c < "$RUNNER_TEMP/smk37-v016-app.dis")"
+          if [ "$DIS_BYTES" -lt 500000 ]; then
+            echo "Disassembly is unexpectedly short ($DIS_BYTES bytes); refusing to report success."
+            cat "$RUNNER_TEMP/smk37-v016-app.dis"
+            exit 1
+          fi
           echo "Disassembly generated successfully."
-          echo "Disassembly bytes: $(wc -c < "$RUNNER_TEMP/smk37-v016-app.dis")"
+          echo "Disassembly bytes: $DIS_BYTES"
           echo "Candidate peripheral-reference locations:"
           grep -Ein '0x0*11d00|0x0*11800|0x0*51020|0x0*12100' \
             "$RUNNER_TEMP/smk37-v016-app.dis" | cut -d: -f1 | head -80 || true

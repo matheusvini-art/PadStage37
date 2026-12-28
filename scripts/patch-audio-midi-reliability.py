@@ -12,7 +12,14 @@ if old_voice in source:
 elif new_voice not in source:
     raise SystemExit("Audio: layer volume is not applied to instrument voices.")
 
-old_pcm = """                float outL = preL * limiterGain;
+old_pcm = """                float preL = wetL * master;
+                float preR = wetR * master;
+                float inputPeak = Math.max(Math.abs(preL), Math.abs(preR));
+                float targetGain = inputPeak > .84f ? (.84f / inputPeak) : 1f;
+                // Instant attack avoids a clipped first transient; slow per-sample release avoids pumping.
+                if (targetGain < limiterGain) limiterGain = targetGain;
+                else limiterGain += (1f - limiterGain) * .00015f;
+                float outL = preL * limiterGain;
                 float outR = preR * limiterGain;
                 l[frame] = outL; r[frame] = outR;
                 pcm[frame * 2] = (short) (outL * 32767f);
@@ -28,8 +35,8 @@ new_pcm = """                // Store the dry/wet mix first. Limiting is applied
                 blockPeak = Math.max(blockPeak, Math.max(Math.abs(preL), Math.abs(preR)));"""
 if old_pcm in source:
     source = source.replace(old_pcm, new_pcm, 1)
-elif "Guard the PCM boundary against NaN/Infinity" not in source:
-    raise SystemExit("Audio: PCM output boundary anchor not found.")
+elif "blockPeak = Math.max(blockPeak" not in source:
+    raise SystemExit("Audio: per-sample limiter anchor not found.")
 loop_anchor = "            for (int frame = 0; frame < BLOCK; frame++) {"
 if loop_anchor in source and "float blockPeak = 0f;" not in source:
     source = source.replace(loop_anchor, "            float blockPeak = 0f;\\n" + loop_anchor, 1)

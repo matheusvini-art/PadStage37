@@ -19,3 +19,7 @@ jobs:
         run: sh firmware/smk37-v016/tests/run-lcd-animation-tests.sh
       - name: Check integration patcher syntax
         run: python3 -m py_compile firmware/smk37-v016/apply-to-hello-smk37.py
+      - name: Test official SMK-37 OPEN firmware integration patcher
+        run: |
+          python3 -m py_compile firmware/smk37-v016/apply-to-smk37-open.py
+          python3 firmware/smk37-v016/tests/test_apply_to_smk37_open.py

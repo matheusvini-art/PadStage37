@@ -47,24 +47,38 @@ jobs:
         working-directory: fm1-emu
         run: cargo build --release -p fm1-live
 
-      - name: Trace stock V016 task entry and USB parser candidates
+      - name: Compare V016 baseline versus read-only SysEx with function-entry probes
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/v016-traces"
           cd fm1-emu
-          for pc in 0x02009956 0x02011424 0x0202DE7C; do
+
+          # These are inferred function/task entry candidates, not assumed symbols.
+          # Baseline and query runs use the same emulated USB attachment and duration.
+          for pc in 0x02036B1A 0x0202DD5C 0x0202C148 0x02005028 0x02004DE6 0x0202429C; do
             label=$(printf '%s' "$pc" | sed 's/^0x//')
-            FM1_USB_SEND='1000:F0003245000000407FF7' \
-            FM1_USB_TRACE=1 \
-            FM1_LCD_TRACE=1 \
-            FM1_BREAK_PCS="$pc" \
-            FM1_BREAK_MAX=5 \
-            ./target/release/fm1-live \
-              --fwsc ../upstream-open/sdk/firmware/SMK37-Pro-V16.fwsc \
-              --usb --shot 2500 --lcd-only \
-              > "$RUNNER_TEMP/v016-traces/$label.log" 2>&1
-            python ../tools/v016/summarize_emu_breakpoints.py \
-              "$RUNNER_TEMP/v016-traces/$label.log" "$pc"
+            for mode in baseline identity; do
+              log="$RUNNER_TEMP/v016-traces/${label}-${mode}.log"
+              if [ "$mode" = identity ]; then
+                FM1_USB_SEND='1000:F0003245000000407FF7' \
+                FM1_USB_TRACE=1 \
+                FM1_LCD_TRACE=1 \
+                FM1_BREAK_PCS="$pc" \
+                FM1_BREAK_MAX=100 \
+                ./target/release/fm1-live \
+                  --fwsc ../upstream-open/sdk/firmware/SMK37-Pro-V16.fwsc \
+                  --usb --shot 2500 --lcd-only > "$log" 2>&1
+              else
+                FM1_USB_TRACE=1 \
+                FM1_LCD_TRACE=1 \
+                FM1_BREAK_PCS="$pc" \
+                FM1_BREAK_MAX=100 \
+                ./target/release/fm1-live \
+                  --fwsc ../upstream-open/sdk/firmware/SMK37-Pro-V16.fwsc \
+                  --usb --shot 2500 --lcd-only > "$log" 2>&1
+              fi
+              python ../tools/v016/summarize_emu_breakpoints.py "$log" "$pc $mode"
+            done
           done
-          echo "All traces used only the V016 emulator; no USB packet was sent to a physical keyboard."
+          echo "All comparisons used only the V016 emulator; no USB packet was sent to a physical keyboard."

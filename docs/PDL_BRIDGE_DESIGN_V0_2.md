@@ -98,3 +98,18 @@ A bancada v0.2 faz animações em **outro painel ST7789**, não na LCD do teclad
 - ST7789V: https://dl.espressif.com/dl/schematics/LCD_ST7789.pdf
 - Repositório aberto M‑VAVE (OPEN V01, não firmware stock V016): https://github.com/m-vave/smk37_open
 - Mapeamento comunitário SMK‑37 (não é esquema do fabricante): https://github.com/fm1-dev/wiki/blob/master/docs/SMK-37.md
+
+
+## Referência adicional: interposer FFC m-card
+
+Foi localizada a placa comunitária **m-card** (repositório `tidelands/m-card`), concebida como uma placa intermediária FFC que passa as dez vias da LCD e faz taps de quatro sinais SPI para adicionar um leitor microSD. O princípio mecânico de pass-through e conectores FFC de 0,5 mm é útil como referência para um adaptador reversível.
+
+**Limites importantes:**
+- A m-card não controla a LCD nem faz takeover: ela só deriva sinais para uma função microSD.
+- O seu mapa elétrico e as instruções de montagem descrevem a ligação J12 do FM-1. O autor menciona SMK-37, mas o encaixe físico do cabo na unidade SMK-37 ainda precisa de confirmação.
+- Não se deve importar a pinagem J12 do FM-1 para o SMK-37 Pro V016 sem confirmação independente.
+- A placa de ponte precisará passar todas as vias não modificadas e mudar somente as linhas realmente exclusivas da LCD. A pesquisa comunitária indica recursos SPI partilhados; é obrigatório confirmar a topologia da placa Pro antes de projetar o seletor.
+
+Portanto, o m-card passa a ser uma **referência mecânica/arquitetural**, não um circuito pronto nem uma garantia de compatibilidade. O desenho KiCad definitivo do interposer PadStage permanece bloqueado até conhecer o cabo, orientação dos contatos, pinagem completa, tensão, e os pontos onde cada linha atende apenas ao painel.
+
+Referência: https://github.com/tidelands/m-card (licença CC0 declarada pelo projeto).

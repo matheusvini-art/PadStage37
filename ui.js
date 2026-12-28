@@ -197,6 +197,28 @@ const pageContext=div('page-context',
   div('page-context-right',el('span',{className:'workspace-live'},el('i'),el('b',{textContent:'LOCAL'})),el('span',{id:'workspace-clock',textContent:'--:--'}))
 );
 document.querySelector('main').prepend(pageContext);
+
+// Companion stage display inside the app. This mirrors live app state; it does not write to the SMK-37 hardware LCD.
+const deviceMiniDisplay=div('device-mini-display',
+  div('device-mini-top',el('span',{textContent:'PADSTAGE DISPLAY'}),el('b',{id:'device-mini-link',textContent:'AGUARDANDO'})),
+  el('strong',{id:'device-mini-scene',textContent:'SEM SET'}),
+  div('device-mini-bottom',el('span',{id:'device-mini-bpm',textContent:(S.bpm||90)+' BPM'}),el('span',{id:'device-mini-level',textContent:'MASTER '+Math.round((S.mix.master||0)*100)+'%'})),
+  el('small',{id:'device-mini-control',textContent:'CONTROLES PRONTOS'})
+);
+pageContext.querySelector('.page-context-right').append(deviceMiniDisplay);
+const refreshDeviceMiniDisplay=()=>{
+  const statusText=$('status').textContent||'';
+  const connected=/SMK-37|MIDI ativo|MIDI conectado|conectado/i.test(statusText);
+  $('device-mini-link').textContent=connected?'SMK LINK':'STANDBY';
+  $('device-mini-link').dataset.state=connected?'connected':'idle';
+  $('device-mini-scene').textContent=$('set').value||'LIVE SESSION';
+  $('device-mini-bpm').textContent=(S.bpm||90)+' BPM';
+  $('device-mini-level').textContent='MASTER '+Math.round((S.mix.master||0)*100)+'%';
+  const learningKnob=typeof kwait!=='undefined'&&kwait!==null?'APRENDENDO K'+(kwait+1):'K1–K8 · '+knobs().map(k=>k.cc==null?'—':'CC'+k.cc).join(' ');
+  $('device-mini-control').textContent=learningKnob;
+};
+setInterval(refreshDeviceMiniDisplay,350);
+
 const svgNs='http://www.w3.org/2000/svg';
 const navPaths={
   Tocar:'M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z',
@@ -291,4 +313,23 @@ $('status').dataset.state='info';
 $('start').textContent='Iniciar áudio';
 $('lock').setAttribute('aria-label','Bloquear controles de edição');
 $('lock').title='Bloqueio de controles para uso ao vivo';
+
+// Visual performance preferences: CSS-only effects stay off the audio/MIDI execution path.
+const padVisualPrefs=load('padVisualPrefs')||{mode:'aurora',intro:true};
+const visualMode=el('select',{id:'pad-visual-mode','aria-label':'Animação dos drum pads'});
+[['aurora','Aurora fluida'],['pulse','Pulso de cor'],['spectrum','Espectro'],['off','Sem animação']].forEach(([value,label])=>visualMode.append(new Option(label,value)));
+visualMode.value=padVisualPrefs.mode||'aurora';
+const visualIntro=el('input',{type:'checkbox',checked:padVisualPrefs.intro!==false,'aria-label':'Animar pads ao abrir o aplicativo'});
+const visualCard=el('section',{className:'visual-settings-card'},el('h2',{textContent:'Animações de palco'}),el('label',{},'Estilo dos drum pads',visualMode),el('label',{},visualIntro,'Animação de entrada ao abrir o aplicativo'),el('p',{className:'visual-settings-note',textContent:'Os efeitos são exclusivamente visuais e independentes do áudio e da entrada MIDI.'}));
+const applyPadVisualPrefs=()=>{
+  document.documentElement.dataset.padVisual=padVisualPrefs.mode||'aurora';
+  document.body.classList.remove('padstage-intro');
+  if(padVisualPrefs.intro!==false&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
+    requestAnimationFrame(()=>{document.body.classList.add('padstage-intro');setTimeout(()=>document.body.classList.remove('padstage-intro'),1600)});
+  }
+};
+visualMode.onchange=()=>{padVisualPrefs.mode=visualMode.value;store('padVisualPrefs',padVisualPrefs);applyPadVisualPrefs()};
+visualIntro.onchange=()=>{padVisualPrefs.intro=visualIntro.checked;store('padVisualPrefs',padVisualPrefs);applyPadVisualPrefs()};
+cfg.append(visualCard);
+applyPadVisualPrefs();
 window.__padStageNavigate=go2;

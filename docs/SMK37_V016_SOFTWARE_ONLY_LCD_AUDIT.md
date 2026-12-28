@@ -189,3 +189,18 @@ Conclusão: Screen Cast é uma solução de espelhamento/reconstrução da inter
 ### 7.8 Próxima análise dinâmica
 
 A primeira seleção de endereços de breakpoint não foi executada no cenário do emulador; além disso, `fm1-live` não implementa o mecanismo `FM1_BREAK_PCS` do binário CLI `fm1-emu`. A abordagem foi substituída por `FM1_TPROF` do próprio `fm1-live`: comparar amostras dos PCs executados nos dois núcleos entre 1020 e 1060 ms, após a consulta enviada aos 1000 ms, contra a mesma janela sem a consulta. Essa é uma amostragem temporal e não, isoladamente, prova de chamada ou escrita de pixels.
+
+
+### 7.7 Comparação dinâmica: inicialização normal vs consulta SysEx
+
+O workflow `52409816220` executou seis pares de sessões de 2,5 s com o mesmo firmware stock V016 no emulador: uma sessão USB baseline sem mensagem enviada e outra com a consulta de identidade. Em cada par foram monitorados candidatos associados a tarefas MIDI/USB e funções de desenho.
+
+Em todos os seis pares:
+- baseline: 0 quadros USB-OUT enviados pelo host, 4 quadros USB-IN recebidos;
+- consulta: 1 quadro USB-OUT do host, 5 quadros USB-IN recebidos;
+- LCD: 491 janelas RAMWR tanto no baseline quanto na consulta;
+- breakpoints nos seis endereços de função candidatos: 0 hits.
+
+Interpretação limitada: a consulta de identidade acrescenta a resposta USB esperada, mas não muda a contagem de janelas de escrita da LCD nesse cenário. Isso é compatível com uma consulta de diagnóstico que não altera a tela. Os breakpoints selecionados não foram atingidos e, portanto, ainda não identificam as rotinas reais executadas pela recepção MIDI ou pelo desenho. O resultado **não prova impossibilidade** de um caminho host→LCD; apenas não encontrou um neste teste.
+
+O CI Android mais recente da alteração de filtragem da resposta de identidade (run `52409932908`) passou. A alteração impede que um SysEx qualquer feche a sessão temporária: somente o quadro com a assinatura e o comprimento esperados da resposta stock é aceito.

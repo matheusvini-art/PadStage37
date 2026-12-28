@@ -2,9 +2,13 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
-const bridge = readFileSync('bridge.js', 'utf8');
+const bridge = readFileSync('app/src/main/assets/bridge.js', 'utf8');
 for (const token of ['keyOf', 'window.__devices', 'window.__midi =', 'onmidimessage', 'outputPorts']) {
   assert.ok(bridge.includes(token), 'bridge.js missing '+token);
+}
+const native = readFileSync('app/src/main/java/com/padstage/app/MainActivity.java', 'utf8');
+for (const token of ['private void connectMidi(MidiDeviceInfo info)', 'sendMidiEvent(deviceId, currentPort, event)', 'private String midiDiagnosticsJson()', 'DETECTED_NO_OUTPUT_PORT', 'OPEN_FAILED', 'NO_RECEIVER']) {
+  assert.ok(native.includes(token), 'compiled MainActivity missing '+token);
 }
 const patch = readFileSync('scripts/patch-midi-bridge.py', 'utf8');
 for (const token of ['DETECTED_NO_OUTPUT_PORT', 'OPEN_FAILED', 'NO_RECEIVER', 'sendMidiEvent', 'midiDiagnosticsJson', 'runningStatus']) {

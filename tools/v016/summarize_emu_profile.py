@@ -32,7 +32,7 @@ def log_stats(path: Path):
         "usb_out": len(re.findall(r"usb out:", text)),
         "usb_in": len(re.findall(r"usb in:", text)),
         "lcd_ramwr": len(re.findall(r"lcd: RAMWR window", text)),
-        "configured": "product: \\"SMK-37 Pro\\"" in text,
+        "configured": 'product: "SMK-37 Pro"' in text,
     }
 
 

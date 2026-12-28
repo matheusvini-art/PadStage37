@@ -1,0 +1,92 @@
+# Auditoria: controlar a LCD do SMK-37 Pro V016 somente por software
+
+**Restrição obrigatória do projeto:** não abrir o SMK-37 Pro, não instalar adaptadores, placas, cabos internos ou componentes, não soldar, não medir sinais físicos e não regravar o firmware. A unidade deve continuar intacta com o firmware original V016.
+
+**Objetivo:** descobrir se o aplicativo Android pode pedir ao firmware stock V016, por USB/BLE-MIDI, que desenhe imagens ou animações próprias na LCD física.
+
+**Estado em 2026-12-28:** não foi identificado um comando host→LCD comprovado para o firmware stock V016. Não implementar nem transmitir comandos gráficos especulativos. A investigação deve continuar offline, sobre documentação e pacote oficial do firmware.
+
+## 1. O que o firmware stock expõe
+
+A documentação comunitária de engenharia reversa para o Pro V016 registra USB MIDI class-compliant e os identificadores/portas do dispositivo. Isso significa que o Android pode enviar mensagens MIDI normais e SysEx suportadas pelo firmware; não significa que o host tenha acesso direto às rotinas internas do processador.
+
+Os comandos SysEx de host documentados para a aplicação stock e para o fluxo de atualização incluem:
+
+| Finalidade | Mensagem / comportamento | Relação com a LCD |
+|---|---|---|
+| Consultar identidade | `F0 00 32 45 00 00 00 40 7F F7` | Responde à identidade do equipamento; não desenha pixels. |
+| Entrar no fluxo de atualização | `F0 22 24 35 7F F7` | Faz o firmware stock iniciar o fluxo de atualização e reiniciar; não usar como comando gráfico. |
+| SysEx do sintetizador FM | SysEx Yamaha/DX7 para solicitar ou transferir bancos e vozes | Edita/transporta dados do motor FM; não é interface de framebuffer. |
+| Soft-key UBOOT | `F0 22 24 35 7D F7` | Reconhecido pelo loader/app custom descrito na documentação, não pelo app stock como comando gráfico. É relacionado ao bootloader e fica expressamente proibido no PadStage. |
+
+A ferramenta comunitária FM-SysEx para o SMK-37 Pro identifica seu escopo como envio/recepção de bancos DX7 e vozes individuais do motor FM. O fato de aceitar hex bruto não transforma bytes arbitrários em comandos de LCD.
+
+## 2. Como a LCD é controlada internamente
+
+O mapeamento reverso do SMK-37 Pro descreve um painel ST7789V de 240×240. O firmware stock inicializa e desenha o painel usando o SPI1 do próprio processador:
+- CLK: PB6;
+- MOSI: PB7;
+- CS: PC8;
+- D/C: PB5;
+- clock SPI aproximado: 12 MHz;
+- formato de pixel: RGB565.
+
+Esse caminho está dentro do hardware/firmware do teclado. Os pinos SPI e as funções de desenho não aparecem como uma API USB-MIDI para o aplicativo host.
+
+O mesmo mapeamento relata uso compartilhado do SPI1 pelo painel e pela cadeia de LEDs RGB dos pads, com troca de grupo e DMA coordenada pelo firmware. Isso reforça que a tela é um periférico gerido localmente; não é prova de um canal gráfico de entrada pelo USB.
+
+## 3. Protocolos parecidos que não resolvem o problema
+
+### SMK37 OPEN V01
+
+O repositório público da M-VAVE contém firmware OPEN V01 e funções internas de desenho da tela. Essas funções são chamadas dentro daquele firmware. Não constituem uma função exportada pelo firmware stock V016 para que o Android possa invocá-las por USB.
+
+O projeto PadStage não deve tratar a presença de código de desenho em firmware alternativo como evidência de um comando host compatível com o V016.
+
+### Screen Cast / comando 83
+
+Há um protocolo de Screen Cast em editores de firmwares Felucca/Skiff que permite espelhar a tela do instrumento no computador. A informação disponível descreve o fluxo no sentido **teclado → host**. As notas de Skiff também delimitam o recurso Screen tab ao FM-1 e dizem que a tela do SMK-37 ainda não faz parte do cast.
+
+Portanto, esse protocolo não demonstra um caminho **host → LCD** e não pode ser invertido por tentativa.
+
+### Emulador de firmware
+
+O projeto fm1-emu consegue executar firmware stock 016 do SMK-37 num modelo de SoC/LCD e permite inspecionar o que o firmware desenha. É uma ferramenta valiosa para testes offline: podemos observar se comandos MIDI conhecidos alteram estados nativos da UI e analisar a rotina de recepção. O emulador não transforma por si só o protocolo host em interface de escrita da LCD física.
+
+## 4. Conclusão técnica atual
+
+Com a evidência pública consultada, **não existe um caminho de software-only validado para enviar imagens ou animações arbitrárias do PadStage para a LCD do SMK-37 Pro stock V016**.
+
+Não é correto escrever no app um emissor MIDI/SysEx com bytes inventados: o firmware precisa conter um receptor que reconheça esses bytes e chame o driver gráfico. Sem esse receptor, o aplicativo só envia mensagens que o firmware ignora ou interpreta para outra função.
+
+Isso não prova matematicamente que não exista algum comando privado e não documentado no V016. Significa que ele ainda não foi demonstrado e não pode ser usado como base para uma entrega.
+
+## 5. Próxima investigação permitida — inteiramente offline
+
+1. Obter o pacote oficial SMK-37 Pro V016 a partir da página oficial da M-VAVE, sem conectar o teclado.
+2. Desempacotar o `.fwsc` respeitando os 36 blocos de interleave característicos do pacote stock V016.
+3. Analisar estaticamente o `app.bin` com as ferramentas JieLi/pi32v2 e Ghidra; localizar a rotina de recepção USB-MIDI/SysEx e seguir todos os dispatchers/handlers.
+4. Procurar handlers que recebam payload arbitrário, comandos gráficos, buffers de pixels, textos de UI ou uma chamada de desenho associada ao tráfego do host.
+5. Reproduzir as mensagens candidatas apenas no fm1-emu, com a imagem oficial stock carregada localmente, e verificar se mudam o estado da LCD emulada. Não transmitir candidatos ao teclado real.
+6. Só se existir um handler real, com estrutura de pacote, validação e ACK confirmados, implementar o encoder do lado Android. O código deve validar VID/PID/modelo, versão, resposta e timeout; nunca enviar bytes não reconhecidos.
+
+A investigação está limitada à análise estática e ao emulador. Nenhuma etapa exige que o usuário abra o teclado ou execute comandos experimentais nele.
+
+## 6. Critério de decisão
+
+- **Handler host→LCD encontrado e reproduzido no emulador stock V016:** implementar e testar o protocolo no PadStage, sem alterar o firmware.
+- **Nenhum handler encontrado:** encerrar a hipótese de animação arbitrária por software-only nesse firmware. Não gerar APK anunciando controle da LCD.
+- **Somente comandos nativos de UI encontrados:** avaliar se eles permitem uma animação limitada usando estados gráficos que já existem no firmware; não chamar isso de envio de imagem ou framebuffer livre.
+
+## Referências consultadas
+
+- Firmware oficial SMK-37 Pro V016: https://www.m-vave.com/download
+- Engenharia reversa / hardware e USB do SMK-37: https://github.com/genkigenki/fm1-to-smk37
+- Protocolo de atualização e comandos documentados: https://github.com/genkigenki/fm1-to-smk37/blob/main/docs/02-update-and-recovery.md
+- Mapeamento de hardware/display/MIDI: https://github.com/genkigenki/fm1-to-smk37/blob/main/docs/01-hardware.md
+- Guia comunitário SMK-37: https://github.com/fm1-dev/wiki/blob/master/docs/SMK-37.md
+- Ferramenta FM-SysEx (DX7 bank/voice): https://github.com/hartaberunfairer-web/smk37_pro_midi_sysex
+- Emulador SMK-37 e firmware stock 016: https://joakimeriksson.github.io/fm1-emu/smk37/
+- Editor/firmware Skiff e limites do Screen tab: https://github.com/illuminus5/skiff/releases
+
+As fontes de engenharia reversa são projetos comunitários, não documentação oficial da M-VAVE. As conclusões são qualificadas como estado da investigação, não como afirmação absoluta sobre código proprietário não documentado.

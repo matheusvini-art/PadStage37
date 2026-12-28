@@ -291,7 +291,6 @@ static void handle_frame(const pdl_frame_t *frame) {
         case PDL_TYPE_HEARTBEAT:
             if (session_active && frame->session_id == active_session_id) {
                 last_heartbeat_ms = now_ms();
-                send_status(1u);
             }
             break;
 

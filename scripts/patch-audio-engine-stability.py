@@ -304,18 +304,17 @@ def patch_engine() -> None:
     )
 
     # Extend diagnostics with bounded-queue pressure and overflow recovery.
-    source = once(
-        source,
-        """                + ",\\\\"renderDeadlineMisses\\\\":" + renderDeadlineMisses
-                + ",\\\\"routedDeviceId\\\\":" + routedId + "}";""",
-        """                + ",\\\\"renderDeadlineMisses\\\\":" + renderDeadlineMisses
-                + ",\\\\"pendingAudioCommands\\\\":" + commands.size()
-                + ",\\\\"droppedAudioCommands\\\\":" + commands.droppedCount()
-                + ",\\\\"commandOverflowPanics\\\\":" + commandOverflowPanics
-                + ",\\\\"recordingFrames\\\\":" + (recordingBuffer == null ? 0 : recordingBuffer.framesWritten())
-                + ",\\\\"routedDeviceId\\\\":" + routedId + "}";""",
-        "Audio diagnostics queue and recording metrics",
-    )
+    json_anchor = r'''                + ",\"renderDeadlineMisses\":" + renderDeadlineMisses
+                + ",\"routedDeviceId\":" + routedId + "}";'''
+    json_replacement = r'''                + ",\"renderDeadlineMisses\":" + renderDeadlineMisses
+                + ",\"pendingAudioCommands\":" + commands.size()
+                + ",\"droppedAudioCommands\":" + commands.droppedCount()
+                + ",\"commandOverflowPanics\":" + commandOverflowPanics
+                + ",\"recordingFrames\":" + (recordingBuffer == null ? 0 : recordingBuffer.framesWritten())
+                + ",\"routedDeviceId\":" + routedId + "}";'''
+    source = once(source, json_anchor, json_replacement,
+                  "Audio diagnostics queue and recording metrics")
+
     source = once(
         source,
         "    private volatile long renderDeadlineMisses;",

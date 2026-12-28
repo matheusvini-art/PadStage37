@@ -57,8 +57,9 @@ def wrap(app: bytes) -> bytes:
     )
 
     image = bytearray(header)
-    if len(image) != APP_OFFSET:
-        raise ValueError(f"unexpected ELF header length: {len(image)}")
+    if len(image) > APP_OFFSET:
+        raise ValueError(f"ELF header exceeds app offset: {len(image)}")
+    image.extend(bytes(APP_OFFSET - len(image)))
     image.extend(app)
     image.extend(bytes(names_offset - len(image)))
     image.extend(names)

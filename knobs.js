@@ -31,6 +31,7 @@ const midi2=midi;
 midi=e=>{
  const data=e&&e.data?Array.from(e.data):[];
  const s=(data[0]??0)&255,a=(data[1]??0)&127,v=(data[2]??0)&127;
+ const channel=s&15;
  // During K learn, swallow all MIDI except CC: note/pitch messages must never reach the synth.
  if(kwait!==null){
   if((s&240)===176){

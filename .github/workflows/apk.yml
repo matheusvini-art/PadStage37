@@ -534,6 +534,9 @@ jobs:
       - name: Endurecer compatibilidade e confirmação da rota de áudio
         run: python3 scripts/patch-native-audio.py
 
+      - name: Corrigir headroom do motor e entrega MIDI em lote
+        run: python3 scripts/patch-audio-midi-reliability.py
+
       - name: Validar scripts JavaScript
         run: |
           set -euo pipefail

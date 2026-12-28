@@ -92,7 +92,62 @@ const tools=div('play-tools',
   action('Gravar loop',()=>$('recb').click()),
   action('Parar tudo',()=>$('panic').click(),'danger-action')
 );
-const play=el('section',{id:'performance-console',className:'play-console'},trackBar,dialPanel,deck,tools);
+const virtualKeyboardSection=div('virtual-keyboard-section',
+  div('virtual-keyboard-heading',
+    div('virtual-keyboard-title',el('span',{className:'eyebrow',textContent:'PERFORMANCE INPUT'}),el('strong',{textContent:'Teclado virtual'})),
+    el('span',{className:'keyboard-range',textContent:'37 teclas · C3 — C6'})
+  ),
+  div('virtual-keyboard-viewport')
+);
+const virtualKeyboardKeys=div('virtual-keyboard');
+virtualKeyboardSection.querySelector('.virtual-keyboard-viewport').append(virtualKeyboardKeys);
+const whiteKeys=[],blackKeys=[],blackNotes=new Set([1,3,6,8,10]);
+const activeVirtualSources=new Map(),pendingVirtualSources=new Set();
+const virtualKeyLabel=note=>NOTES[note%12]+(Math.floor(note/12)-1);
+const paintVirtualKey=(note,source,pressed)=>{
+  let sources=activeVirtualSources.get(note);
+  if(!sources){sources=new Set();activeVirtualSources.set(note,sources)}
+  if(pressed)sources.add(source);else sources.delete(source);
+  const key=virtualKeyboardKeys.querySelector('[data-note="'+note+'"]');
+  if(key){const on=sources.size>0;key.classList.toggle('is-active',on);key.setAttribute('aria-pressed',String(on))}
+  if(!sources.size)activeVirtualSources.delete(note);
+};
+window.__padStageVirtualKey=(note,source,pressed)=>paintVirtualKey(Number(note),String(source),!!pressed);
+const heldVirtualSources=new Map();
+const pressVirtualKey=async(note,source,key)=>{
+  if(heldVirtualSources.has(source)||pendingVirtualSources.has(source))return;
+  pendingVirtualSources.add(source);
+  try{
+    await init();
+    if(!pendingVirtualSources.has(source))return;
+    pendingVirtualSources.delete(source);
+    const release=keyNote(note,.84);
+    heldVirtualSources.set(source,{note,release,key});
+    paintVirtualKey(note,source,true);
+  }catch(error){pendingVirtualSources.delete(source);console.warn('Falha ao tocar tecla virtual',error)}
+};
+const releaseVirtualKey=source=>{
+  pendingVirtualSources.delete(source);
+  const held=heldVirtualSources.get(source);if(!held)return;
+  held.release(.12);heldVirtualSources.delete(source);paintVirtualKey(held.note,source,false);
+};
+let whiteIndex=0;
+for(let note=48;note<=84;note++){
+  const semitone=note%12,black=blackNotes.has(semitone),label=virtualKeyLabel(note);
+  const key=el('button',{type:'button',className:'virtual-key '+(black?'black-key':'white-key'),textContent:black?'':label, 'aria-label':'Tocar nota '+label,'aria-pressed':'false'});
+  key.dataset.note=String(note);
+  if(black){const whiteWidth=100/22;key.style.left=(whiteIndex*whiteWidth-whiteWidth*.31)+'%';key.style.width=(whiteWidth*.62)+'%';blackKeys.push(key)}
+  else{whiteKeys.push(key);whiteIndex++}
+  key.addEventListener('pointerdown',event=>{if(event.button!==undefined&&event.button!==0)return;event.preventDefault();pressVirtualKey(note,'pointer-'+event.pointerId,key);try{key.setPointerCapture(event.pointerId)}catch{}});
+  key.addEventListener('pointerup',event=>releaseVirtualKey('pointer-'+event.pointerId));
+  key.addEventListener('pointercancel',event=>releaseVirtualKey('pointer-'+event.pointerId));
+  key.addEventListener('lostpointercapture',event=>releaseVirtualKey('pointer-'+event.pointerId));
+  key.addEventListener('keydown',event=>{if((event.key===' '||event.key==='Enter')&&!event.repeat){event.preventDefault();pressVirtualKey(note,'keyboard-'+note,key)}});
+  key.addEventListener('keyup',event=>{if(event.key===' '||event.key==='Enter'){event.preventDefault();releaseVirtualKey('keyboard-'+note)}});
+  key.addEventListener('blur',()=>releaseVirtualKey('keyboard-'+note));
+}
+virtualKeyboardKeys.append(...whiteKeys,...blackKeys);
+const play=el('section',{id:'performance-console',className:'play-console'},trackBar,virtualKeyboardSection,dialPanel,deck,tools);
 document.querySelector('main').prepend(play);
 
 function refreshKnobs(){

@@ -4,7 +4,8 @@ import vm from 'node:vm';
 
 const source = readFileSync('app.js', 'utf8');
 assert.ok(!source.includes('when explicitly enabled.\\n  const i='), 'Comentário não pode engolir a declaração de roteamento MIDI.');
-assert.ok(source.includes("const i=S.ch10&&channel===9?S.pads.findIndex(p=>p.note===a):-1;"), 'Roteamento padrão de notas MIDI está ausente.');
+assert.ok(source.includes("const i=S.ch10!==false?S.pads.findIndex(p=>p.note===a&&(p.channel??9)===channel):-1"), 'Roteamento dos pads por nota e canal MIDI está ausente.');
+assert.ok(source.includes('S.pads[target].channel=channel'), 'O MIDI Learn dos pads precisa persistir o canal aprendido.');
 const start = source.indexOf('function decodeMidiMessage(data)');
 const end = source.indexOf('\nfunction midi(', start);
 assert.ok(start >= 0 && end > start, 'decodeMidiMessage não foi encontrado ou não está isolado.');

@@ -4,11 +4,11 @@ import vm from 'node:vm';
 
 const source = readFileSync('app.js', 'utf8');
 assert.ok(!source.includes('when explicitly enabled.\\n  const i='), 'Comentário não pode engolir a declaração de roteamento MIDI.');
-assert.ok(source.includes('midiNoteRouter.noteOn(event,S.pads,S.ch10!==false)') && source.includes('midiNoteRouter.noteOff(event)'), 'O roteamento deve emparelhar Note On/Off por canal e pitch.');
+assert.ok(source.includes('midiNoteRouter.noteOn(event,S.pads,S.ch10!==false,sourceName)') && source.includes('midiNoteRouter.noteOff(event,sourceName)'), 'O roteamento deve emparelhar Note On/Off por canal e pitch.');
 assert.ok(source.includes("held[routed.key]=keyNote(a,b/127)"), 'Vozes do teclado devem ser identificadas por canal e nota.');
 assert.ok(source.includes('PadStageMidiRouting.learnNote(S.pads,index,a,channel,sourceName)'), 'O app deve delegar MIDI Learn de nota ao helper testado.');
 assert.ok(source.includes('PadStageMidiRouting.learnCC(S.pads,index,a,channel,sourceName)'), 'O app deve delegar MIDI Learn de CC ao helper testado.');
-assert.ok(source.includes('const padIndex=S.ch10!==false?S.pads.findIndex(p=>p.cc===a&&(p.channel??9)===channel):-1'), 'Pads aprendidos por CC devem ser disparados no canal correto.');
+assert.ok(source.includes('PadStageMidiRouting.findPadCC(S.pads,event,sourceName)'), 'Pads aprendidos por CC devem ser disparados no canal correto.');
 const knobs = readFileSync('knobs.js', 'utf8');
 assert.ok(knobs.includes('b.onclick=async()=>') && knobs.includes('knobs()[index].cc=a'), 'Cada controle K deve iniciar e salvar seu próprio MIDI Learn.');
 assert.ok(!knobs.includes("$('learn').onclick=async()=>"), 'K Learn não pode sobrescrever o botão principal de aprendizado dos pads.');

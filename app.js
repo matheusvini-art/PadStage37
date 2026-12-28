@@ -58,38 +58,40 @@ function decodeMidiMessage(data){
  if(type===224)return {type:'pitchBend',value:((b<<7)|a)-8192,channel};
  return {type:'other',status,channel,data1:a,data2:b};
 }
-function midi({data}){
+function midi({data,target:midiSource}){
  const event=decodeMidiMessage(data);if(!event)return;
+ const sourceName=midiSource?.name||midiSource?.id||null;
+ const visualSource='midi-'+(sourceName||'default')+'-'+event.channel;
  if(event.type==='noteOn'){
   const {note:a,velocity:b,channel}=event;
-  if(learning&&Number.isInteger(target)){const index=target;if(!PadStageMidiRouting.learnNote(S.pads,index,a,channel))return;target=null;save();draw();$('status').textContent='Pad '+(index+1)+' vinculado à nota '+a+' · canal '+(channel+1);return}
+  if(learning&&Number.isInteger(target)){const index=target;if(!PadStageMidiRouting.learnNote(S.pads,index,a,channel,sourceName))return;target=null;save();draw();$('status').textContent='Pad '+(index+1)+' vinculado à nota '+a+' · canal '+(channel+1);return}
   // A identidade da nota é canal+pitch. O canal aprendido do pad é a fronteira
   // entre bateria e teclado; no mesmo canal/pitch o protocolo MIDI não informa a origem.
-  const routed=midiNoteRouter.noteOn(event,S.pads,S.ch10!==false);
+  const routed=midiNoteRouter.noteOn(event,S.pads,S.ch10!==false,sourceName);
   if(routed.previous?.kind==='keyboard')held[routed.key]?.(.015);
   if(routed.kind==='pad'){
    delete held[routed.key];
    hit(routed.padIndex,b/127);
    return;
   }
-  window.__padStageVirtualKey?.(a,'midi-'+channel,true);
+  window.__padStageVirtualKey?.(a,visualSource,true);
   held[routed.key]=keyNote(a,b/127);
  }else if(event.type==='noteOff'){
-  const routed=midiNoteRouter.noteOff(event);
+  const routed=midiNoteRouter.noteOff(event,sourceName);
   if(!routed)return;
   if(routed.kind==='pad')return;
   held[routed.key]?.(.08);delete held[routed.key];
-  window.__padStageVirtualKey?.(event.note,'midi-'+event.channel,false);
+  window.__padStageVirtualKey?.(event.note,visualSource,false);
  }else if(event.type==='controlChange'){
   const {controller:a,value:b,channel}=event;
   if(learning&&Number.isInteger(target)){
-   const index=target;if(!PadStageMidiRouting.learnCC(S.pads,index,a,channel))return;
+   const index=target;if(!PadStageMidiRouting.learnCC(S.pads,index,a,channel,sourceName))return;
    if(typeof knobs==='function')knobs().forEach(k=>{if(k.cc===a&&(k.channel??0)===channel){k.cc=null;k.channel=null}});
    S.cc||={};delete S.cc[channel+':'+a];if(channel===0)delete S.cc[a];
    target=null;save();draw();
    $('status').textContent='Pad '+(index+1)+' vinculado ao CC '+a+' · canal '+(channel+1);return;
   }
-  const padIndex=S.ch10!==false?S.pads.findIndex(p=>p.cc===a&&(p.channel??9)===channel):-1;
+  const padIndex=S.ch10!==false?PadStageMidiRouting.findPadCC(S.pads,event,sourceName):-1;
   if(padIndex>=0){if(b>0)hit(padIndex,b/127);return}
   const ccKey=channel+':'+a,legacyMix=channel===0?S.cc[a]:null,mixTarget=S.cc[ccKey]||legacyMix;
   if(learning&&typeof target==='string'){

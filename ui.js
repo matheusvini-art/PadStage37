@@ -140,6 +140,10 @@ const releaseVirtualKey=source=>{
   const held=heldVirtualSources.get(source);if(!held)return;
   held.release(.12);heldVirtualSources.delete(source);paintVirtualKey(held.note,source,false);
 };
+window.__padStageReleaseVirtualKeys=()=>{
+  pendingVirtualSources.clear();
+  for(const source of [...heldVirtualSources.keys()])releaseVirtualKey(source);
+};
 for(const layout of virtualKeyboardLayout()){
   const note=layout.note,black=layout.black,label=virtualKeyLabel(note);
   const key=el('button',{type:'button',className:'virtual-key '+(black?'black-key':'white-key'),textContent:black?'':label, 'aria-label':'Tocar nota '+label,'aria-pressed':'false'});

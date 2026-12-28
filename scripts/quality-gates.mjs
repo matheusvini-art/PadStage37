@@ -52,8 +52,8 @@ assert.ok(ui.includes('window.__padStageVirtualKey'), 'Feedback visual de notas 
 const pro = readFileSync('pro.js', 'utf8');
 assert.ok(pro.includes('function isValidBackup(data)'), 'Validador de backup ausente.');
 assert.ok(pro.includes('schemaVersion:BACKUP_SCHEMA_VERSION'), 'Exportação de backup sem versão de esquema.');
-assert.match(gradle, /versionCode\\s+16/, 'VersionCode não foi atualizado para 16.');
-assert.match(gradle, /versionName\\s+['"]16\\.0['"]/, 'VersionName não foi atualizado para 16.0.');
+assert.ok(gradle.includes('versionCode 16'), 'VersionCode não foi atualizado para 16.');
+assert.ok(gradle.includes("versionName '16.0'"), 'VersionName não foi atualizado para 16.0.');
 
 
 

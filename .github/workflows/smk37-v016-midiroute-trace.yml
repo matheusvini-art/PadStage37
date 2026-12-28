@@ -55,22 +55,25 @@ jobs:
           mkdir -p "$RUNNER_TEMP/v016-profiles"
           cd fm1-emu
 
-          # Same stock package, duration, USB attach and 1020–1060 ms profile window.
+          # Keep idle-loop skipping disabled until 950 ms; otherwise it can jump
+          # over the short profiling interval before the USB receive task is sampled.
+          FM1_SKIP_FROM=950 \
           FM1_USB_TRACE=1 \
           FM1_LCD_TRACE=1 \
-          FM1_TPROF="$RUNNER_TEMP/v016-profiles/baseline.prof,1020,1060" \
+          FM1_TPROF="$RUNNER_TEMP/v016-profiles/baseline.prof,950,955" \
             ./target/release/fm1-live \
               --fwsc ../upstream-open/sdk/firmware/SMK37-Pro-V16.fwsc \
-              --usb --shot 2500 --lcd-only \
+              --usb --shot 995 --lcd-only \
               > "$RUNNER_TEMP/v016-profiles/baseline.log" 2>&1
 
-          FM1_USB_SEND='1000:F0003245000000407FF7' \
+          FM1_USB_SEND='950:F0003245000000407FF7' \
+          FM1_SKIP_FROM=950 \
           FM1_USB_TRACE=1 \
           FM1_LCD_TRACE=1 \
-          FM1_TPROF="$RUNNER_TEMP/v016-profiles/identity.prof,1020,1060" \
+          FM1_TPROF="$RUNNER_TEMP/v016-profiles/identity.prof,950,955" \
             ./target/release/fm1-live \
               --fwsc ../upstream-open/sdk/firmware/SMK37-Pro-V16.fwsc \
-              --usb --shot 2500 --lcd-only \
+              --usb --shot 995 --lcd-only \
               > "$RUNNER_TEMP/v016-profiles/identity.log" 2>&1
 
           test -s "$RUNNER_TEMP/v016-profiles/baseline.prof"

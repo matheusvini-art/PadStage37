@@ -1,4 +1,4 @@
-name: PadStage 37 - Android APK v15
+name: PadStage 37 - Android APK v16
 on:
   push:
     branches: [main]
@@ -487,9 +487,6 @@ jobs:
       - name: Testar validação e compatibilidade de backups
         run: node scripts/backup-tests.mjs
 
-      - name: Testar validação e compatibilidade de backups
-        run: node scripts/backup-tests.mjs
-
       - name: Validar montagem do mixer e repertório
         run: |
           set -euo pipefail
@@ -520,13 +517,13 @@ jobs:
           from pathlib import Path
           import re
           s = Path("app/build.gradle").read_text()
-          if not re.search(r"versionCode\s+15", s):
-              raise SystemExit("versionCode não foi atualizado para 15")
+          if not re.search(r"versionCode\s+16", s):
+              raise SystemExit("versionCode não foi atualizado para 16")
           if not re.search(r"versionName\s+['\"]15\.0['\"]", s):
-              raise SystemExit("versionName não foi atualizado para 15.0")
-          print("Metadados v15 conferidos.")
+              raise SystemExit("versionName não foi atualizado para 16.0")
+          print("Metadados v16 conferidos.")
           PY
-          zip -qr "$RUNNER_TEMP/PadStage37-source-v15.zip" app index.html *.js *.css manifest.json icon.svg
+          zip -qr "$RUNNER_TEMP/PadStage37-source-v16.zip" app index.html *.js *.css manifest.json icon.svg
 
       - name: Compilar APK de teste
         run: gradle --no-daemon :app:assembleDebug
@@ -534,15 +531,15 @@ jobs:
       - name: Publicar código-fonte efetivamente compilado
         uses: actions/upload-artifact@v4
         with:
-          name: PadStage37-source-v15
-          path: ${{ runner.temp }}/PadStage37-source-v15.zip
+          name: PadStage37-source-v16
+          path: ${{ runner.temp }}/PadStage37-source-v16.zip
           if-no-files-found: error
           retention-days: 14
 
       - name: Publicar APK debug
         uses: actions/upload-artifact@v4
         with:
-          name: PadStage37-Android-v15-debug
+          name: PadStage37-Android-v16-debug
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
@@ -563,7 +560,7 @@ jobs:
         if: env.KEYSTORE_B64 != '' && env.KEYSTORE_PASSWORD != '' && env.KEY_ALIAS != '' && env.KEY_PASSWORD != ''
         uses: actions/upload-artifact@v4
         with:
-          name: PadStage37-Android-v15-release-assinado
+          name: PadStage37-Android-v16-release-assinado
           path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 30

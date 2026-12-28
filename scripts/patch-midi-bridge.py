@@ -98,7 +98,7 @@ if "private void sendMidiEvent(int deviceId" not in source:
                     });
                     ports.add(port);
                     connected++;
-                } catch (IOException | RuntimeException error) {
+                } catch (RuntimeException error) {
                     midiLastError = deviceName + ": falha na porta " + portIndex + " — " + error.getMessage();
                     close(port);
                 }

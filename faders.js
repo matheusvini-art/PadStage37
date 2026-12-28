@@ -23,7 +23,7 @@ const fill=()=>{rows.forEach((o,i)=>{
  else o.learn.textContent='Aprender fader';
  });ch.checked=!!S.ch10};
 const mix1=setMix;setMix=(k,v)=>{if(!/^f[1-4]$/.test(k))return mix1(k,v);const i=k[1]-1;layers()[i].v=v;rows[i].r.value=v;if(bus[k])bus[k].gain.value=v;save()};
-const draw1=draw;draw=()=>{draw1();fill();if(bus.f1)layers().forEach((l,i)=>bus['f'+(i+1)].gain.value=l.v)};
+const draw1=draw;draw=()=>{draw1();fill();if(bus.f1)layers().forEach((l,i)=>bus['f'+(i+1)].gain.value=l.v);window.__nativeMixSync?.()};
 const midi1=midi;
 midi=e=>{
  const data=e&&e.data?Array.from(e.data):[];

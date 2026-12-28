@@ -108,6 +108,12 @@ assert.match(activity, /polyAftertouch\(int note, float pressure\)/, 'Ponte Andr
 assert.ok(ui.includes('function virtualKeyboardLayout('), 'Layout do teclado virtual ausente.');
 assert.ok(ui.includes('pressVirtualKey(note'), 'Teclado virtual não dispara notas.');
 assert.ok(ui.includes('window.__padStageVirtualKey'), 'Feedback visual de notas MIDI ausente.');
+assert.ok(ui.includes('Animações da LCD física') && ui.includes('setPhysicalLcdAnimation') && ui.includes('Android.sendLcdAnimation(next)'), 'A interface precisa controlar a LCD física, sem confundir com o visualizador do celular.');
+assert.ok(ui.includes("padstage37.lcdAnimation") && ui.includes("window.__padStageLcdDevices=") && ui.includes("window.__padStageLcdResult="), 'A seleção LCD deve persistir e reagir à reconexão USB.');
+assert.ok(bridge.includes('window.__padStageLcdDevices?.(current)'), 'A ponte deve notificar a interface quando o SMK-37 reconectar.');
+assert.ok(activity.includes('private int sendLcdAnimationNow(int mode)') && activity.includes('MidiInputPort') && activity.includes('0xbf') && activity.includes('119'), 'A ponte Android deve enviar o CC reservado para a porta de entrada do SMK-37.');
+assert.ok(activity.includes('isSmk37Device(info, deviceName)'), 'O comando LCD deve ser limitado a dispositivos identificados como SMK-37.');
+
 const pro = readFileSync('pro.js', 'utf8');
 const gradle = readFileSync('app/build.gradle', 'utf8');
 assert.ok(pro.includes('function isValidBackup(data)'), 'Validador de backup ausente.');

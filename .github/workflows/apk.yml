@@ -5,7 +5,7 @@ name: PadStage 37 - Core MIDI/Audio Fixes / APK v20
 # Quality gate text matching is case-insensitive for localized MIDI Learn status messages.
 on:
   push:
-    branches: [main, 'fix/tablet-audio-midi-knobs-v17', 'feature/smk37-v016-lcd-interface-research', 'feature/smk37-v016-physical-lcd-animations']
+    branches: [main, 'fix/tablet-audio-midi-knobs-v17', 'feature/smk37-v016-lcd-interface-research', 'feature/smk37-v016-physical-lcd-animations', 'safety/stock-v016-lcd-session']
   pull_request:
     branches: [main]
   workflow_dispatch:

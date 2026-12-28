@@ -142,7 +142,7 @@ new_send = """    private void sendMidiEvent(int deviceId, int portIndex, int[] 
 
     private void scheduleMidiFlush() {
         synchronized (midiPendingEvents) {
-            if (midiPendingEvents.isEmpty() || midiFlushScheduled || web == null || !pageReady) return;
+            if (midiPendingEvents.isEmpty() || midiFlushScheduled) return;
             midiFlushScheduled = true;
         }
         ui.post(this::flushMidiEvents);

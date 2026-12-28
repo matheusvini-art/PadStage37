@@ -108,11 +108,10 @@ const readLcdAnimation=()=>{
   }catch(_){return -1}
 };
 let selectedLcdAnimation=readLcdAnimation();
-let lcdAckTimer=null;
-let lcdAckRequest=127;
+window.__padStageSessionState={connected:false,deviceName:'',model:'SMK-37 Pro',firmware:'V016'};
 const lcdAnimationStatus=el('small',{
   className:'lcd-animation-status',
-  textContent:'Conecte o SMK-37 por USB · requer firmware LCD compatível'
+  textContent:'Aguardando SMK-37 Pro por USB. A LCD permanece sob controle do firmware original.'
 });
 const lcdAnimationButtons=LCD_ANIMATION_MODES.map(item=>{
   const button=action(item.label,()=>setPhysicalLcdAnimation(item.value),'lcd-animation-choice');
@@ -122,9 +121,9 @@ const lcdAnimationButtons=LCD_ANIMATION_MODES.map(item=>{
 const lcdAnimationPanel=div('lcd-animation-panel',
   div('lcd-animation-heading',
     div('lcd-animation-title',
-      el('span',{className:'eyebrow',textContent:'HARDWARE DISPLAY'}),
-      el('strong',{textContent:'Animações da LCD física'}),
-      el('small',{textContent:'Escolha o visual que aparece no visor do SMK-37 Pro'})
+      el('span',{className:'eyebrow',textContent:'STOCK FIRMWARE · V016'}),
+      el('strong',{textContent:'Sessão PadStage e preferências de animação'}),
+      el('small',{textContent:'As cinco animações podem ser pré-selecionadas no app. O firmware Pro V016 ainda não tem uma interface gráfica externa comprovada para aplicá-las à LCD física.'})
     ),
     el('span',{className:'lcd-animation-badge',textContent:'SMK-37 PRO'})
   ),
@@ -142,10 +141,39 @@ function setPhysicalLcdAnimation(mode){
   const next=Number(mode);
   if(!Number.isInteger(next)||next < -1||next > 4)return;
   selectedLcdAnimation=next;
-  lcdAckRequest=next<0?127:next;
-  if(lcdAckTimer!==null){clearTimeout(lcdAckTimer);lcdAckTimer=null}
   try{localStorage.setItem('padstage37.lcdAnimation',String(next))}catch(_){}
   paintPhysicalLcdSelection();
+  const session=window.__padStageSessionState||{};
+  lcdAnimationStatus.textContent=session.connected
+    ?'SMK-37 Pro reconhecido. Preferência salva somente no PadStage; nenhum comando é enviado à LCD física.'
+    :'Preferência salva somente no PadStage. Conecte o SMK-37 Pro para iniciar a sessão USB.';
+  lcdAnimationStatus.dataset.state=session.connected?'stock-v016-safe':'waiting';
+}
+window.__padStageLcdDevices=devices=>{
+  const list=Array.isArray(devices)?devices:[];
+  const match=list.find(device=>{
+    const identity=[device?.name,device?.manufacturer,device?.product].filter(Boolean).join(' ').toUpperCase();
+    const compact=identity.replace(/[^A-Z0-9]/g,'');
+    const isSmk37=compact.includes('SMK37');
+    const isElite=compact.includes('ELITE');
+    const hasMidiPort=Number(device?.outputPorts)>0||Number(device?.inputPorts)>0;
+    return isSmk37&&!isElite&&hasMidiPort;
+  });
+  const connected=!!match;
+  window.__padStageSessionState={
+    connected,
+    deviceName:connected?String(match.name||'SMK-37 Pro'):'',
+    model:'SMK-37 Pro',
+    firmware:'V016',
+    displayProtocol:'unverified-stock-v016'
+  };
+  lcdAnimationStatus.textContent=connected
+    ?'SMK-37 Pro reconhecido por USB · sessão PadStage ativa. LCD original V016 preservada; nenhum comando de tela é transmitido.'
+    :'Aguardando SMK-37 Pro por USB. Ao desconectar, o teclado continua no firmware e na interface originais.';
+  lcdAnimationStatus.dataset.state=connected?'stock-v016-safe':'waiting';
+  window.dispatchEvent(new Event('padstage-session-change'));
+};
+paintPhysicalLcdSelection();
   if(!window.Android||typeof Android.sendLcdAnimation!=='function'){
     lcdAnimationStatus.textContent='Controle físico disponível no app Android com o SMK-37 conectado';
     return;
@@ -426,8 +454,8 @@ const deviceMiniDisplay=div('device-mini-display',
 );
 pageContext.querySelector('.page-context-right').append(deviceMiniDisplay);
 const refreshDeviceMiniDisplay=()=>{
-  const statusText=$('status').textContent||'';
-  const connected=/SMK-37|MIDI ativo|MIDI conectado|conectado/i.test(statusText);
+  const session=window.__padStageSessionState||{};
+  const connected=!!session.connected;
   $('device-mini-link').textContent=connected?'SMK LINK':'STANDBY';
   $('device-mini-link').dataset.state=connected?'connected':'idle';
   $('device-mini-scene').textContent=$('set').value||'LIVE SESSION';
@@ -436,6 +464,7 @@ const refreshDeviceMiniDisplay=()=>{
   const learningKnob=typeof kwait!=='undefined'&&kwait!==null?'APRENDENDO K'+(kwait+1):'K1–K8 · '+knobs().map(k=>k.cc==null?'—':'CC'+k.cc).join(' ');
   $('device-mini-control').textContent=learningKnob;
 };
+window.addEventListener('padstage-session-change',refreshDeviceMiniDisplay);
 setInterval(refreshDeviceMiniDisplay,350);
 
 const svgNs='http://www.w3.org/2000/svg';

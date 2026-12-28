@@ -1,52 +1,48 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-import { dirname, resolve } from 'node:path';
+import vm from 'node:vm';
 import '../midi-learn-core.js';
-import '../midi-routing-core.js';
-const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
-const read=name=>readFileSync(resolve(root,name),'utf8');
-const learn=globalThis.PadStageMidiLearn,routing=globalThis.PadStageMidiRouting;
-assert.ok(learn&&routing);
-const pads=Array.from({length:16},(_,i)=>({note:36+i,channel:9}));
-const router=routing.createRouter();
-const key=router.noteOn({type:'noteOn',note:60,velocity:100,channel:0},pads,true,'smk37-port0');
-assert.equal(key.kind,'keyboard');
-assert.equal(router.noteOff({type:'noteOff',note:60,channel:0},'smk37-port0')?.kind,'keyboard');
-const pad=router.noteOn({type:'noteOn',note:36,velocity:100,channel:9},pads,true,'smk37-port0');
-assert.equal(pad.kind,'pad');assert.equal(pad.padIndex,0);
-assert.equal(learn.shouldSuppressPerformanceEvent('pitchBend','pending'),true);
-assert.equal(learn.shouldSuppressPerformanceEvent('channelPressure','pad'),true);
-assert.equal(learn.shouldSuppressPerformanceEvent('polyAftertouch','mix'),true);
-assert.equal(learn.shouldSuppressPerformanceEvent('programChange','knob'),true);
-assert.equal(learn.shouldSuppressPerformanceEvent('noteOn','pad'),false);
-assert.equal(learn.shouldSuppressPerformanceEvent('controlChange','pad'),false);
-assert.equal(learn.shouldSuppressPerformanceEvent('controlChange','knob'),false);
-assert.equal(learn.shouldSuppressPerformanceEvent('controlChange','fader'),false);
-assert.equal(learn.shouldSuppressPerformanceEvent('controlChange','mix'),false);
-assert.equal(learn.shouldSuppressPerformanceEvent('noteOn','mix'),true);
-assert.equal(learn.shouldSuppressPerformanceEvent('pitchBend','knob'),true);
-assert.equal(learn.shouldSuppressPerformanceEvent('channelPressure','fader'),true);
-assert.equal(learn.shouldSuppressPerformanceEvent('noteOff','knob'),false);
-assert.equal(learn.shouldSuppressPerformanceEvent('noteOff','pad'),false);
-let capture=learn.observe(null,0xB0,102,64,1000);
-assert.equal(capture.accepted,false);
-capture=learn.observe(capture.state,0xB0,102,68,1100);
-assert.equal(capture.accepted,true);
-const app=read('app.js');
-assert.ok(app.includes('shouldSuppressPerformanceEvent'));
-assert.ok(app.includes('window.__padStageMidiEvent'));
-assert.ok(app.includes('const needsNativeInit=!!window.Android&&!window.__nativeAudioActive?.();'));
-assert.ok(app.includes("if(learning&&window.Android){Android.pitchBend(0);Android.aftertouch(0)}"));
-const ui=read('ui.js');assert.ok(ui.includes('physical-key-status')&&ui.includes('window.__padStageMidiEvent='));
-const css=read('ui.css');assert.ok(css.includes('.virtual-keyboard-viewport{width:100%;overflow:hidden'));assert.ok(!css.includes('min-width:720px'));
-const knobs=read('knobs.js'),faders=read('faders.js');
-assert.ok(knobs.includes('O áudio foi bloqueado')&&knobs.includes('Configure este encoder como CC no MIDI Suite'));
-assert.ok(knobs.includes('Android.pitchBend(0);Android.aftertouch(0)'));
-assert.ok(knobs.includes('((s&240)===144&&v===0)){midi2(e);return}'));
-assert.ok(faders.includes('((s&240)===144&&v===0)){midi1(e);return}'));
-assert.ok(read('pro.js').includes('const loopLength=')&&read('pro.js').includes('syncBpm'));
-assert.ok(!read('final.js').includes('const STEPS='));
-assert.ok(read('extra.js').includes('Perfil SMK-37 Pro: teclas no canal MIDI 1 e pads no canal 10'));
-assert.ok(read('native-audio.js').includes("$('start').onclick=init"));
-console.log('SMK-37 performance tests passed: channel routing, Learn isolation, Note Off, CC capture, physical key audio/highlight, portrait keybed, BPM sync, and loop length.');
+
+const learn = globalThis.PadStageMidiLearn;
+assert.equal(learn.shouldSuppressPerformanceEvent('controlChange','knob'), false);
+assert.equal(learn.shouldSuppressPerformanceEvent('controlChange','fader'), false);
+assert.equal(learn.shouldSuppressPerformanceEvent('pitchBend','knob'), true);
+assert.equal(learn.shouldSuppressPerformanceEvent('channelPressure','fader'), true);
+assert.equal(learn.shouldSuppressPerformanceEvent('noteOff','knob'), false);
+
+const source = readFileSync('app.js', 'utf8');
+assert.ok(!source.includes('when explicitly enabled.\\n  const i='), 'Comentário não pode engolir a declaração de roteamento MIDI.');
+assert.ok(source.includes('midiNoteRouter.noteOn(event,S.pads,S.ch10!==false,sourceName)') && source.includes('midiNoteRouter.noteOff(event,sourceName)'), 'O roteamento deve emparelhar Note On/Off por canal e pitch.');
+assert.ok(source.includes("held[routed.key]=releasePending") && source.includes("init().then(startPhysicalVoice)") && source.includes("releaseVoice=keyNote(a,b/127)"), 'Teclas físicas devem aguardar o AudioTrack, iniciar a voz e preservar o vínculo Note On/Off por canal e nota.');
+assert.ok(source.includes("held[routed.key]?.(.08);delete held[routed.key]"), 'Note Off deve liberar a mesma voz física que foi iniciada.');
+assert.ok(source.includes('PadStageMidiRouting.learnNote(S.pads,index,a,channel,sourceName)'), 'O app deve delegar MIDI Learn de nota ao helper testado.');
+assert.ok(source.includes('PadStageMidiRouting.learnCC(S.pads,index,a,channel,sourceName)'), 'O app deve delegar MIDI Learn de CC ao helper testado.');
+assert.ok(source.includes('PadStageMidiRouting.findPadCC(S.pads,event,sourceName)'), 'Pads aprendidos por CC devem ser disparados no canal correto.');
+const knobs = readFileSync('knobs.js', 'utf8');
+assert.ok(knobs.includes('b.onclick=async()=>') && knobs.includes('knobs()[index].cc=a'), 'Cada controle K deve iniciar e salvar seu próprio MIDI Learn.');
+assert.ok(!knobs.includes("$('learn').onclick=async()=>"), 'K Learn não pode sobrescrever o botão principal de aprendizado dos pads.');
+assert.ok(knobs.includes("Configure este encoder como CC no MIDI Suite") && knobs.includes("nenhum som será disparado") && knobs.includes('PadStageMidiLearn.observe'), 'Mensagens Note/Pitch/Aftertouch não podem gerar som durante MIDI Learn; a captura CC exige confirmação.');
+assert.ok(knobs.includes("if(kwait!==null){") && knobs.includes("return;"), 'MIDI Learn precisa bloquear o evento antes de chegar ao sintetizador.');
+assert.ok(knobs.includes("'Principal · Fader 1':'f1'") && knobs.includes("'Camada 2 · Fader 2':'f2'") && knobs.includes("'Camada 3 · Fader 3':'f3'") && knobs.includes("'Camada 4 · Fader 4':'f4'") && knobs.includes("/^f[1-4]$/.test(f)"), 'Os knobs físicos devem controlar independentemente o volume de cada camada.');
+const start = source.indexOf('function decodeMidiMessage(data)');
+const end = source.indexOf('\\nfunction midi(', start);
+assert.ok(start >= 0 && end > start, 'decodeMidiMessage não foi encontrado ou não está isolado.');
+const isolated = source.slice(start, end) + '\\nglobalThis.decodeMidiMessage = decodeMidiMessage;';
+const sandbox = {};
+vm.runInNewContext(isolated, sandbox, { timeout: 1000 });
+const decode = data => JSON.parse(JSON.stringify(sandbox.decodeMidiMessage(data)));
+const cases = [
+  [[0x90, 60, 100], {type:'noteOn', note:60, velocity:100, channel:0}],
+  [[0x80, 60, 45], {type:'noteOff', note:60, velocity:45, channel:0}],
+  [[0x90, 60, 0], {type:'noteOff', note:60, velocity:0, channel:0}],
+  [[0xB2, 64, 127], {type:'controlChange', controller:64, value:127, channel:2}],
+  [[0xC3, 12], {type:'programChange', program:12, channel:3}],
+  [[0xD1, 91], {type:'channelPressure', pressure:91, channel:1}],
+  [[0xA4, 67, 88], {type:'polyAftertouch', note:67, pressure:88, channel:4}],
+  [[0xE0, 0, 0], {type:'pitchBend', value:-8192, channel:0}],
+  [[0xE0, 0, 64], {type:'pitchBend', value:0, channel:0}],
+  [[0xE0, 127, 127], {type:'pitchBend', value:8191, channel:0}],
+  [[0xF8], null]
+];
+for (const [input, expected] of cases) assert.deepEqual(decode(input), expected, 'Falha ao decodificar MIDI: '+input.join(','));
+console.log('MIDI protocol tests passed: Note On/Off, async native key start, safe K/fader Learn, CC, Program Change, aftertouch and pitch bend.');

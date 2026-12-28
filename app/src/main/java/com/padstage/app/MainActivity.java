@@ -105,6 +105,13 @@ public class MainActivity extends Activity {
               int type = status & 240;
               if (type == 192 || type == 208) continue;
               if (first < 0) { first = x; continue; }
+              // CC118/channel 16 is reserved for the PadStage LCD firmware acknowledgement.
+              // Consume it here so it cannot be mistaken for a musical MIDI controller.
+              if (isSmk37(info) && type == 0xB0 && (status & 15) == 15 && first == 118) {
+                js("window.__padStageLcdAck&&window.__padStageLcdAck(" + x + ")");
+                first = -1;
+                continue;
+              }
               js("window.__midi&&__midi(" + info.getId() + "," + portIndex +
                   ",[" + status + "," + first + "," + x + "])");
               first = -1;

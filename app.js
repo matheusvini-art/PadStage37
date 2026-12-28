@@ -1,9 +1,11 @@
 const $=id=>document.getElementById(id), SOUNDS=['kick','snare','clap','hat','open','tom','ride','808'];
 const COL=['#ff5c5c','#ff8a3d','#ffd23f','#5ee27a','#38d6d0','#4f9dff','#a77bff','#ff6fb5'];
-const def=()=>({pads:[...Array(16)].map((_,i)=>({name:SOUNDS[i%8].toUpperCase(),color:COL[i%8],sound:SOUNDS[i%8],vol:1,pitch:i<8?1:1.35,note:36+i})),mix:{master:.8,drums:.9,pad:.5,delay:.15,reverb:.25,ambiencia:.2},cc:{},bpm:90,timbre:'sawtooth'});
+const def=()=>({pads:[...Array(16)].map((_,i)=>({name:SOUNDS[i%8].toUpperCase(),color:COL[i%8],sound:SOUNDS[i%8],vol:1,pitch:i<8?1:1.35,note:36+i,channel:9})),mix:{master:.8,drums:.9,pad:.5,delay:.15,reverb:.25,ambiencia:.2},cc:{},ch10:true,bpm:90,timbre:'sawtooth'});
 const load=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}};
 const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 let S=load('state')||def(), sets=load('sets')||{}, ac, bus={}, noise, bank=0, learning=false, target=null, editing=false, cur=0, drone=null, timer=null;
+if(S.ch10===undefined)S.ch10=true;
+S.pads.forEach(p=>{if(p.channel===undefined)p.channel=9});
 const samples={}, held={};
 const save=()=>store('state',S);
 function db(mode,fn){return new Promise((ok,no)=>{const r=indexedDB.open('padstage',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');r.onerror=no;r.onsuccess=()=>{const q=fn(r.result.transaction('s',mode).objectStore('s'));q.onsuccess=()=>ok(q.result);q.onerror=no}})}
@@ -27,14 +29,14 @@ function tone(t,type,f0,f1,dur,peak,out){const o=ac.createOscillator();o.type=ty
 function hiss(t,type,f,dur,peak,out){const s=ac.createBufferSource(),q=ac.createBiquadFilter();s.buffer=noise;q.type=type;q.frequency.value=f;s.connect(q);q.connect(env(t,peak,dur,out));s.start(t);s.stop(t+dur)}
 let openHat=null;
 function hit(i,vel=1,when){
- if(!ac)return;const p=S.pads[i],t=when||ac.currentTime,k=p.pitch,out=gain(p.vol*vel);
+ if(!ac||!S.pads[i]||!bus.drums)return;const p=S.pads[i],t=when||ac.currentTime,k=p.pitch,out=gain(p.vol*vel);
  const flt=(type,f,g)=>{const q=ac.createBiquadFilter();q.type=type;q.frequency.value=f;q.gain.value=g;return q};
  const lp=flt('lowpass',2500+17500*vel*vel,0),lo=flt('lowshelf',200,p.lo||0),hi=flt('highshelf',4000,p.hi||0),pan=ac.createStereoPanner();pan.pan.value=p.pan||0;out.connect(lp).connect(lo).connect(hi).connect(pan).connect(bus.drums);
  if(p.sound==='hat'&&openHat)openHat.gain.setTargetAtTime(0,t,.01);if(p.sound==='open')openHat=out;
  if(!when&&window.rec)rec(i,vel);
  if(samples[p.sample]){const s=ac.createBufferSource();s.buffer=samples[p.sample];s.playbackRate.value=k;s.connect(out);s.start(t)}
  else({kick:()=>tone(t,'sine',150*k,45*k,.4,1,out),snare:()=>{tone(t,'triangle',220*k,120*k,.15,.6,out);hiss(t,'highpass',1500*k,.2,.7,out)},clap:()=>[0,.015,.03].forEach(d=>hiss(t+d,'bandpass',1200*k,.15,.8,out)),hat:()=>hiss(t,'highpass',7000*k,.06,.6,out),open:()=>hiss(t,'highpass',6500*k,.45,.5,out),tom:()=>tone(t,'sine',220*k,90*k,.35,.9,out),ride:()=>{hiss(t,'bandpass',8000*k,1.2,.5,out);tone(t,'square',520*k,510*k,.7,.05,out)},'808':()=>tone(t,'sine',65*k,38*k,1.3,1,out)})[p.sound]();
- const el=$('drums').children[i%8];if((i>>3)===bank){el.classList.add('hit');setTimeout(()=>el.classList.remove('hit'),120)}
+ const padElement=$('drums').children[i%8];if((i>>3)===bank&&padElement){padElement.classList.add('hit');setTimeout(()=>padElement.classList.remove('hit'),150)}
 }
 function voice(freq,type,attack,peak,out){const g=gain(0,out),f=ac.createBiquadFilter(),t=ac.currentTime;f.type='lowpass';f.frequency.value=1400;f.connect(g);g.gain.linearRampToValueAtTime(peak,t+attack);
  const os=[-8,0,8].map(c=>{const o=ac.createOscillator();o.type=type;o.frequency.value=freq;o.detune.value=c;o.connect(f);o.start();return o});
@@ -59,13 +61,14 @@ function midi({data}){
  const event=decodeMidiMessage(data);if(!event)return;
  if(event.type==='noteOn'){
   const {note:a,velocity:b,channel}=event;
-  if(learning&&target!==null){S.pads[target].note=a;target=null;save();draw();return}
-  // By default every MIDI note is a keyboard note. Pads only take over notes on channel 10 when explicitly enabled.
-  const i=S.ch10&&channel===9?S.pads.findIndex(p=>p.note===a):-1;
+  if(learning&&target!==null){S.pads[target].note=a;S.pads[target].channel=channel;const learned=target+1;target=null;save();draw();$('status').textContent='Pad '+learned+' vinculado à nota '+a+' · canal '+(channel+1);return}
+  // Pads use their learned MIDI channel (default channel 10), separate from keyboard notes on other channels.
+  const i=S.ch10!==false?S.pads.findIndex(p=>p.note===a&&(p.channel??9)===channel):-1;
   if(i>=0)return hit(i,b/127);
   window.__padStageVirtualKey?.(a,'midi-'+channel,true);
   held[a]?.(.2);held[a]=keyNote(a,b/127);
  }else if(event.type==='noteOff'){
+  if(S.ch10!==false&&S.pads.some(p=>p.note===event.note&&(p.channel??9)===event.channel))return;
   held[event.note]?.(.4);delete held[event.note];
   window.__padStageVirtualKey?.(event.note,'midi-'+event.channel,false);
  }else if(event.type==='controlChange'){
@@ -84,8 +87,9 @@ function midi({data}){
 }
 function setMix(k,v){S.mix[k]=v;if(bus[k])bus[k].gain.value=v;$('m_'+k).value=v;save()}
 function draw(){
- $('drums').replaceChildren(...S.pads.slice(bank*8,bank*8+8).map((p,j)=>{const i=bank*8+j,b=document.createElement('button');b.className='pad'+(target===i?' learn':'');b.style.setProperty('--c',p.color);b.textContent=p.name;
-  b.onpointerdown=async()=>{await init();if(learning){target=i;draw()}else if(editing)open(i);else hit(i)};return b}));
+ $('drums').replaceChildren(...S.pads.slice(bank*8,bank*8+8).map((p,j)=>{const i=bank*8+j,b=document.createElement('button');b.className='pad'+(target===i?' learn':'');b.style.setProperty('--c',p.color);b.style.setProperty('--pad-index',j);b.textContent=p.name;
+  const activate=async()=>{await init();if(learning){target=i;draw();$('status').textContent='Pad '+(i+1)+' selecionado · toque o pad físico do SMK-37'}else if(editing)open(i);else hit(i)};
+  b.onpointerdown=e=>{if(e.button!==undefined&&e.button!==0)return;e.preventDefault();activate()};b.onclick=e=>{if(e.detail===0)activate()};return b}));
  for(const k in S.mix)$('m_'+k).value=S.mix[k];
  $('bpm').value=S.bpm;$('timbre').value=S.timbre;$('set').replaceChildren(new Option('Carregar set…',''),...Object.keys(sets).map(n=>new Option(n)));
 }

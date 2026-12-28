@@ -219,3 +219,30 @@ Foi feita uma verificação adicional da SDK pública oficial SMK37 OPEN V01, qu
 Conclusão rigorosa: encontramos um **mecanismo interno de desenho** na SDK OPEN V01, mas ainda não encontramos um **handler de host→LCD** no V016 stock. Como OPEN V01 é outro firmware, a ausência de um comando no seu despachante não prova que o V016 não tenha um protocolo privado. Também não é seguro inventar um pacote SysEx e tratá-lo como protocolo válido.
 
 Próximo gate, antes de qualquer teste físico: identificar no binário V016 um handler USB/SysEx que aceite dados de imagem (ou comandos de desenho nativos), demonstrar no emulador que um único retângulo/quad­ro altera os pixels da LCD emulada e validar confirmação/erro e limites do payload. Só então o PadStage poderá enviar o primeiro quadro estático. Nenhum pacote gráfico desconhecido será transmitido ao teclado físico.
+
+
+### 7.10 Comparação real de pixels no framebuffer do emulador V016
+
+O workflow `52412605719` terminou com sucesso e executou duas sessões do mesmo pacote de fábrica V016 no emulador:
+
+1. sessão baseline, sem mensagem USB enviada;
+2. sessão de comparação, com apenas a consulta SysEx de identidade documentada, enviada aos 1200 ms.
+
+As duas sessões usaram `--shot 2600 --lcd-only` e `FM1_NO_PLAY=1`. O script leu os quadros PPM RGB 240×240 e comparou os valores RGB dos 57.600 pixels, não apenas a quantidade de comandos SPI/RAMWR.
+
+**Resultado medido:**
+- SHA-256 do framebuffer baseline: `79a68b60d7c6086c6bc0dea75ef3a2ee93f0f4584168f94470f57c7e744010dd`.
+- SHA-256 do framebuffer após a consulta: o mesmo valor.
+- Pixels alterados: **0 de 57.600 (0,000000%)**.
+- Canais RGB alterados: **0**.
+- Diferença absoluta média por canal: **0**.
+- Janelas RAMWR: 398 na baseline e 398 na sessão de consulta.
+- USB: consulta OUT observada aos 1200 ms; resposta IN observada aos 1202 ms.
+
+O workflow anexou o artefato `smk37-v016-framebuffer-pixel-diff` (artifact ID `18097529360`), contendo os dois quadros PPM, imagem de diferença, logs USB/LCD e resumo numérico.
+
+**Interpretação:** a consulta de identidade chega ao V016 e recebe uma resposta, mas não provoca alteração visual na LCD. A comparação confirma igualdade dos dois framebuffers nesse cenário. **Este ainda não é um teste de envio de imagem personalizada:** não há, até agora, um comando host→LCD identificado e validado no firmware V016 para transportar pixels ou pedir um desenho.
+
+Nenhum pacote gráfico experimental foi enviado ao SMK-37 físico. O teclado permanece intocado.
+
+**Próximo passo técnico:** rastrear no binário stock V016 o dispatcher da recepção USB-MIDI/SysEx e identificar um handler existente que encaminhe um payload de host para as rotinas da LCD. Só após encontrar esse caminho será possível construir uma mensagem de imagem fundamentada e reproduzi-la no emulador para observar uma alteração não nula no framebuffer. Não serão inventados comandos gráficos nem feitos testes físicos com bytes desconhecidos.

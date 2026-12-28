@@ -126,7 +126,7 @@ Resultado observado:
 - o firmware devolveu um quadro SysEx de resposta;
 - o emulador salvou um quadro da LCD emulada.
 
-A resposta recebida começa com `F0 00 32 45 58 01 00 40` e contém dados proprietários que ainda não foram decodificados para texto de identidade. Portanto, o teste confirma **ida e volta USB-MIDI/SysEx no stock V016 em emulação**, mas não confirma a versão por texto nem controle gráfico. A consulta não solicita atualização ou gravação.
+A resposta recebida começa com `F0 00 32 45 58 01 00 40`. Após descompactar os bytes MIDI 7-bit, o payload contém o cabeçalho `00 59 11`, comprimento 27 e a identidade `SMK-37 Pro_016`, seguida de preenchimento zero. Portanto, o teste confirma **ida e volta USB-MIDI/SysEx e identificação do stock V016 em emulação**, mas não confirma controle gráfico. A consulta não solicita atualização ou gravação.
 
 ### 7.3 Alteração Android preparatória
 
@@ -160,3 +160,12 @@ O PadStage agora possui `identity-protocol.js`, que valida a moldura SysEx, reco
 Resultado do CI Android na branch de pesquisa (run `52408614794`): sucesso nos testes Node, na verificação da única mensagem MIDI de saída permitida e na compilação ` :app:compileDebugJavaWithJavac `. A aplicação não transmite comandos gráficos e não foi gerado APK para controlar a LCD.
 
 Essa etapa confirma identificação do modelo/firmware via USB no emulador. Ela não prova capacidade de escrever pixels na LCD.
+
+
+### 7.6 Primeira observação dinâmica de candidatos
+
+O workflow `52409468574` executou o firmware stock V016 no emulador com USB anexado e a consulta de identidade. O emulador confirmou a enumeração `SMK-37 Pro`, recebeu uma mensagem USB-OUT e devolveu mensagens USB-IN. Também registrou 491 janelas RAMWR da LCD durante os 2,5 segundos da sessão.
+
+Porém, os três endereços de instrução inicialmente escolhidos como candidatos (`0x02009956`, `0x02011424` e `0x0202DE7C`) não foram atingidos pelos breakpoints nessa sessão. Isso significa que os endereços/hipóteses iniciais ainda não identificam pontos de execução úteis nesse cenário; não é evidência de uma chamada gráfica nem de que o comando de identidade alterou a tela.
+
+Foi preparada uma comparação seguinte, run `52409816220`, com a mesma duração, primeiro sem SysEx e depois com a consulta de identidade, observando entradas de funções candidatas do caminho MIDI/USB e do desenho LCD. O objetivo é separar atualizações normais da interface das atualizações relacionadas à mensagem USB.

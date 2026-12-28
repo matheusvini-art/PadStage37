@@ -241,6 +241,34 @@ page_replacement = """                pageReady = true;
 if page_replacement not in activity:
     activity = replace_once(activity, page_anchor, page_replacement, "MIDI flush after page ready")
 
+queue_cleanup = """    private void removePendingMidiEventsForDevice(int deviceId) {
+        synchronized (midiPendingEvents) {
+            java.util.Iterator<String> iterator = midiPendingEvents.iterator();
+            while (iterator.hasNext()) {
+                String encoded = iterator.next();
+                try {
+                    if (new JSONObject(encoded).optInt("deviceId", -1) == deviceId) iterator.remove();
+                } catch (org.json.JSONException malformed) {
+                    iterator.remove();
+                }
+            }
+        }
+    }
+
+"""
+if "private void removePendingMidiEventsForDevice(int deviceId)" not in activity:
+    activity = replace_once(activity, "    private void disconnectMidi(int id) {",
+                             queue_cleanup + "    private void disconnectMidi(int id) {",
+                             "MIDI disconnect queue cleanup")
+disconnect_anchor = """    private void disconnectMidi(int id) {
+        wantedDevices.remove(id);"""
+disconnect_replacement = """    private void disconnectMidi(int id) {
+        removePendingMidiEventsForDevice(id);
+        wantedDevices.remove(id);"""
+if disconnect_replacement not in activity:
+    activity = replace_once(activity, disconnect_anchor, disconnect_replacement,
+                             "Discard queued events from disconnected MIDI device")
+
 activity_path.write_text(activity)
 
 

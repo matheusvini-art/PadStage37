@@ -21,6 +21,8 @@ O app envia um MIDI Control Change reservado:
 
 O firmware consome essa mensagem antes do roteador de instrumentos e MIDI Thru. Ela não é enviada ao sintetizador, não altera knobs/faders e não mexe na fila de áudio. Notas recebidas e notas físicas do próprio SMK atualizam a reação visual. A atualização do LCD ocorre na thread de tela, não na callback MIDI.
 
+Depois de compor e enviar todas as faixas de tela pela rotina DMA, o firmware compatível responde com **CC118 no canal 16** (`0xBF`, controller 118), usando o valor aplicado (0–4) ou 127 para a interface original. O app só mostra a LCD como confirmada quando recebe essa resposta. Uma gravação MIDI bem-sucedida do CC119 na porta USB não prova que os pixels mudaram.
+
 ## Base de firmware e limitação importante
 
 A integração alvo é o repositório oficial aberto da M‑VAVE: [m-vave/smk37_open](https://github.com/m-vave/smk37_open), que contém o driver real da LCD, o processamento das teclas e o ambiente de build do SMK-37 Pro/Elite.

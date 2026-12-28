@@ -568,6 +568,7 @@ jobs:
       - name: Validar integração nativa e bridge MIDI
         run: |
           python3 -m py_compile scripts/patch-midi-bridge.py
+          echo 'Validando bridge MIDI empacotado e MainActivity reconstruída'
           node --check app/src/main/assets/bridge.js
           node scripts/midi-bridge-tests.mjs
 

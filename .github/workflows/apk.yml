@@ -534,12 +534,6 @@ jobs:
       - name: Executar quality gates comerciais estáticos
         run: node scripts/quality-gates.mjs
 
-      - name: Validar integração nativa e bridge MIDI
-        run: |
-          python3 -m py_compile scripts/patch-midi-bridge.py
-          node --check bridge.js
-          node scripts/midi-bridge-tests.mjs
-
       - name: Testar decodificação do protocolo MIDI
         run: node scripts/midi-protocol-tests.mjs
 
@@ -570,6 +564,12 @@ jobs:
           set -euo pipefail
           mkdir -p app/src/main/assets
           cp index.html style.css responsive.css app.js bridge.js pro.js plus.js faders.js knobs.js native-audio.js final.js ui.js extra.js runtime.js design.css ui.css plus.css sw.js manifest.json icon.svg app/src/main/assets/
+
+      - name: Validar integração nativa e bridge MIDI
+        run: |
+          python3 -m py_compile scripts/patch-midi-bridge.py
+          node --check app/src/main/assets/bridge.js
+          node scripts/midi-bridge-tests.mjs
 
       - name: Conferir metadados e empacotar a fonte reconstruída
         shell: bash

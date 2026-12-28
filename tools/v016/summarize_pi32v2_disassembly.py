@@ -16,7 +16,7 @@ TARGETS = {
 
 
 def pc_of(line: str) -> int | None:
-    match = re.match(r"\s*\d+:\s+([0-9a-fA-F]+):", line)
+    match = re.search(r"(?<![0-9A-Za-z])(?:0x)?([0-9a-fA-F]{6,8}):(?:\s|$)", line)
     return int(match.group(1), 16) if match else None
 
 

@@ -46,6 +46,7 @@ def main() -> None:
 /* Cross-task request/state: no LCD drawing occurs in the MIDI callback. */
 static volatile uint8_t lcd_animation_request = 255u;
 static volatile uint8_t lcd_animation_ack_pending = 255u;
+static volatile uint8_t lcd_animation_wait_for_paint;
 static volatile uint8_t lcd_animation_note = 255u;
 static volatile uint8_t lcd_animation_velocity;
 static volatile uint32_t lcd_animation_note_until;
@@ -134,6 +135,19 @@ static void draw_lcd_animation(void)
     )
     screen = replace_once(
         screen,
+        "    paint_rendering = 0;\n    cache = &saved_cache;\n}",
+        "    paint_rendering = 0;\n    cache = &saved_cache;\n"
+        "    if (lcd_animation_wait_for_paint) {\n"
+        "        unsigned busy = fm1_screen_pending() != 0;\n"
+        "        for (unsigned b = 0; b < PAINT_BANDS && !busy; ++b)\n"
+        "            if (paint_left[b] < paint_right[b]) busy = 1;\n"
+        "        if (!busy) lcd_animation_wait_for_paint = 0u;\n"
+        "    }\n"
+        "}",
+        "wait for submitted LCD bands and DMA",
+    )
+    screen = replace_once(
+        screen,
         "void groove_screen_init(void)\n{\n    smk37_controls_reset();",
         """void groove_screen_init(void)
 {
@@ -141,6 +155,7 @@ static void draw_lcd_animation(void)
     lcd_animation_mode = 255u;
     lcd_animation_static_marked_mode = 255u;
     lcd_animation_static_pending = 0u;
+    lcd_animation_wait_for_paint = 0u;
     lcd_animation_note = 255u;
     lcd_animation_velocity = 0u;
     lcd_animation_note_until = 0u;
@@ -156,10 +171,11 @@ static void draw_lcd_animation(void)
         lcd_animation_static_marked_mode = 255u;
         lcd_animation_static_pending = lcd_animation_mode < PS37_LCD_ANIM_COUNT
             ? ((1UL << PAINT_BANDS) - 1UL) : 0UL;
+        lcd_animation_wait_for_paint = 1u;
         saved_cache.shown_page = ~0U;
     }
-    /* Acknowledge only from the screen/control task, after it applies the mode. */
-    if (lcd_animation_ack_pending != 255u) {
+    /* Wait until the painter and the physical DMA transfer have finished. */
+    if (lcd_animation_ack_pending != 255u && !lcd_animation_wait_for_paint) {
         uint8_t ack[3] = {0xbfU, 118U, lcd_animation_ack_pending};
         if (fm1_midi_send_port(FM1_MIDI_USB, ack, sizeof ack) == 0)
             lcd_animation_ack_pending = 255u;

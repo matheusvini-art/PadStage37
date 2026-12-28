@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PadStage 37 — Simulador LCD</title>
+<style>
+:root{color-scheme:dark;--bg:#090d12;--panel:#121a22;--line:#263642;--lime:#c7f36b;--cyan:#62d9d0;--muted:#8da0aa}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 0,#1a2931,#090d12 58%);color:#edf4ef;font:14px/1.4 system-ui,Segoe UI,sans-serif;min-height:100vh;padding:24px}
+main{max-width:920px;margin:auto}.top{display:flex;justify-content:space-between;gap:16px;align-items:center;margin-bottom:20px}.eyebrow{color:var(--lime);font-size:11px;letter-spacing:.18em;font-weight:800}.top h1{font-size:24px;margin:3px 0}.tag{border:1px solid #526746;color:var(--lime);padding:6px 10px;border-radius:99px;font-size:11px}
+.layout{display:grid;grid-template-columns:minmax(280px,360px) 1fr;gap:22px;align-items:start}.device,.controls{background:linear-gradient(160deg,#18232c,#0e151c);border:1px solid var(--line);border-radius:22px;padding:18px;box-shadow:0 22px 70px #0008}
+.device-head{display:flex;justify-content:space-between;color:var(--muted);font-size:10px;letter-spacing:.12em;margin:0 2px 12px}.screen-wrap{background:#020607;border:7px solid #34434a;border-radius:14px;padding:8px;box-shadow:inset 0 0 24px #000;max-width:280px;margin:auto}
+canvas{display:block;width:100%;height:auto;image-rendering:pixelated;background:#071116;border-radius:4px}.device-foot{display:flex;justify-content:space-between;margin-top:13px;color:var(--muted);font-size:10px}
+.controls h2{font-size:15px;margin:0 0 5px}.hint{color:var(--muted);font-size:12px;margin:0 0 15px}.group{border-top:1px solid var(--line);padding:14px 0}.group:first-of-type{border-top:0}.group-title{font-size:10px;letter-spacing:.13em;color:var(--cyan);font-weight:800;margin-bottom:9px}
+button{font:inherit;color:#eaf2ec;background:#1b2a33;border:1px solid #344a55;border-radius:10px;padding:10px 12px;cursor:pointer;transition:transform .12s,border-color .12s,background .12s}button:hover{border-color:var(--lime);background:#263a3e}button:active{transform:scale(.96)}button.active{background:#304522;border-color:var(--lime);color:var(--lime)}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row button{flex:1;min-width:70px}.knobs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.knob{display:grid;gap:5px;text-align:center}.knob button{padding:10px 3px}.knob small{color:var(--muted);font-size:10px}.pads{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}.pads button{padding:13px 3px;font-weight:800}.pads button:nth-child(4n+1){border-color:#477d9c}.pads button:nth-child(4n+2){border-color:#7c659e}.pads button:nth-child(4n+3){border-color:#9c7444}.pads button:nth-child(4n){border-color:#4b8a72}
+.note-row{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.note-row button{padding:12px 0 8px;background:#dce5dd;color:#142027;border:0;border-radius:4px 4px 8px 8px;font-size:10px}.note-row button.black{background:#26353a;color:#e8f0e9}.note-row button.active{background:var(--lime);color:#10180b}
+.status{font-size:11px;color:var(--muted);margin-top:12px;min-height:16px}.disclaimer{margin-top:20px;color:#91a2a8;font-size:11px;max-width:760px}
+@media(max-width:700px){body{padding:14px}.layout{grid-template-columns:1fr}.device{max-width:420px;width:100%;margin:auto}.top{align-items:flex-start}.top h1{font-size:20px}}
+</style></head>
+<body><main>
+<header class="top"><div><div class="eyebrow">PADSTAGE 37 / HARDWARE LAB</div><h1>Simulador da LCD — SMK-37 Pro</h1><div style="color:var(--muted);font-size:12px">Protótipo visual interativo · V016 como referência</div></div><span class="tag">SIMULAÇÃO · NÃO GRAVA FIRMWARE</span></header>
+<section class="layout">
+<div class="device"><div class="device-head"><span>SMK-37 PRO</span><span>DISPLAY PREVIEW</span></div><div class="screen-wrap"><canvas id="lcd" width="240" height="240" aria-label="Prévia simulada da tela LCD"></canvas></div><div class="device-foot"><span>PADSTAGE UI CONCEPT</span><span id="fps">EVENT UI</span></div></div>
+<div class="controls"><h2>Central de testes</h2><p class="hint">Acione os controles para ver feedback e animações na tela simulada.</p>
+<div class="group"><div class="group-title">PÁGINAS DA LCD</div><div class="row"><button class="active" data-page="home">Performance</button><button data-page="pads">Pads</button><button data-page="control">Controles</button></div></div>
+<div class="group"><div class="group-title">TECLAS — NOTAS DE TESTE</div><div class="note-row" id="notes"><button data-note="C">C</button><button data-note="D">D</button><button data-note="E">E</button><button class="black" data-note="F#">F#</button><button data-note="G">G</button><button data-note="A">A</button><button data-note="B">B</button></div></div>
+<div class="group"><div class="group-title">PADS 1–16</div><div class="pads" id="pads"></div></div>
+<div class="group"><div class="group-title">ENCODERS K1–K8</div><div class="knobs" id="knobs"></div></div>
+<div class="group"><div class="group-title">SISTEMA</div><div class="row"><button id="splash">Reproduzir inicialização</button><button id="reset">Reiniciar tela</button></div><div class="status" id="status" aria-live="polite">Pronto para simular eventos.</div></div>
+</div></section>
+<p class="disclaimer">Este simulador demonstra somente o conceito gráfico e os estados de interação. Não está conectado ao teclado real, não mede desempenho do hardware e não altera o firmware V016. Os rótulos e valores são dados fictícios de demonstração.</p>
+</main>
+<script>
+(()=>{'use strict';
+const canvas=document.getElementById('lcd'),ctx=canvas.getContext('2d'),status=document.getElementById('status');
+const S={page:'home',note:null,pad:null,knob:1,value:64,flash:0,boot:1,phase:0,activity:0};
+const colors={bg:'#071116',panel:'#102129',lime:'#c7f36b',cyan:'#62d9d0',white:'#edf5ee',muted:'#81979d',line:'#29434a'};
+function text(t,x,y,size=10,color=colors.white,weight='500'){ctx.fillStyle=color;ctx.font=weight+' '+size+'px system-ui, sans-serif';ctx.fillText(t,x,y)}
+function round(x,y,w,h,r,fill,stroke){ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.stroke()}}
+function bar(x,y,w,v){round(x,y,w,5,3,'#20343a');round(x,y,Math.max(2,w*v/127),5,3,colors.lime)}
+function draw(){
+ const c=ctx;c.fillStyle=colors.bg;c.fillRect(0,0,240,240);
+ c.fillStyle=colors.lime;c.fillRect(0,0,240,3);
+ text('PADSTAGE 37',12,18,11,colors.lime,'800');text('SMK-37 PRO',166,18,8,colors.muted);
+ c.strokeStyle=colors.line;c.beginPath();c.moveTo(12,26);c.lineTo(228,26);c.stroke();
+ if(S.boot>0){text('PADSTAGE',40,94,22,colors.white,'800');text('STAGE READY',70,116,9,colors.cyan,'700');round(32,142,176,5,3,'#20343a');round(32,142,176*(1-S.boot),3,2,colors.lime);text('INITIALIZING INTERFACE',48,166,8,colors.muted);S.boot=Math.max(0,S.boot-.025)}
+ else if(S.page==='home'){
+ text('PERFORMANCE',12,45,9,colors.cyan,'700');text('GRAND PIANO',12,76,19,colors.white,'800');text('MAIN LAYER  /  A',13,91,8,colors.muted);
+ round(12,105,216,49,7,colors.panel,colors.line);text('OUTPUT',22,120,8,colors.muted);bar(22,130,180,Math.min(127,28+S.activity*12));text(S.note?'NOTE '+S.note:'READY TO PLAY',22,145,8,S.note?colors.lime:colors.white,'700');
+ text('SUSTAIN',14,174,8,colors.muted);round(14,181,44,17,4,'#1d3437');text('OFF',26,193,8,colors.white,'700');
+ text('PITCH',83,174,8,colors.muted);round(83,181,58,17,4,'#1d3437');text('CENTER',94,193,8,colors.white,'700');
+ text('MOD',166,174,8,colors.muted);round(166,181,58,17,4,'#1d3437');text('0',191,193,8,colors.white,'700');
+ text('USB MIDI',13,220,8,colors.cyan,'700');text('V016 REF',177,220,8,colors.muted);
+ }else if(S.page==='pads'){
+ text('PAD PERFORMANCE',12,45,9,colors.cyan,'700');text('FX / ONE SHOTS',12,63,16,colors.white,'800');
+ for(let i=0;i<16;i++){let x=12+(i%4)*55,y=77+Math.floor(i/4)*32;let active=S.pad===i+1&&S.flash>0;round(x,y,47,25,4,active?colors.lime:'#14262d',active?colors.lime:'#36505a');text(String(i+1).padStart(2,'0'),x+16,y+16,9,active?colors.bg:colors.white,'800')}
+ text(S.pad?'PAD '+S.pad+' TRIGGERED':'SELECT A PAD',12,224,8,S.pad?colors.lime:colors.muted,'700');
+ }else{
+ text('CONTROL MONITOR',12,45,9,colors.cyan,'700');text('ENCODER K'+S.knob,12,78,22,colors.white,'800');text('LIVE PARAMETER',12,96,8,colors.muted);
+ round(12,111,216,54,7,colors.panel,colors.line);text('DEMO VALUE',22,129,8,colors.muted);text(String(S.value),22,153,22,colors.lime,'800');bar(83,145,130,S.value);
+ text('K1–K8  /  F1–F4',12,190,9,colors.cyan,'700');text('MAPPING NOT CONNECTED',12,207,8,colors.muted);
+ }
+ if(S.flash>0)S.flash=Math.max(0,S.flash-.06);
+ if(S.activity>0)S.activity=Math.max(0,S.activity-.04);
+ S.phase+=.04;
+ requestAnimationFrame(draw);
+}
+function say(msg){status.textContent=msg}
+document.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>{S.page=b.dataset.page;S.note=null;document.querySelectorAll('[data-page]').forEach(x=>x.classList.toggle('active',x===b));say('Página alterada: '+b.textContent+'.')}));
+document.querySelectorAll('[data-note]').forEach(b=>{b.addEventListener('pointerdown',()=>{S.note=b.dataset.note;S.activity=1;S.flash=1;say('Evento de tecla simulado: '+S.note)});b.addEventListener('pointerup',()=>{S.note=null});b.addEventListener('pointerleave',()=>{S.note=null})});
+const pads=document.getElementById('pads');for(let i=1;i<=16;i++){let b=document.createElement('button');b.textContent=String(i).padStart(2,'0');b.addEventListener('click',()=>{S.page='pads';S.pad=i;S.flash=1;document.querySelectorAll('[data-page]').forEach(x=>x.classList.toggle('active',x.dataset.page==='pads'));say('Pad '+i+' acionado — brilho de feedback animado.');});pads.appendChild(b)}
+const knobs=document.getElementById('knobs');for(let i=1;i<=8;i++){let d=document.createElement('div');d.className='knob';let b=document.createElement('button');b.textContent='K'+i;b.addEventListener('click',()=>{S.page='control';S.knob=i;S.value=(S.value+13+i*3)%128;S.activity=1;document.querySelectorAll('[data-page]').forEach(x=>x.classList.toggle('active',x.dataset.page==='control'));say('Encoder K'+i+' alterado. Valor demonstrativo: '+S.value);});let sm=document.createElement('small');sm.textContent='ENCODER';d.append(b,sm);knobs.appendChild(d)}
+document.getElementById('splash').addEventListener('click',()=>{S.boot=1;S.page='home';S.note=null;S.pad=null;document.querySelectorAll('[data-page]').forEach(x=>x.classList.toggle('active',x.dataset.page==='home'));say('Animação de inicialização reproduzida.')});
+document.getElementById('reset').addEventListener('click',()=>{S.page='home';S.note=null;S.pad=null;S.knob=1;S.value=64;S.flash=0;S.boot=0;document.querySelectorAll('[data-page]').forEach(x=>x.classList.toggle('active',x.dataset.page==='home'));say('Tela reiniciada para o estado inicial.')});
+draw();
+})();
+</script></body></html>

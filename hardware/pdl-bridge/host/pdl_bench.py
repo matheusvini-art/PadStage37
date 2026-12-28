@@ -101,7 +101,7 @@ def main() -> int:
             kind, _response_sequence, response_session, payload = read_frame(port, 3.0)
             if kind != T_HELLO_ACK or response_session != session_id:
                 raise RuntimeError("device did not return a matching HELLO_ACK")
-            if len(payload) < 8 or payload[6] != 1:
+            if len(payload) < 8 or payload[7] != 1:
                 raise RuntimeError("device is not identified as the isolated bench panel")
             width = payload[2] | (payload[3] << 8)
             height = payload[4] | (payload[5] << 8)

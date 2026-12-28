@@ -39,6 +39,13 @@ assert.match(engine, /AudioTrack/, 'Motor não usa AudioTrack.');
 assert.match(engine, /renderLoop/, 'Loop de renderização do áudio ausente.');
 assert.match(engine, /String diagnostics\(\)/, 'Diagnóstico nativo do áudio ausente.');
 assert.match(engine, /getUnderrunCount\(\)/, 'Contador de underruns do AudioTrack ausente.');
+assert.ok(engine.includes('AudioAttributes.USAGE_MEDIA'), 'AudioTrack deve usar a categoria de mídia.');
+assert.ok(engine.includes('Build.VERSION.SDK_INT >= 26'), 'Modo low-latency precisa de fallback para Android 24/25.');
+const nativeAudio = readFileSync('native-audio.js', 'utf8');
+assert.ok(nativeAudio.includes('Android.selectOutput(id)'), 'Seletor de saída não chama o gerenciador nativo existente.');
+assert.ok(nativeAudio.includes('Android.routedOutput()'), 'A interface não consulta a rota efetiva.');
+assert.ok(nativeAudio.includes('Android ainda não confirmou a rota solicitada'), 'A interface não informa falha de confirmação da rota.');
+
 assert.match(activity, /audioStats\(\)/, 'Ponte de métricas nativas ausente.');
 
 assert.ok(app.includes('function decodeMidiMessage(data)'), 'Decoder de protocolo MIDI ausente.');

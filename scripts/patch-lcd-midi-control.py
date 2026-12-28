@@ -74,6 +74,23 @@ def main() -> None:
         ])
         source = source[:match.start()] + lcd_open + source[match.end():]
 
+    if "window.__padStageLcdAck" not in source:
+        ack_receiver = r'''    private void sendMidiEvent(int deviceId, int portIndex, int[] values) {
+        /* CC118/channel 16 is reserved for the LCD firmware's applied-mode acknowledgement. */
+        if (openLcdInputPorts.containsKey(deviceId) && values != null
+                && values.length == 3 && values[0] == 0xbf && values[1] == 118) {
+            int mode = values[2];
+            if (mode == 127 || (mode >= 0 && mode <= 4)) {
+                ui.post(() -> js("window.__padStageLcdAck&&window.__padStageLcdAck(" + mode + ")"));
+            }
+            return;
+        }
+'''
+        source = once(source,
+                      "    private void sendMidiEvent(int deviceId, int portIndex, int[] values) {",
+                      ack_receiver,
+                      "SMK-37 LCD firmware acknowledgement receiver")
+
     if "private int sendLcdAnimationNow(int mode)" not in source:
         send_method = r'''
     private int sendLcdAnimationNow(int mode) {
@@ -136,7 +153,7 @@ def main() -> None:
                       "Android JavaScript LCD command bridge")
 
     ACTIVITY.write_text(source, encoding="utf-8")
-    print("Android bridge patched: selectable LCD animation command via CC119/channel 16.")
+    print("Android bridge patched: CC119 LCD command and CC118 applied-mode acknowledgement.")
 
 
 if __name__ == "__main__":

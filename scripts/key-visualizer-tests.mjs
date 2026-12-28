@@ -1,3 +1,4 @@
+// Regression coverage for the five selectable, MIDI-driven key feedback effects.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 

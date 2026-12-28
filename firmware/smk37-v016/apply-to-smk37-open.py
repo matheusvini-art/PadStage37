@@ -50,7 +50,8 @@ static volatile uint8_t lcd_animation_note = 255u;
 static volatile uint8_t lcd_animation_velocity;
 static volatile uint32_t lcd_animation_note_until;
 static uint8_t lcd_animation_mode = 255u;
-static uint8_t lcd_animation_drawn_mode = 255u;
+static uint8_t lcd_animation_static_marked_mode = 255u;
+static uint32_t lcd_animation_static_pending;
 """,
         "LCD animation state",
     )
@@ -72,8 +73,14 @@ static void draw_lcd_animation(void)
         lcd_animation_velocity = 0u;
     }
 
-    /* Repaint the full layout only when entering/changing animation mode. */
-    if (lcd_animation_drawn_mode != lcd_animation_mode) {
+    /* Mark the full refresh once per mode change. During DMA painting, render
+     * static content only for the band currently being submitted. */
+    if (!paint_rendering && lcd_animation_static_marked_mode != lcd_animation_mode) {
+        paint_fill(0, 0, FM1_SCREEN_WIDTH, FM1_SCREEN_HEIGHT, BACK);
+        lcd_animation_static_marked_mode = lcd_animation_mode;
+    }
+    if (paint_rendering &&
+        (lcd_animation_static_pending & (1UL << (paint_top / PAINT_ROWS)))) {
         paint_fill(0, 0, FM1_SCREEN_WIDTH, FM1_SCREEN_HEIGHT, BACK);
         paint_fill(0, 0, FM1_SCREEN_WIDTH, 40, PANEL);
         text(8, 7, "PADSTAGE 37", 1, ACCENT, PANEL);
@@ -84,7 +91,6 @@ static void draw_lcd_animation(void)
         paint_fill(0, 198, FM1_SCREEN_WIDTH, 42, PANEL);
         text(8, 207, "HOME OR APP TO EXIT", 1, TEXT, PANEL);
         text(8, 224, "SMK-37 PRO  /  LIVE DISPLAY", 1, DIM, PANEL);
-        lcd_animation_drawn_mode = lcd_animation_mode;
     }
 
     /* The 144-pixel animation canvas occupies the central display area.
@@ -121,12 +127,20 @@ static void draw_lcd_animation(void)
     )
     screen = replace_once(
         screen,
+        "        paint_left[band] = FM1_SCREEN_WIDTH;\n        paint_right[band] = 0;\n        paint_priority &= ~(1U << band);",
+        "        paint_left[band] = FM1_SCREEN_WIDTH;\n        paint_right[band] = 0;\n        paint_priority &= ~(1U << band);\n"
+        "        lcd_animation_static_pending &= ~(1UL << band);",
+        "static LCD band completion",
+    )
+    screen = replace_once(
+        screen,
         "void groove_screen_init(void)\n{\n    smk37_controls_reset();",
         """void groove_screen_init(void)
 {
     lcd_animation_request = 255u;
     lcd_animation_mode = 255u;
-    lcd_animation_drawn_mode = 255u;
+    lcd_animation_static_marked_mode = 255u;
+    lcd_animation_static_pending = 0u;
     lcd_animation_note = 255u;
     lcd_animation_velocity = 0u;
     lcd_animation_note_until = 0u;
@@ -139,19 +153,22 @@ static void draw_lcd_animation(void)
         """    uint32_t now = fm1_millis(), key_down = controls.keys & ~previous_keys;
     if (lcd_animation_request != lcd_animation_mode) {
         lcd_animation_mode = lcd_animation_request;
-        lcd_animation_drawn_mode = 255u;
+        lcd_animation_static_marked_mode = 255u;
+        lcd_animation_static_pending = lcd_animation_mode < PS37_LCD_ANIM_COUNT
+            ? ((1UL << PAINT_BANDS) - 1UL) : 0UL;
         saved_cache.shown_page = ~0U;
     }
     /* Acknowledge only from the screen/control task, after it applies the mode. */
     if (lcd_animation_ack_pending != 255u) {
         uint8_t ack[3] = {0xbfU, 118U, lcd_animation_ack_pending};
-        (void)fm1_midi_send_port(FM1_MIDI_USB, ack, sizeof ack);
-        lcd_animation_ack_pending = 255u;
+        if (fm1_midi_send_port(FM1_MIDI_USB, ack, sizeof ack) == 0)
+            lcd_animation_ack_pending = 255u;
     }
     /* HOME is a hardware escape hatch; all other original controls still run. */
     if (lcd_animation_mode < PS37_LCD_ANIM_COUNT &&
         (controls.buttons & BUTTON(HOME)) && !(previous_buttons & BUTTON(HOME))) {
         lcd_animation_request = 255u;
+        lcd_animation_ack_pending = 127u;
     }
 """,
         "LCD animation request handoff",

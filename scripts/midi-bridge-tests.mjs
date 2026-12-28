@@ -12,8 +12,10 @@ for (const token of ['DETECTED_NO_OUTPUT_PORT', 'OPEN_FAILED', 'NO_RECEIVER', 's
 }
 
 const status = { textContent: '', title: '' };
+const android = { scan() {} };
 const sandbox = {
-  window: { Android: { scan() {} }, setTimeout, __devices: null },
+  Android: android,
+  window: { Android: android, setTimeout, __devices: null },
   navigator: {},
   document: { getElementById: id => id === 'status' ? status : null },
   performance: { now: () => 12.5 },

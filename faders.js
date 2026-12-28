@@ -14,7 +14,7 @@ const rows=[1,2,3,4].map(n=>{const sel=el('select'),r=el('input',{type:'range',m
  learn.onclick=async()=>{await init();waiting='f'+n;learn.textContent='Mova o fader '+n};
  box.append(el('label',{},'Fader '+n,sel),el('label',{},r,learn));return {sel,r,learn}});
 const ch=el('input',{type:'checkbox'});ch.onchange=()=>{S.ch10=ch.checked;save()};
-box.append(el('label',{},'Pads do teclado usam o canal 10',ch));
+box.append(el('label',{},'Habilitar entrada MIDI dos pads (canal aprendido ou canal 10 padrão)',ch));
 const fill=()=>{rows.forEach((o,i)=>{const l=layers()[i];o.sel.value=l.t;o.r.value=l.v;o.learn.textContent='Aprender fader'});ch.checked=!!S.ch10};
 const mix1=setMix;setMix=(k,v)=>{if(!/^f[1-4]$/.test(k))return mix1(k,v);const i=k[1]-1;layers()[i].v=v;rows[i].r.value=v;if(bus[k])bus[k].gain.value=v;save()};
 const draw1=draw;draw=()=>{draw1();fill();if(bus.f1)layers().forEach((l,i)=>bus['f'+(i+1)].gain.value=l.v)};

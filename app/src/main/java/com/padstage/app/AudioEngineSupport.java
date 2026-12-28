@@ -152,10 +152,8 @@ final class AudioEngineSupport {
                 int out = 44 + frame * CHANNELS * 2;
                 putShort(wav, out, chunk[inChunk]);
                 putShort(wav, out + 2, chunk[inChunk + 1]);
-                if ((frame + 1) % chunkFrames == 0 || frame + 1 == frames) {
-                    // Allow completed chunks to be reclaimed while the WAV is assembled.
-                    chunks[chunkIndex] = null;
-                }
+                // Keep published chunks stable while the audio producer may still
+                // finish one in-flight block after the UI requests a snapshot.
             }
             return wav;
         }

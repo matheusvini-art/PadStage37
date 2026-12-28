@@ -25,9 +25,9 @@ def patch_engine() -> None:
 
     source = once(
         source,
-        "import java.util.concurrent.ConcurrentLinkedQueue;",
-        "import java.util.concurrent.ConcurrentLinkedQueue;",
-        "ConcurrentLinkedQueue import verification",
+        "import java.util.concurrent.ConcurrentLinkedQueue;\\n",
+        "",
+        "Remove obsolete unbounded queue import",
     )
     source = once(
         source,
@@ -219,7 +219,7 @@ def patch_engine() -> None:
     source = once(
         source,
         "        float frequency, endFrequency, amplitude, pan, pitch, bright;",
-        "        float frequency, endFrequency, amplitude, pan, panLeft, panRight, pitch, bright;",
+        "        float frequency, endFrequency, amplitude, pan, panLeft = .70710678f, panRight = .70710678f, pitch, bright;",
         "Cached voice pan gains",
     )
     source = once(
@@ -329,6 +329,18 @@ def patch_engine() -> None:
     )
 
     # A listener/UI problem must never be allowed to terminate the render loop.
+    source = once(
+        source,
+        "    @Override public void close() { stopTrack(); samples.clear(); }",
+        "    @Override public void close() {\n"
+        "        recording = false;\n"
+        "        recordingBuffer = null;\n"
+        "        stopTrack();\n"
+        "        samples.clear();\n"
+        "    }",
+        "Release recording memory on engine close",
+    )
+
     source = once(
         source,
         "    private void report(String text) { if (listener != null) listener.onAudioError(text); }",
@@ -474,6 +486,17 @@ def patch_activity() -> None:
     )
 
     path.write_text(source, encoding="utf-8")
+
+
+    # Include engine queue pressure in the existing hidden diagnostics panel.
+    final_path = Path("final.js")
+    final_source = final_path.read_text(encoding="utf-8")
+    metric_anchor = " · pads '+x.activePadVoices+'/32 · cortes '+x.voiceSteals"
+    metric_replacement = " · pads '+x.activePadVoices+'/32 · fila '+x.pendingAudioCommands"
+    metric_replacement += ' · descartados '+x.droppedAudioCommands+' · pânicos '+x.commandOverflowPanics'
+    metric_replacement += " · cortes '+x.voiceSteals"
+    final_source = once(final_source, metric_anchor, metric_replacement, "Audio queue diagnostics UI")
+    final_path.write_text(final_source, encoding="utf-8")
 
 
 def main() -> None:

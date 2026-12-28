@@ -58,6 +58,17 @@ Referências oficiais:
 
 O v16 é uma versão de avaliação técnica/debug. O build aprovado não substitui a homologação física, a assinatura de release, a revisão jurídica de licenças e a validação visual em Android 16.
 
+
+## Entregas técnicas v16
+
+- Diagnóstico nativo do AudioTrack: underruns, buffer, tempo de renderização, carga relativa ao bloco, vozes ativas e cortes por limite de polifonia.
+- Decoder MIDI com Note On/Off, velocity zero, CC, Program Change, Channel Pressure, Polyphonic Aftertouch e Pitch Bend.
+- Teclado virtual de 37 teclas (C3–C6), com geometria correta, toque contínuo e feedback de notas MIDI.
+- Backup com schemaVersion, compatibilidade com backups legados e validação de estrutura/tamanho.
+- Migração para API 36, AGP 8.10.1, Gradle 8.11.1, edge-to-edge e Activity redimensionável.
+
+O v16 é uma versão de avaliação técnica/debug. O build aprovado não substitui a homologação física, a assinatura de release, a revisão jurídica de licenças e a validação visual em Android 16.
+
 ## Próximas etapas obrigatórias
 
 1. Homologar conexão, notas, velocity, sustain, pitch bend, aftertouch, CCs, faders e K1–K8 com o SMK37 real.

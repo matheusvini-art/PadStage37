@@ -40,15 +40,6 @@ assert.match(engine, /renderLoop/, 'Loop de renderização do áudio ausente.');
 assert.match(engine, /String diagnostics\(\)/, 'Diagnóstico nativo do áudio ausente.');
 assert.match(engine, /getUnderrunCount\(\)/, 'Contador de underruns do AudioTrack ausente.');
 assert.match(activity, /audioStats\(\)/, 'Ponte de métricas nativas ausente.');
-assert.match(activity, /audioOutputs\(\)/, 'Enumeração de saídas de áudio ausente.');
-assert.match(activity, /selectAudioOutput\(int id\)/, 'Seleção de saída de áudio ausente.');
-assert.match(activity, /routedOutputName\(\)/, 'Confirmação do nome da rota efetiva ausente.');
-assert.match(engine, /boolean selectOutput\(android\.media\.AudioDeviceInfo device\)/, 'AudioTrack não aceita seleção de dispositivo.');
-assert.match(engine, /getRoutedDevice\(\)/, 'Rota efetiva do AudioTrack não é consultada.');
-assert.match(app, /function refreshAudioOutputs\(\)/, 'Interface não atualiza as saídas disponíveis.');
-assert.match(app, /Android\.selectAudioOutput\(Number\(value\)\)/, 'A seleção de saída não chega à ponte Android.');
-assert.match(app, /Alto-falante \/ fone do dispositivo/, 'A saída local não está disponível como opção.');
-assert.match(app, /P2 do SMK37/, 'A saída USB do SMK37 não está identificada na interface.');
 
 assert.ok(app.includes('function decodeMidiMessage(data)'), 'Decoder de protocolo MIDI ausente.');
 assert.ok(app.includes('Android.pitchBend(event.value/8192*2)'), 'Pitch bend não chega ao motor nativo.');

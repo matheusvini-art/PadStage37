@@ -1,6 +1,6 @@
 const $=id=>document.getElementById(id), SOUNDS=['kick','snare','clap','hat','open','tom','ride','808'];
 const COL=['#ff5c5c','#ff8a3d','#ffd23f','#5ee27a','#38d6d0','#4f9dff','#a77bff','#ff6fb5'];
-const def=()=>({pads:[...Array(16)].map((_,i)=>({name:SOUNDS[i%8].toUpperCase(),color:COL[i%8],sound:SOUNDS[i%8],vol:1,pitch:i<8?1:1.35,note:36+i,channel:9})),mix:{master:.8,drums:.9,pad:.5,delay:.15,reverb:.25,ambiencia:.2},cc:{},ch10:true,bpm:90,timbre:'sawtooth'});
+const def=()=>({pads:[...Array(16)].map((_,i)=>({name:SOUNDS[i%8].toUpperCase(),color:COL[i%8],sound:SOUNDS[i%8],vol:1,pitch:i<8?1:1.35,note:36+i,cc:null,channel:9})),mix:{master:.8,drums:.9,pad:.5,delay:.15,reverb:.25,ambiencia:.2},cc:{},ch10:true,bpm:90,timbre:'sawtooth'});
 const load=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}};
 const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 let S=load('state')||def(), sets=load('sets')||{}, ac, bus={}, noise, bank=0, learning=false, target=null, editing=false, cur=0, drone=null, timer=null;
@@ -61,7 +61,7 @@ function midi({data}){
  const event=decodeMidiMessage(data);if(!event)return;
  if(event.type==='noteOn'){
   const {note:a,velocity:b,channel}=event;
-  if(learning&&target!==null){S.pads[target].note=a;S.pads[target].channel=channel;const learned=target+1;target=null;save();draw();$('status').textContent='Pad '+learned+' vinculado à nota '+a+' · canal '+(channel+1);return}
+  if(learning&&Number.isInteger(target)){const index=target;S.pads.forEach((p,j)=>{if(j!==index&&p.note===a&&(p.channel??9)===channel)p.note=null});S.pads[index].note=a;S.pads[index].cc=null;S.pads[index].channel=channel;target=null;save();draw();$('status').textContent='Pad '+(index+1)+' vinculado à nota '+a+' · canal '+(channel+1);return}
   // Pads use their learned MIDI channel (default channel 10), separate from keyboard notes on other channels.
   const i=S.ch10!==false?S.pads.findIndex(p=>p.note===a&&(p.channel??9)===channel):-1;
   if(i>=0)return hit(i,b/127);
@@ -72,7 +72,14 @@ function midi({data}){
   held[event.note]?.(.4);delete held[event.note];
   window.__padStageVirtualKey?.(event.note,'midi-'+event.channel,false);
  }else if(event.type==='controlChange'){
-  const {controller:a,value:b}=event;
+  const {controller:a,value:b,channel}=event;
+  if(learning&&Number.isInteger(target)){
+   const index=target;S.pads.forEach((p,j)=>{if(j!==index&&p.cc===a&&(p.channel??9)===channel)p.cc=null});
+   S.pads[index].cc=a;S.pads[index].note=null;S.pads[index].channel=channel;target=null;save();draw();
+   $('status').textContent='Pad '+(index+1)+' vinculado ao CC '+a+' · canal '+(channel+1);return;
+  }
+  const padIndex=S.ch10!==false?S.pads.findIndex(p=>p.cc===a&&(p.channel??9)===channel):-1;
+  if(padIndex>=0){if(b>0)hit(padIndex,b/127);return}
   if(learning&&typeof target==='string'){S.cc[a]=target;target=null;save();draw()}
   else if(S.cc[a])setMix(S.cc[a],b/127);
  }else if(event.type==='pitchBend'){

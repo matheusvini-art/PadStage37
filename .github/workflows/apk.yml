@@ -594,7 +594,7 @@ jobs:
 
       - name: Testar decodificação do protocolo MIDI
         run: node scripts/midi-protocol-tests.mjs
-
+\n      - name: Testar seleção e classificação das saídas de áudio\n        run: node scripts/audio-routing-tests.mjs\n
       - name: Testar geometria e interação do teclado virtual
         run: node scripts/virtual-keyboard-tests.mjs
 

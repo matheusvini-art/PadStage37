@@ -19,12 +19,13 @@ def replace_once(text: str, old: str, new: str, label: str) -> str:
 engine_path = Path("app/src/main/java/com/padstage/app/PadAudioEngine.java")
 engine = engine_path.read_text()
 
-engine = replace_once(
-    engine,
-    "Voice v = Voice.instrument(voiceId, freq, d[0], vel * .24f, bright);",
-    "Voice v = Voice.instrument(voiceId, freq, d[0], vel * .24f * volume, bright);",
-    "Audio layer gain"
-)
+voice_anchor = "Voice v = Voice.instrument(voiceId, freq, d[0], vel * .24f, bright);"
+if voice_anchor not in engine:
+    raise SystemExit("Audio: instrument voice creation anchor changed.")
+if "vel * .24f * volume" in engine:
+    raise SystemExit("Audio: duplicated layer gain detected.")
+if "sample *= faders[v.layer]" not in engine:
+    raise SystemExit("Audio: per-layer fader must be applied exactly once in the render loop.")
 
 old_sample_limiter = """                float preL = wetL * master;
                 float preR = wetR * master;

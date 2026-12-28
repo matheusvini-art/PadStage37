@@ -26,14 +26,14 @@ button{font:inherit;color:#eaf2ec;background:#1b2a33;border:1px solid #344a55;bo
 <div class="group"><div class="group-title">TECLAS — NOTAS DE TESTE</div><div class="note-row" id="notes"><button data-note="C">C</button><button data-note="D">D</button><button data-note="E">E</button><button class="black" data-note="F#">F#</button><button data-note="G">G</button><button data-note="A">A</button><button data-note="B">B</button></div></div>
 <div class="group"><div class="group-title">PADS 1–16</div><div class="pads" id="pads"></div></div>
 <div class="group"><div class="group-title">ENCODERS K1–K8</div><div class="knobs" id="knobs"></div></div>
-<div class="group"><div class="group-title">SISTEMA</div><div class="row"><button id="splash">Reproduzir inicialização</button><button id="reset">Reiniciar tela</button></div><div class="status" id="status" aria-live="polite">Pronto para simular eventos.</div></div>
+<div class="group"><div class="group-title">TECLADO FÍSICO / MIDI</div><div class="row"><button id="midiConnect">Conectar SMK-37 via MIDI</button><button id="midiOff">Desconectar</button></div><div class="hint">Requer navegador compatível com Web MIDI e permissão. Leitura de eventos MIDI, sem enviar comandos ao teclado.</div></div><div class="group"><div class="group-title">SISTEMA</div><div class="row"><button id="splash">Reproduzir inicialização</button><button id="reset">Reiniciar tela</button></div><div class="status" id="status" aria-live="polite">Pronto para simular eventos.</div></div>
 </div></section>
 <p class="disclaimer">Este simulador demonstra somente o conceito gráfico e os estados de interação. Não está conectado ao teclado real, não mede desempenho do hardware e não altera o firmware V016. Os rótulos e valores são dados fictícios de demonstração.</p>
 </main>
 <script>
 (()=>{'use strict';
 const canvas=document.getElementById('lcd'),ctx=canvas.getContext('2d'),status=document.getElementById('status');
-const S={page:'home',note:null,pad:null,knob:1,value:64,flash:0,boot:1,phase:0,activity:0};
+const S={page:'home',note:null,pad:null,knob:1,value:64,flash:0,boot:1,phase:0,activity:0,velocity:0,waves:[],midi:null};
 const colors={bg:'#071116',panel:'#102129',lime:'#c7f36b',cyan:'#62d9d0',white:'#edf5ee',muted:'#81979d',line:'#29434a'};
 function text(t,x,y,size=10,color=colors.white,weight='500'){ctx.fillStyle=color;ctx.font=weight+' '+size+'px system-ui, sans-serif';ctx.fillText(t,x,y)}
 function round(x,y,w,h,r,fill,stroke){ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.stroke()}}
@@ -47,6 +47,10 @@ function draw(){
  else if(S.page==='home'){
  text('PERFORMANCE',12,45,9,colors.cyan,'700');text('GRAND PIANO',12,76,19,colors.white,'800');text('MAIN LAYER  /  A',13,91,8,colors.muted);
  round(12,105,216,49,7,colors.panel,colors.line);text('OUTPUT',22,120,8,colors.muted);bar(22,130,180,Math.min(127,28+S.activity*12));text(S.note?'NOTE '+S.note:'READY TO PLAY',22,145,8,S.note?colors.lime:colors.white,'700');
+ if(S.note)text('VEL '+S.velocity,157,145,7,colors.cyan,'700');
+ for(const wave of S.waves){const radius=8+(1-wave.life)*43;c.beginPath();c.arc(180,78,radius,0,Math.PI*2);c.strokeStyle='rgba(199,243,107,'+(wave.life*.75)+')';c.lineWidth=1.5;c.stroke();wave.life-=.035;}
+ S.waves=S.waves.filter(w=>w.life>0);
+ if(S.note)round(174,57,12,12,6,colors.lime);
  text('SUSTAIN',14,174,8,colors.muted);round(14,181,44,17,4,'#1d3437');text('OFF',26,193,8,colors.white,'700');
  text('PITCH',83,174,8,colors.muted);round(83,181,58,17,4,'#1d3437');text('CENTER',94,193,8,colors.white,'700');
  text('MOD',166,174,8,colors.muted);round(166,181,58,17,4,'#1d3437');text('0',191,193,8,colors.white,'700');
@@ -67,7 +71,21 @@ function draw(){
 }
 function say(msg){status.textContent=msg}
 document.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>{S.page=b.dataset.page;S.note=null;document.querySelectorAll('[data-page]').forEach(x=>x.classList.toggle('active',x===b));say('Página alterada: '+b.textContent+'.')}));
-document.querySelectorAll('[data-note]').forEach(b=>{b.addEventListener('pointerdown',()=>{S.note=b.dataset.note;S.activity=1;S.flash=1;say('Evento de tecla simulado: '+S.note)});b.addEventListener('pointerup',()=>{S.note=null});b.addEventListener('pointerleave',()=>{S.note=null})});
+function noteName(n){const names=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];return names[n%12]+(Math.floor(n/12)-1)}
+function noteOn(note,velocity){S.page='home';S.note=noteName(note);S.velocity=velocity;S.activity=Math.max(.25,velocity/127);S.flash=1;S.waves.push({life:1});document.querySelectorAll('[data-page]').forEach(x=>x.classList.toggle('active',x.dataset.page==='home'));say('Nota recebida: '+S.note+' · velocity '+velocity)}
+function noteOff(note){if(S.note===noteName(note)){S.note=null;S.velocity=0;say('Tecla solta: '+noteName(note))}}
+document.querySelectorAll('[data-note]').forEach(b=>{const map={C:60,D:62,E:64,'F#':66,G:67,A:69,B:71};b.addEventListener('pointerdown',()=>noteOn(map[b.dataset.note],96));['pointerup','pointerleave','pointercancel'].forEach(e=>b.addEventListener(e,()=>noteOff(map[b.dataset.note])))});
+async function connectMidi(){
+ if(!navigator.requestMIDIAccess){say('Web MIDI indisponível. Tente Chrome ou Edge em HTTPS.');return}
+ try{
+  const access=await navigator.requestMIDIAccess({sysex:false});S.midi=access;
+  const bindInputs=()=>{const inputs=[...access.inputs.values()];inputs.forEach(input=>input.onmidimessage=e=>{const [st,n,v]=e.data,k=st&240;if(k===144&&v>0)noteOn(n,v);else if(k===128||(k===144&&v===0))noteOff(n)});return inputs};
+  const inputs=bindInputs();access.onstatechange=()=>{const now=bindInputs();say(now.length?'Entradas MIDI disponíveis: '+now.map(i=>i.name||'MIDI').join(', '):'Entrada MIDI desconectada.');if(!now.length){S.note=null;S.velocity=0}};
+  say(inputs.length?'MIDI conectado: '+inputs.map(i=>i.name||'Entrada MIDI').join(', '):'Nenhuma entrada MIDI encontrada. Conecte o SMK-37 e tente novamente.');
+ }catch(err){say('Não foi possível acessar MIDI: '+err.message)}
+}
+document.getElementById('midiConnect').addEventListener('click',connectMidi);
+document.getElementById('midiOff').addEventListener('click',()=>{if(S.midi){for(const i of S.midi.inputs.values())i.onmidimessage=null;S.midi.onstatechange=null;S.midi=null}S.note=null;S.velocity=0;say('Leitura MIDI desconectada.')});
 const pads=document.getElementById('pads');for(let i=1;i<=16;i++){let b=document.createElement('button');b.textContent=String(i).padStart(2,'0');b.addEventListener('click',()=>{S.page='pads';S.pad=i;S.flash=1;document.querySelectorAll('[data-page]').forEach(x=>x.classList.toggle('active',x.dataset.page==='pads'));say('Pad '+i+' acionado — brilho de feedback animado.');});pads.appendChild(b)}
 const knobs=document.getElementById('knobs');for(let i=1;i<=8;i++){let d=document.createElement('div');d.className='knob';let b=document.createElement('button');b.textContent='K'+i;b.addEventListener('click',()=>{S.page='control';S.knob=i;S.value=(S.value+13+i*3)%128;S.activity=1;document.querySelectorAll('[data-page]').forEach(x=>x.classList.toggle('active',x.dataset.page==='control'));say('Encoder K'+i+' alterado. Valor demonstrativo: '+S.value);});let sm=document.createElement('small');sm.textContent='ENCODER';d.append(b,sm);knobs.appendChild(d)}
 document.getElementById('splash').addEventListener('click',()=>{S.boot=1;S.page='home';S.note=null;S.pad=null;document.querySelectorAll('[data-page]').forEach(x=>x.classList.toggle('active',x.dataset.page==='home'));say('Animação de inicialização reproduzida.')});

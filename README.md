@@ -4,7 +4,7 @@ Aplicativo Android para usar o M-Vave SMK37 como controlador MIDI USB, com instr
 
 ## Estado do produto
 
-- Linha de desenvolvimento: **v15**.
+- Linha de desenvolvimento: **v16**.
 - Artefato do CI: APK debug para avaliação interna.
 - Requisitos e critérios de homologação: [docs/REQUISITOS_PROFISSIONAIS.md](docs/REQUISITOS_PROFISSIONAIS.md).
 - A compilação confirma a construção do pacote, não comprova latência, resposta física do SMK37 nem estabilidade no aparelho final.
@@ -16,13 +16,13 @@ Aplicativo Android para usar o M-Vave SMK37 como controlador MIDI USB, com instr
 - Interface local HTML/CSS/JavaScript em WebView com WebViewAssetLoader.
 - Motor de áudio PCM por AudioTrack em thread dedicada, com perfil de baixa latência solicitado ao Android.
 - Configurações, sets e samples ficam locais; backup/exportação é acionado pelo usuário.
-- WebView carrega conteúdo empacotado no domínio local HTTPS do WebViewAssetLoader; navegação para outras origens é bloqueada na v15.
+- WebView carrega conteúdo empacotado no domínio local HTTPS do WebViewAssetLoader; navegação para outras origens é bloqueada.
 
 ## Build
 
-O workflow usa JDK 17, Gradle 8.7 e Android Gradle Plugin 8.5.2 na configuração atual. Cada push na branch main executa a reconstrução do pacote-fonte versionado, valida hashes, aplica correções, valida scripts e compila APK debug. A fonte que efetivamente foi reconstruída/compilada também é publicada como artefato separado para auditoria.
+O workflow usa JDK 17, Gradle 8.11.1 e Android Gradle Plugin 8.10.1. O app compila e direciona para Android 16 / API 36. Cada push na branch main executa a reconstrução do pacote-fonte versionado, valida hashes, aplica correções, valida scripts e compila APK debug. A fonte que efetivamente foi reconstruída/compilada também é publicada como artefato separado para auditoria.
 
-Artefato de teste: `PadStage37-Android-v15-debug`.
+Artefato de teste: `PadStage37-Android-v16-debug`.
 
 A distribuição comercial deve utilizar APK release assinado com uma keystore privada configurada nos GitHub Actions Secrets:
 - `KEYSTORE_BASE64`
@@ -40,12 +40,23 @@ O modo low-latency do AudioTrack é uma solicitação ao sistema. A latência re
 
 ## Compatibilidade de publicação
 
-A configuração de compilação base ainda usa compileSdk/targetSdk 34. Para novos apps e atualizações na Google Play, a exigência desde 31 de agosto de 2026 é Android 16 / API 36 ou superior. Antes de publicar, migrar o Android Gradle Plugin para versão compatível com API 36, atualizar Gradle e testar o comportamento de edge-to-edge/insets no Android 16.
+A configuração v16 usa compileSdk/targetSdk 36, AGP 8.10.1 e Gradle 8.11.1. A partir de 31 de agosto de 2026, novos apps e atualizações na Google Play precisam direcionar para Android 16 / API 36 ou superior. A migração também habilita edge-to-edge e aplica insets ao WebView; a validação visual em aparelhos Android 16 ainda é obrigatória.
 
 Referências oficiais:
 - https://support.google.com/googleplay/android-developer/answer/11926878
 - https://developer.android.com/build/releases/about-agp
 - https://developer.android.com/reference/android/media/AudioTrack
+
+
+## Entregas técnicas v16
+
+- Diagnóstico nativo do AudioTrack: underruns, buffer, tempo de renderização, carga relativa ao bloco, vozes ativas e cortes por limite de polifonia.
+- Decoder MIDI com Note On/Off, velocity zero, CC, Program Change, Channel Pressure, Polyphonic Aftertouch e Pitch Bend.
+- Teclado virtual de 37 teclas (C3–C6), com geometria correta, toque contínuo e feedback de notas MIDI.
+- Backup com schemaVersion, compatibilidade com backups legados e validação de estrutura/tamanho.
+- Migração para API 36, AGP 8.10.1, Gradle 8.11.1, edge-to-edge e Activity redimensionável.
+
+O v16 é uma versão de avaliação técnica/debug. O build aprovado não substitui a homologação física, a assinatura de release, a revisão jurídica de licenças e a validação visual em Android 16.
 
 ## Próximas etapas obrigatórias
 
@@ -55,7 +66,7 @@ Referências oficiais:
 4. Testar gravação, loop, sets, importação/restauração de backup e modo avião.
 5. Migrar targetSdk para API 36, assinar release, revisar política de privacidade e comprovar licenças comerciais de samples e marca antes da distribuição.
 
-## Interface v15
+## Interface v16
 
 A tela principal foi refinada como console de performance e área de trabalho de palco:
 - faixa de sessão com música atual, navegação anterior/próxima e BPM;
@@ -68,7 +79,7 @@ A tela principal foi refinada como console de performance e área de trabalho de
 
 O sistema visual vive em `ui.css`; a lógica de montagem da tela está em `ui.js`. O workflow preserva esses arquivos e o HTML/ícones ao reconstruir a base histórica, e empacota os assets no APK. O redesign não substitui os testes de áudio/MIDI e não constitui certificação comercial.
 
-## Interface e fluxo v15
+## Interface e fluxo v16
 
 A v15 refina a hierarquia geral: cabeçalho com estados MIDI e áudio separados, contexto de tela dinâmico, navegação com ícones e layouts dedicados para Pads, Mixer, Músicas e Ajustes. O console de performance ganhou atalhos diretos para Modo palco, edição de pads e MIDI Learn.
 

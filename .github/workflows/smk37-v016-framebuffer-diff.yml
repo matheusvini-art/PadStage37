@@ -1,0 +1,165 @@
+name: SMK-37 Pro V016 — LCD framebuffer pixel diff
+on:
+  push:
+    branches:
+      - research/stock-v016-sysex-probe
+    paths:
+      - '.github/workflows/smk37-v016-framebuffer-diff.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compare-stock-v016-framebuffer:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout PadStage research tools
+        uses: actions/checkout@v4
+
+      - name: Fetch exact stock SMK-37 Pro V016 package
+        uses: actions/checkout@v4
+        with:
+          repository: m-vave/smk37_open
+          ref: main
+          path: upstream-open
+
+      - name: Fetch FM-1 / SMK-37 emulator
+        uses: actions/checkout@v4
+        with:
+          repository: joakimeriksson/fm1-emu
+          ref: master
+          path: fm1-emu
+
+      - name: Install emulator native dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libasound2-dev libx11-dev libxkbcommon-dev \
+            libxkbcommon-x11-dev libwayland-dev libxrandr-dev libxcursor-dev \
+            libxi-dev libxinerama-dev libgl1-mesa-dev
+
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Build emulator
+        working-directory: fm1-emu
+        run: cargo build --release -p fm1-live
+
+      - name: Render baseline and read-only identity-query LCD frames
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p fm1-emu/work artifacts
+          cd fm1-emu
+
+          FM1_NO_PLAY=1 FM1_USB_TRACE=1 FM1_LCD_TRACE=1 \
+            ./target/release/fm1-live \
+              --fwsc ../upstream-open/sdk/firmware/SMK37-Pro-V16.fwsc \
+              --usb --shot 2600 --lcd-only \
+              > ../artifacts/baseline.log 2>&1
+          cp work/lcd.ppm ../artifacts/baseline.ppm
+
+          FM1_NO_PLAY=1 \
+          FM1_USB_SEND='1200:F0003245000000407FF7' \
+          FM1_USB_TRACE=1 FM1_LCD_TRACE=1 \
+            ./target/release/fm1-live \
+              --fwsc ../upstream-open/sdk/firmware/SMK37-Pro-V16.fwsc \
+              --usb --shot 2600 --lcd-only \
+              > ../artifacts/identity-query.log 2>&1
+          cp work/lcd.ppm ../artifacts/identity-query.ppm
+
+      - name: Compare actual RGB pixels, not RAMWR command counts
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          from pathlib import Path
+          import hashlib
+          import struct
+
+          def read_ppm(path):
+              data = Path(path).read_bytes()
+              pos = 0
+              tokens = []
+              while len(tokens) < 4:
+                  while pos < len(data) and data[pos] in b" \t\r\n":
+                      pos += 1
+                  if pos < len(data) and data[pos] == 35:
+                      while pos < len(data) and data[pos] not in b"\r\n":
+                          pos += 1
+                      continue
+                  start = pos
+                  while pos < len(data) and data[pos] not in b" \t\r\n":
+                      pos += 1
+                  tokens.append(data[start:pos])
+              if tokens[0] != b"P6":
+                  raise SystemExit(f"{path}: expected binary P6 PPM")
+              width, height, maximum = map(int, tokens[1:])
+              if (width, height, maximum) != (240, 240, 255):
+                  raise SystemExit(f"{path}: unexpected PPM header {(width, height, maximum)}")
+              # Consume exactly the whitespace separator after maxval.
+              if pos >= len(data) or data[pos] not in b" \t\r\n":
+                  raise SystemExit(f"{path}: missing PPM pixel separator")
+              if data[pos:pos+2] == b"\r\n":
+                  pos += 2
+              else:
+                  pos += 1
+              pixels = data[pos:]
+              if len(pixels) != width * height * 3:
+                  raise SystemExit(f"{path}: got {len(pixels)} pixel bytes, expected {width*height*3}")
+              return pixels
+
+          before = read_ppm("artifacts/baseline.ppm")
+          after = read_ppm("artifacts/identity-query.ppm")
+          changed = 0
+          total_abs = 0
+          changed_channels = 0
+          diff = bytearray(len(before))
+          min_x = min_y = 240
+          max_x = max_y = -1
+          for i in range(0, len(before), 3):
+              rgb_a = before[i:i+3]
+              rgb_b = after[i:i+3]
+              delta = [abs(rgb_a[c] - rgb_b[c]) for c in range(3)]
+              total_abs += sum(delta)
+              if any(delta):
+                  changed += 1
+                  changed_channels += sum(d != 0 for d in delta)
+                  pixel = i // 3
+                  x, y = pixel % 240, pixel // 240
+                  min_x, min_y = min(min_x, x), min(min_y, y)
+                  max_x, max_y = max(max_x, x), max(max_y, y)
+                  diff[i:i+3] = bytes((255, 64, 0))
+          header = b"P6\n240 240\n255\n"
+          Path("artifacts/pixel-diff.ppm").write_bytes(header + diff)
+          total = 240 * 240
+          summary = [
+              "Stock SMK-37 Pro V016 — read-only identity-query framebuffer comparison",
+              f"Baseline SHA-256: {hashlib.sha256(before).hexdigest()}",
+              f"Identity-query SHA-256: {hashlib.sha256(after).hexdigest()}",
+              f"Changed pixels: {changed}/{total}",
+              f"Changed-pixel percentage: {changed/total*100:.6f}%",
+              f"Changed RGB channels: {changed_channels}",
+              f"Mean absolute RGB channel difference: {total_abs/len(before):.8f}",
+              f"Changed-pixel bounding box: {None if changed == 0 else (min_x, min_y, max_x, max_y)}",
+              "The only USB-OUT message was the documented read-only identity query.",
+              "This is a pixel-level control comparison; it is NOT a custom-image transfer test.",
+              "No packets were sent to a physical keyboard."
+          ]
+          Path("artifacts/pixel-diff-summary.txt").write_text("\n".join(summary) + "\n")
+          print("\n".join(summary))
+          PY
+
+          echo "Baseline LCD RAMWR windows: $(grep -c 'lcd: RAMWR window' artifacts/baseline.log || true)"
+          echo "Query LCD RAMWR windows: $(grep -c 'lcd: RAMWR window' artifacts/identity-query.log || true)"
+          echo "Identity USB OUT/IN:"
+          grep -E 'usb out:|usb in:' artifacts/identity-query.log | tail -8 || true
+
+      - name: Upload framebuffer images and comparison logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smk37-v016-framebuffer-pixel-diff
+          path: artifacts/
+          if-no-files-found: warn
+          retention-days: 14

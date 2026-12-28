@@ -125,7 +125,18 @@ for(const k in S.mix){const l=document.createElement('label');l.textContent=k[0]
 $('keys').append(...NOTES.map((n,i)=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>playDrone(i);return b}));
 $('start').onclick=init;
 $('bank').onclick=()=>{bank^=1;$('bank').textContent='Banco '+'AB'[bank];draw()};
-$('learn').onclick=()=>{learning=!learning;target=null;$('learn').classList.toggle('on',learning);draw()};
+$('learn').onclick=()=>{
+ const next=!learning;
+ if(typeof kwait!=='undefined'){kwait=null;kwaitCandidate=null}
+ if(typeof waiting!=='undefined'){waiting=null;waitingCandidate=null}
+ learning=next;target=null;
+ $('learn').classList.toggle('on',learning);
+ $('learn').textContent=learning?'Cancelar aprendizado dos pads':'Aprender pads';
+ draw();
+ $('status').textContent=learning
+  ?'Toque em um pad virtual para selecioná-lo e depois aperte o pad físico correspondente no SMK-37.'
+  :'Aprendizado dos pads cancelado.';
+};
 $('edit').onclick=()=>{editing=!editing;$('edit').classList.toggle('on',editing)};
 $('timbre').onchange=e=>{S.timbre=e.target.value;save()};
 $('bpm').onchange=e=>{S.bpm=Math.min(240,Math.max(40,+e.target.value||90));if(ac)bus.dtime.delayTime.value=45/S.bpm;save();draw()};

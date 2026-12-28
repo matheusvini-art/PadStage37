@@ -143,11 +143,16 @@ replacement = r'''  private void connect(MidiDeviceInfo info) {
   private void sendMidiEvent(int deviceId, int portIndex, int[] values) {
     JSONArray data = new JSONArray();
     for (int value : values) data.put(value);
+    long count;
     synchronized (midiEventCounts) {
-      midiEventCounts.put(deviceId, midiEventCounts.getOrDefault(deviceId, 0L) + 1L);
+      count = midiEventCounts.getOrDefault(deviceId, 0L) + 1L;
+      midiEventCounts.put(deviceId, count);
     }
     js("window.__midi&&window.__midi(" + deviceId + "," + portIndex + "," + data + ")");
-    js("window.__midiDiagnostic&&window.__midiDiagnostic(" + midiDiagnosticsJson() + ")");
+    // Keep UI telemetry lightweight during rapid playing; refresh on first event and every 32 messages.
+    if (count == 1L || count % 32L == 0L) {
+      ui.post(() -> js("window.__midiDiagnostic&&window.__midiDiagnostic(" + midiDiagnosticsJson() + ")"));
+    }
   }
 
 '''

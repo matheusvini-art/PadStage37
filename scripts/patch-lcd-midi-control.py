@@ -20,7 +20,7 @@ def main() -> None:
 
     if "import android.media.midi.MidiInputPort;" not in source:
         source = once(source, "package com.padstage.app;",
-                      "package com.padstage.app;\\n\\nimport android.media.midi.MidiInputPort;",
+                      ("package com.padstage.app;" + chr(10) + chr(10) + "import android.media.midi.MidiInputPort;"),
                       "Android MIDI input-port import")
 
     if "openLcdInputPorts" not in source:

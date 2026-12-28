@@ -123,6 +123,10 @@ new_send = """    private void sendMidiEvent(int deviceId, int portIndex, int[] 
     // Coalesce USB-MIDI callbacks into short ordered batches. Posting one
     // WebView task per MIDI byte/event can starve the main thread and lose notes.
     private void flushMidiEvents() {
+        if (web == null || !pageReady) {
+            ui.postDelayed(this::flushMidiEvents, 5L);
+            return;
+        }
         JSONArray batch = new JSONArray();
         boolean more;
         synchronized (midiPendingEvents) {

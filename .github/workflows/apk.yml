@@ -624,6 +624,9 @@ jobs:
       - name: Testar decodificação do protocolo MIDI
         run: node scripts/midi-protocol-tests.mjs
 
+      - name: Testar captura bruta MIDI dedicada ao SMK-37
+        run: node scripts/midi-monitor-tests.mjs
+
       - name: Testar captura segura MIDI Learn K1-K8
         run: node scripts/knob-midi-learn-tests.mjs
 

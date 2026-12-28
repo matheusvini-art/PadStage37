@@ -7,6 +7,7 @@ contains only addresses, call counts and abstract operation categories.
 from __future__ import annotations
 
 import argparse
+from bisect import bisect_right
 from collections import Counter, defaultdict, deque
 from pathlib import Path
 import re
@@ -76,17 +77,18 @@ def summarize(path: Path) -> str:
     # a function entry; function bodies are summarized only by call targets.
     entries = sorted(calls)
     function_calls = defaultdict(set)
-    for index, entry in enumerate(entries):
-        end = entries[index + 1] if index + 1 < len(entries) else 0xFFFFFFFF
-        for pc, mnemonic in instructions:
-            if entry <= pc < end:
-                target = call_target(mnemonic)
-                if target is not None:
-                    function_calls[entry].add(target)
+    entry_index = -1
+    for pc, mnemonic in instructions:
+        while entry_index + 1 < len(entries) and entries[entry_index + 1] <= pc:
+            entry_index += 1
+        if entry_index >= 0:
+            target = call_target(mnemonic)
+            if target is not None:
+                function_calls[entries[entry_index]].add(target)
 
     def owner(pc):
-        prior = [entry for entry in entries if entry <= pc]
-        return prior[-1] if prior else None
+        index = bisect_right(entries, pc) - 1
+        return entries[index] if index >= 0 else None
 
     usb_roots = sorted({owner(pc) for pc in USB_PCS if owner(pc) is not None})
     lcd_nodes = sorted({owner(pc) for pc in LCD_PCS if owner(pc) is not None})

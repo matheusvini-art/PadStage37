@@ -1,18 +1,32 @@
 #!/usr/bin/env python3
-"""Reliability fixes for native audio headroom and USB-MIDI event delivery."""
+"""Harden the native mix bus and deliver USB-MIDI events without WebView queue loss."""
 from pathlib import Path
 
-engine = Path("app/src/main/java/com/padstage/app/PadAudioEngine.java")
-source = engine.read_text()
 
-old_voice = "Voice v = Voice.instrument(voiceId, freq, d[0], vel * .24f, bright);"
-new_voice = "Voice v = Voice.instrument(voiceId, freq, d[0], vel * .24f * volume, bright);"
-if old_voice in source:
-    source = source.replace(old_voice, new_voice, 1)
-elif new_voice not in source:
-    raise SystemExit("Audio: layer volume is not applied to instrument voices.")
+def replace_once(text: str, old: str, new: str, label: str) -> str:
+    if old in text:
+        return text.replace(old, new, 1)
+    if new in text:
+        return text
+    raise SystemExit(f"{label}: expected source anchor was not found")
 
-old_pcm = """                float preL = wetL * master;
+
+# ---------------------------------------------------------------------------
+# Native audio engine: apply each layer's saved volume and limit the complete
+# stereo block. Never change gain sample-by-sample based on the current sample:
+# that creates amplitude modulation and audible harmonic distortion.
+# ---------------------------------------------------------------------------
+engine_path = Path("app/src/main/java/com/padstage/app/PadAudioEngine.java")
+engine = engine_path.read_text()
+
+engine = replace_once(
+    engine,
+    "Voice v = Voice.instrument(voiceId, freq, d[0], vel * .24f, bright);",
+    "Voice v = Voice.instrument(voiceId, freq, d[0], vel * .24f * volume, bright);",
+    "Audio layer gain"
+)
+
+old_sample_limiter = """                float preL = wetL * master;
                 float preR = wetR * master;
                 float inputPeak = Math.max(Math.abs(preL), Math.abs(preR));
                 float targetGain = inputPeak > .84f ? (.84f / inputPeak) : 1f;
@@ -24,62 +38,68 @@ old_pcm = """                float preL = wetL * master;
                 l[frame] = outL; r[frame] = outR;
                 pcm[frame * 2] = (short) (outL * 32767f);
                 pcm[frame * 2 + 1] = (short) (outR * 32767f);"""
-new_pcm = """                // Store the dry/wet mix first. Limiting is applied once per
-                // 4 ms block below, not per sample (which modulates the waveform).
-                if (!Float.isFinite(preL) || !Float.isFinite(preR)) {
+
+new_block_mix = """                float preL = wetL * master;
+                float preR = wetR * master;
+                // Sanitize invalid DSP values before they can poison the PCM block.
+                if (Float.isNaN(preL) || Float.isInfinite(preL)
+                        || Float.isNaN(preR) || Float.isInfinite(preR)) {
                     preL = 0f;
                     preR = 0f;
                 }
                 l[frame] = preL;
                 r[frame] = preR;
                 blockPeak = Math.max(blockPeak, Math.max(Math.abs(preL), Math.abs(preR)));"""
-if old_pcm in source:
-    source = source.replace(old_pcm, new_pcm, 1)
-elif "blockPeak = Math.max(blockPeak" not in source:
-    raise SystemExit("Audio: per-sample limiter anchor not found.")
-loop_anchor = "            for (int frame = 0; frame < BLOCK; frame++) {"
-if loop_anchor in source and "float blockPeak = 0f;" not in source:
-    source = source.replace(loop_anchor, "            float blockPeak = 0f;\n" + loop_anchor, 1)
-elif "float blockPeak = 0f;" not in source:
-    raise SystemExit("Audio: render block loop anchor not found.")
 
-timer_anchor = "            long renderElapsed = System.nanoTime() - renderStartedNanos;"
-limiter = """            // Linked block limiter: constant gain across each block prevents
-            // sample-by-sample gain modulation and audible harmonic distortion.
+engine = replace_once(engine, old_sample_limiter, new_block_mix, "Audio block collection")
+
+loop_anchor = "            for (int frame = 0; frame < BLOCK; frame++) {"
+block_anchor = "            float blockPeak = 0f;\n" + loop_anchor
+if block_anchor not in engine:
+    engine = replace_once(engine, loop_anchor, block_anchor, "Audio block peak")
+
+render_anchor = "            long renderElapsed = System.nanoTime() - renderStartedNanos;"
+block_limiter = """            // One stereo-linked gain per 4 ms block prevents inter-channel image shifts.
+            // Attack is immediate; release is smoothed over roughly 50 ms.
             float targetGain = blockPeak > .88f ? (.88f / blockPeak) : 1f;
             if (targetGain < limiterGain) limiterGain = targetGain;
-            else limiterGain += (targetGain - limiterGain) * .18f;
+            else limiterGain += (1f - limiterGain) * .08f;
             for (int frame = 0; frame < BLOCK; frame++) {
                 float outL = clamp(l[frame] * limiterGain, -.90f, .90f);
                 float outR = clamp(r[frame] * limiterGain, -.90f, .90f);
                 pcm[frame * 2] = (short) (outL * 32767f);
                 pcm[frame * 2 + 1] = (short) (outR * 32767f);
-                float peak = Math.max(Math.abs(outL), Math.abs(outR));
-                if (peak > meterPeak) meterPeak = peak;
+                float outputPeak = Math.max(Math.abs(outL), Math.abs(outR));
+                if (outputPeak > meterPeak) meterPeak = outputPeak;
             }
 """
-if timer_anchor in source and "Linked block limiter" not in source:
-    source = source.replace(timer_anchor, limiter + timer_anchor, 1)
-elif "Linked block limiter" not in source:
-    raise SystemExit("Audio: render block limiter insertion anchor not found.")
+if "One stereo-linked gain per 4 ms block" not in engine:
+    engine = replace_once(engine, render_anchor, block_limiter + render_anchor, "Audio block limiter")
+if "float blockPeak = 0f;" not in engine or "One stereo-linked gain per 4 ms block" not in engine:
+    raise SystemExit("Audio limiter: incomplete block-level limiter output.")
+engine_path.write_text(engine)
 
-engine.write_text(source)
 
-activity = Path("app/src/main/java/com/padstage/app/MainActivity.java")
-source = activity.read_text()
-if "private final ArrayDeque<String> midiPendingEvents" not in source:
-    imports_anchor = "import java.util.ArrayList;"
-    if imports_anchor not in source:
-        raise SystemExit("MIDI: ArrayList import anchor not found.")
-    source = source.replace(imports_anchor, imports_anchor + "\nimport java.util.ArrayDeque;", 1)
+# ---------------------------------------------------------------------------
+# Android MIDI bridge: keep per-port event order, schedule only one UI flush,
+# and retain events until WebView has completed loading.
+# ---------------------------------------------------------------------------
+activity_path = Path("app/src/main/java/com/padstage/app/MainActivity.java")
+activity = activity_path.read_text()
+
+if "private final ArrayDeque<String> midiPendingEvents" not in activity:
+    activity = replace_once(
+        activity,
+        "import java.util.ArrayList;",
+        "import java.util.ArrayList;\nimport java.util.ArrayDeque;",
+        "MIDI queue import"
+    )
     fields_anchor = "    private final Map<Integer, Long> midiEventCounts = new HashMap<>();"
     fields_new = fields_anchor + """
     private final ArrayDeque<String> midiPendingEvents = new ArrayDeque<>();
     private boolean midiFlushScheduled;
 """
-    if fields_anchor not in source:
-        raise SystemExit("MIDI: event counter field anchor not found.")
-    source = source.replace(fields_anchor, fields_new, 1)
+    activity = replace_once(activity, fields_anchor, fields_new, "MIDI queue fields")
 
 old_send = """    private void sendMidiEvent(int deviceId, int portIndex, int[] values) {
         JSONArray data = new JSONArray();
@@ -94,6 +114,7 @@ old_send = """    private void sendMidiEvent(int deviceId, int portIndex, int[] 
             ui.post(() -> js("window.__midiDiagnostic&&window.__midiDiagnostic(" + midiDiagnosticsJson() + ")"));
         }
     }"""
+
 new_send = """    private void sendMidiEvent(int deviceId, int portIndex, int[] values) {
         JSONArray data = new JSONArray();
         for (int value : values) data.put(value);
@@ -107,55 +128,80 @@ new_send = """    private void sendMidiEvent(int deviceId, int portIndex, int[] 
             event.put("deviceId", deviceId);
             event.put("portIndex", portIndex);
             event.put("data", data);
-        } catch (org.json.JSONException ignored) { return; }
+        } catch (org.json.JSONException ignored) {
+            return;
+        }
         synchronized (midiPendingEvents) {
             midiPendingEvents.addLast(event.toString());
-            if (!midiFlushScheduled) {
-                midiFlushScheduled = true;
-                ui.postDelayed(this::flushMidiEvents, 2L);
-            }
         }
+        scheduleMidiFlush();
         if (count == 1L || count % 64L == 0L) {
             ui.post(() -> js("window.__midiDiagnostic&&window.__midiDiagnostic(" + midiDiagnosticsJson() + ")"));
         }
     }
 
-    // Coalesce USB-MIDI callbacks into short ordered batches. Posting one
-    // WebView task per MIDI byte/event can starve the main thread and lose notes.
+    private void scheduleMidiFlush() {
+        synchronized (midiPendingEvents) {
+            if (midiPendingEvents.isEmpty() || midiFlushScheduled || web == null || !pageReady) return;
+            midiFlushScheduled = true;
+        }
+        ui.post(this::flushMidiEvents);
+    }
+
     private void flushMidiEvents() {
         if (web == null || !pageReady) {
-            ui.postDelayed(this::flushMidiEvents, 5L);
+            synchronized (midiPendingEvents) { midiFlushScheduled = false; }
             return;
         }
         JSONArray batch = new JSONArray();
         boolean more;
         synchronized (midiPendingEvents) {
             int count = 0;
-            while (!midiPendingEvents.isEmpty() && count++ < 256) {
-                try { batch.put(new JSONObject(midiPendingEvents.removeFirst())); }
-                catch (org.json.JSONException ignored) {}
+            while (!midiPendingEvents.isEmpty() && count < 256) {
+                count++;
+                try {
+                    batch.put(new JSONObject(midiPendingEvents.removeFirst()));
+                } catch (org.json.JSONException ignored) {
+                    // Only malformed internal queue entries are skipped.
+                }
             }
             more = !midiPendingEvents.isEmpty();
             if (!more) midiFlushScheduled = false;
         }
-        if (batch.length() > 0 && web != null && pageReady) {
+        if (batch.length() > 0) {
             web.evaluateJavascript("window.__midiBatch&&window.__midiBatch(" + batch.toString() + ")", null);
         }
-        if (more) ui.postDelayed(this::flushMidiEvents, 1L);
+        if (more) ui.post(this::flushMidiEvents);
     }"""
-if old_send in source:
-    source = source.replace(old_send, new_send, 1)
-elif "private void flushMidiEvents()" not in source:
-    raise SystemExit("MIDI: sendMidiEvent anchor not found.")
-activity.write_text(source)
 
-bridge = Path("bridge.js")
-source = bridge.read_text()
+if "private void scheduleMidiFlush()" not in activity:
+    activity = replace_once(activity, old_send, new_send, "MIDI event dispatch")
+
+page_anchor = """                pageReady = true;
+                announceMidiDevices();
+                announceAudioDevices();"""
+page_replacement = """                pageReady = true;
+                announceMidiDevices();
+                announceAudioDevices();
+                scheduleMidiFlush();"""
+if "scheduleMidiFlush();" not in activity:
+    activity = replace_once(activity, page_anchor, page_replacement, "MIDI flush after page ready")
+
+activity_path.write_text(activity)
+
+
+# ---------------------------------------------------------------------------
+# WebView bridge: dispatch each ordered event synchronously in one JS task.
+# ---------------------------------------------------------------------------
+bridge_path = Path("bridge.js")
+bridge = bridge_path.read_text()
+
 old_bridge = """  window.__midi = (deviceId, portIndex, data) => {
     const input = inputs.get(keyOf(deviceId, portIndex));
     if (!input || !Array.isArray(data)) return;
     input.onmidimessage?.({ data: Uint8Array.from(data), receivedTime: performance.now(), target: input });
   };"""
+
 new_bridge = """  const dispatchMidi = (deviceId, portIndex, data, receivedTime) => {
     const input = inputs.get(keyOf(deviceId, portIndex));
     if (!input || !Array.isArray(data)) return;
@@ -173,9 +219,8 @@ new_bridge = """  const dispatchMidi = (deviceId, portIndex, data, receivedTime)
       dispatchMidi(Number(event.deviceId), Number(event.portIndex), event.data, receivedTime);
     }
   };"""
-if old_bridge in source:
-    source = source.replace(old_bridge, new_bridge, 1)
-elif "window.__midiBatch = events =>" not in source:
-    raise SystemExit("MIDI: WebView dispatch anchor not found.")
-bridge.write_text(source)
-print("Audio layer gain/PCM guards and ordered batched USB-MIDI delivery applied.")
+
+bridge = replace_once(bridge, old_bridge, new_bridge, "WebView MIDI batch bridge")
+bridge_path.write_text(bridge)
+
+print("Audio block limiter, per-layer gain and ordered MIDI queue applied.")

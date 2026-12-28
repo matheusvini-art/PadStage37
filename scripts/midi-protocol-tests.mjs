@@ -9,6 +9,11 @@ assert.ok(source.includes('S.pads[index].channel=channel'), 'O MIDI Learn dos pa
 assert.ok(source.includes('if(learning&&Number.isInteger(target))') && source.includes('S.pads[index].note=a;S.pads[index].cc=null;S.pads[index].channel=channel'), 'O aprendizado do pad por nota deve persistir nota e canal.');
 assert.ok(source.includes('S.pads[index].cc=a;S.pads[index].note=null;S.pads[index].channel=channel'), 'O aprendizado do pad por CC deve persistir CC e canal.');
 assert.ok(source.includes('const padIndex=S.ch10!==false?S.pads.findIndex(p=>p.cc===a&&(p.channel??9)===channel):-1'), 'Pads aprendidos por CC devem ser disparados no canal correto.');
+const knobs = readFileSync('knobs.js', 'utf8');
+assert.ok(knobs.includes("$('learn').onclick=async()=>"), 'O botão principal deve iniciar o MIDI Learn dos K.');
+assert.ok(knobs.includes("const next=knobs().findIndex(k=>k.cc==null)"), 'O aprendizado geral deve selecionar o próximo K sem CC.');
+assert.ok(knobs.includes("Configure esse knob para enviar MIDI CC") && knobs.includes("nenhum som foi disparado"), 'Mensagens Note/Pitch/Aftertouch não podem gerar som durante MIDI Learn.');
+assert.ok(knobs.includes("if(kwait!==null){") && knobs.includes("return;"), 'MIDI Learn precisa bloquear o evento antes de chegar ao sintetizador.');
 const start = source.indexOf('function decodeMidiMessage(data)');
 const end = source.indexOf('\nfunction midi(', start);
 assert.ok(start >= 0 && end > start, 'decodeMidiMessage não foi encontrado ou não está isolado.');

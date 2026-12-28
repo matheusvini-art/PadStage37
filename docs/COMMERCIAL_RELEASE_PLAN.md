@@ -49,7 +49,7 @@ Entregar um aplicativo de performance confiável para músicos que usem controla
 
 ### Gate C — áudio e rotas
 - [ ] Testar alto-falante e fone com fio em todos os aparelhos suportados.
-- [ ] Implementar e testar seleção nativa por AudioDeviceInfo/AudioTrack quando existir sink USB Audio.
+- [ ] Homologar fisicamente a seleção nativa existente por AudioDeviceInfo/AudioTrack quando existir sink USB Audio.
 - [ ] Confirmar rota efetiva por AudioTrack.getRoutedDevice; não inferir rota por nome ou presença MIDI.
 - [ ] Testar YouTube e foco de áudio antes/durante/depois do hot-plug.
 - [ ] Medir clipping, underruns, carga do renderer e recuperação após troca de rota.

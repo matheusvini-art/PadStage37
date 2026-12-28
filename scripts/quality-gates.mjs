@@ -61,7 +61,7 @@ const knobs = readFileSync('knobs.js', 'utf8');
 assert.ok(knobs.includes('if(kwait!==null){') && knobs.toLowerCase().includes('nenhum som foi disparado'), 'MIDI Learn K1-K8 deve bloquear eventos musicais enquanto espera CC.');
 assert.ok(app.includes("learning?'Cancelar aprendizado dos pads':'Aprender pads'") && app.includes('PadStageMidiRouting.learnNote(S.pads,index,a,channel,sourceName)'), 'O botão principal deve aprender pads físicos pela porta de entrada.');
 assert.ok(!knobs.includes("$('learn').onclick=async()=>") && knobs.includes('b.onclick=async()=>') && knobs.includes('knobs()[index].cc=a'), 'K1-K8 devem usar botões próprios sem sobrescrever o MIDI Learn dos pads.');
-assert.ok(knobs.includes('Pitch Bend') && knobs.includes('Configure o knob para enviar MIDI CC') && knobs.includes('PadStageMidiLearn.observe') && knobs.toLowerCase().includes('nenhum som será disparado'), 'Sinais não-CC devem ser identificados e bloqueados sem tocar áudio; CC deve exigir confirmação de movimento.');
+assert.ok(knobs.includes('Pitch Bend') && knobs.includes('Configure este encoder como CC no MIDI Suite') && knobs.includes('PadStageMidiLearn.observe') && knobs.toLowerCase().includes('nenhum som será disparado'), 'Sinais não-CC devem ser identificados e bloqueados sem tocar áudio; CC deve exigir confirmação de movimento.');
 assert.ok(knobs.includes("k.channel??0)===(s&15)") && knobs.includes('knobs()[index].channel=channel'), 'Os controles K devem armazenar e respeitar o canal MIDI aprendido.');
 assert.ok(knobs.includes('return;') && knobs.includes('midi2(e);'), 'O modo MIDI Learn precisa encerrar o roteamento antes do sintetizador.');
 const faders = readFileSync('faders.js', 'utf8');

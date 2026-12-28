@@ -63,6 +63,7 @@ def main() -> None:
         "animation scheduler state")
     module_dir = args.template / "app"
     shutil.copy2(root / "lcd_animation.h", module_dir / "lcd_animation.h")
+    shutil.copy2(root / "lcd_animation.c", module_dir / "lcd_animation.c")
     # app.c is a unity-build translation unit, so including the C module above
     # keeps the existing fm1-base build manifest unchanged.
     tmp = app.with_suffix(".c.padstage.tmp")

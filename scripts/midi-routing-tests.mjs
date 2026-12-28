@@ -7,6 +7,9 @@ const app=readFileSync('app.js','utf8');
 const faders=readFileSync('faders.js','utf8');
 const knobs=readFileSync('knobs.js','utf8');
 assert.ok(app.includes('midiNoteRouter.noteOn(event,S.pads,S.ch10!==false)') && app.includes('midiNoteRouter.noteOff(event)'), 'App must route note ownership through channel-aware router.');
+assert.ok(app.includes("PadStageMidiRouting.learnNote(S.pads,index,a,channel)") && app.includes("PadStageMidiRouting.learnCC(S.pads,index,a,channel)") && app.includes("learning?'Cancelar aprendizado dos pads':'Aprender pads'"), 'The main Learn button must map virtual pads to physical MIDI note/CC input.');
+assert.ok(!knobs.includes("$('learn').onclick=async()=>"), 'K Learn must not override the main pad-learning button.');
+assert.ok(knobs.includes("b.onclick=async()=>") && knobs.includes('knobs()[index].cc=a'), 'Each K control must keep its own learn action.');
 assert.ok(faders.includes('PadStageMidiLearn.observe') && faders.includes("S.cc[channel+':'+a]=destination") && faders.includes('if(waiting){waitingCandidate=null;'), 'Fader Learn must confirm CC, save channel and suppress non-CC events.');
 assert.ok(knobs.includes("motionKey=channel+':'+a") && knobs.includes('if(waiting){midi2(e);return;}'), 'K Learn must isolate each channel and yield to fader capture.');
 const sandbox={Map};
@@ -14,6 +17,15 @@ vm.runInNewContext(source,sandbox);
 const api=sandbox.PadStageMidiRouting;
 const router=api.createRouter();
 const pads=[{note:36,channel:9},{note:38,channel:9}];
+
+const learnPads=[{note:36,channel:9,cc:null},{note:40,channel:9,cc:null}];
+assert.equal(api.learnNote(learnPads,1,36,9),true);
+assert.equal(learnPads[0].note,null,'learning a duplicate note must clear the previous pad assignment');
+assert.deepEqual({...learnPads[1]},{note:36,channel:9,cc:null});
+assert.equal(api.learnCC(learnPads,0,22,4),true);
+assert.deepEqual({...learnPads[0]},{note:null,channel:4,cc:22});
+assert.equal(api.learnNote(learnPads,7,60,0),false,'invalid pad indexes must not mutate state');
+assert.equal(api.learnCC(learnPads,1,128,0),false,'invalid CC numbers must be rejected');
 
 const drum=router.noteOn({channel:9,note:36},pads,true);
 assert.equal(drum.kind,'pad','note 36 on the learned drum channel must route to a pad');

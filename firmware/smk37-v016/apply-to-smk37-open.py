@@ -95,11 +95,13 @@ static void draw_lcd_animation(void)
         const ps37_anim_rect_t *rect = &frame.rects[i];
         paint_fill(rect->x, 48u + rect->y, rect->w, rect->h, rect->color);
     }
+    /* Clear the compact note readout before drawing a shorter new label. */
+    paint_fill(148, 198, 92, 10, PANEL);
     if (note >= 0) {
         note_name((unsigned)note, note_label);
-        text(154, 207, note_label, 1, GREEN, PANEL);
+        text(154, 200, note_label, 1, GREEN, PANEL);
     } else {
-        text(154, 207, "READY", 1, DIM, PANEL);
+        text(154, 200, "READY", 1, DIM, PANEL);
     }
 }
 

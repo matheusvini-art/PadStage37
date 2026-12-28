@@ -1,11 +1,11 @@
-name: PadStage 37 - Core MIDI/Audio Fixes / APK v20
-# v20 + selectable five-style MIDI key feedback; physical hardware certification remains separate.
+name: PadStage 37 - Experimental PDL Display Bridge / APK v21
+# v21 PDL host codec + local LCD simulator; physical bridge hardware remains unimplemented.
 # MIDI Learn v20: CC-only K/fader capture, physical key audio startup and Note Off safety.
 # Fader Learn explicitly exits K capture mode to keep control mappings isolated.
 # Quality gate text matching is case-insensitive for localized MIDI Learn status messages.
 on:
   push:
-    branches: [main, 'fix/tablet-audio-midi-knobs-v17', 'feature/smk37-v016-lcd-interface-research', 'feature/smk37-v016-physical-lcd-animations', 'safety/stock-v016-lcd-session']
+    branches: [main, 'fix/tablet-audio-midi-knobs-v17', 'feature/smk37-v016-lcd-interface-research', 'feature/smk37-v016-physical-lcd-animations', 'safety/stock-v016-lcd-session', 'prototype/pdl-bridge-lab']
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -69,6 +69,7 @@ jobs:
           cp ui.css "$RUNNER_TEMP/padstage-ui.css"
           cp index.html "$RUNNER_TEMP/padstage-index.html"
           cp icon.svg "$RUNNER_TEMP/padstage-icon.svg"
+          cp pdl-protocol.js "$RUNNER_TEMP/padstage-pdl-protocol.js"
           cp manifest.json "$RUNNER_TEMP/padstage-manifest.json"
           cp app/src/main/res/drawable/icon.xml "$RUNNER_TEMP/padstage-android-icon.xml"
           rsync -a "$RUNNER_TEMP/padstage-v10/padstage_v10/" ./
@@ -87,6 +88,7 @@ jobs:
           cp "$RUNNER_TEMP/padstage-ui.css" ui.css
           cp "$RUNNER_TEMP/padstage-index.html" index.html
           cp "$RUNNER_TEMP/padstage-icon.svg" icon.svg
+          cp "$RUNNER_TEMP/padstage-pdl-protocol.js" pdl-protocol.js
           cp "$RUNNER_TEMP/padstage-manifest.json" manifest.json
           cp "$RUNNER_TEMP/padstage-android-icon.xml" app/src/main/res/drawable/icon.xml
 
@@ -194,8 +196,8 @@ jobs:
           gradle_source = re.sub(r"targetSdk\s+\d+", "targetSdk 36", gradle_source, count=1)
           if "androidx.core:core" not in gradle_source:
               gradle_source = gradle_source.replace("implementation 'androidx.webkit:webkit:1.11.0'", "implementation 'androidx.webkit:webkit:1.11.0'\n    implementation 'androidx.core:core:1.15.0'")
-          gradle_source = re.sub(r"versionCode\s+\d+", "versionCode 20", gradle_source, count=1)
-          gradle_source = re.sub(r"versionName\s+['\"][^'\"]+['\"]", "versionName '20.0'", gradle_source, count=1)
+          gradle_source = re.sub(r"versionCode\s+\d+", "versionCode 21", gradle_source, count=1)
+          gradle_source = re.sub(r"versionName\s+['\"][^'\"]+['\"]", "versionName '21.0'", gradle_source, count=1)
           gradle_file.write_text(gradle_source)
 
           activity = Path("app/src/main/java/com/padstage/app/MainActivity.java")
@@ -660,9 +662,12 @@ jobs:
       - name: Validar scripts JavaScript
         run: |
           set -euo pipefail
-          for file in app.js bridge.js pro.js plus.js faders.js midi-learn-core.js midi-routing-core.js knobs.js native-audio.js final.js ui.js extra.js runtime.js sw.js; do
+          for file in app.js bridge.js pro.js plus.js faders.js midi-learn-core.js midi-routing-core.js knobs.js native-audio.js final.js ui.js extra.js runtime.js pdl-protocol.js sw.js; do
             node --check "$file"
           done
+
+      - name: Testar protocolo PDL da ponte gráfica (sem hardware)
+        run: node scripts/pdl-protocol-tests.mjs
 
       - name: Executar quality gates comerciais estáticos
         run: node scripts/quality-gates.mjs
@@ -710,7 +715,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p app/src/main/assets
-          cp index.html style.css responsive.css app.js bridge.js pro.js plus.js faders.js midi-learn-core.js midi-routing-core.js knobs.js native-audio.js final.js ui.js extra.js runtime.js design.css ui.css plus.css sw.js manifest.json icon.svg app/src/main/assets/
+          cp index.html style.css responsive.css app.js bridge.js pro.js plus.js faders.js midi-learn-core.js midi-routing-core.js knobs.js native-audio.js final.js ui.js extra.js runtime.js pdl-protocol.js design.css ui.css plus.css sw.js manifest.json icon.svg app/src/main/assets/
 
       - name: Validar integração nativa e bridge MIDI
         run: |
@@ -735,15 +740,15 @@ jobs:
           from pathlib import Path
           import re
           s = Path("app/build.gradle").read_text()
-          if not re.search(r"versionCode\s+20", s):
-              raise SystemExit("versionCode não foi atualizado para 19")
-          if not re.search(r"versionName\s+['\"]20\.0['\"]", s):
-              raise SystemExit("versionName não foi atualizado para 20.0")
+          if not re.search(r"versionCode\s+21", s):
+              raise SystemExit("versionCode não foi atualizado para 21")
+          if not re.search(r"versionName\s+['\"]21\.0['\"]", s):
+              raise SystemExit("versionName não foi atualizado para 21.0")
           if not re.search(r"compileSdk\s+36", s) or not re.search(r"targetSdk\s+36", s):
               raise SystemExit("compileSdk/targetSdk não foram atualizados para API 36")
           print("Metadados v20 conferidos.")
           PY
-          zip -qr "$RUNNER_TEMP/PadStage37-source-v20.zip" app index.html *.js *.css manifest.json icon.svg
+          zip -qr "$RUNNER_TEMP/PadStage37-source-v21.zip" app index.html *.js *.css manifest.json icon.svg
 
       - name: Compilar classes Java Android sem gerar APK
         run: gradle --no-daemon :app:compileDebugJavaWithJavac
@@ -762,6 +767,11 @@ jobs:
           apk = Path("app/build/outputs/apk/debug/app-debug.apk")
           with ZipFile(apk) as bundle:
               ui = bundle.read("assets/ui.js").decode("utf-8")
+              pdl = bundle.read("assets/pdl-protocol.js").decode("utf-8")
+              if "PDL1" not in pdl or "PadStageDisplayProtocol" not in pdl:
+                  raise SystemExit("O codec PDL não entrou no APK.")
+              if "MidiInputPort" in pdl or "sendLcdAnimation" in pdl:
+                  raise SystemExit("O codec PDL não pode comandar a LCD pelo MIDI do SMK.")
               if "stock-v016-safe" not in ui or "nenhum comando é enviado" not in ui:
                   raise SystemExit("O estado stock-safe da sessão PadStage não entrou no APK.")
               if any(token in ui for token in ("lcdAckTimer", "window.__padStageLcdAck", "sendLcdAnimation", "Android.sendLcdAnimation")):
@@ -776,8 +786,8 @@ jobs:
       - name: Publicar código-fonte efetivamente compilado
         uses: actions/upload-artifact@v4
         with:
-          name: PadStage37-source-v20
-          path: ${{ runner.temp }}/PadStage37-source-v20.zip
+          name: PadStage37-source-v21
+          path: ${{ runner.temp }}/PadStage37-source-v21.zip
           if-no-files-found: error
           retention-days: 14
 
@@ -785,7 +795,7 @@ jobs:
         if: (github.event_name == 'workflow_dispatch' && inputs.build_apk == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[build-apk]'))
         uses: actions/upload-artifact@v4
         with:
-          name: PadStage37-Android-v20-smk37-midi-audio-fix
+          name: PadStage37-Android-v21-pdl-display-bridge-lab
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14

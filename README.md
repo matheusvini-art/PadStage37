@@ -69,6 +69,15 @@ O v16 é uma versão de avaliação técnica/debug. O build aprovado não substi
 
 O v16 é uma versão de avaliação técnica/debug. O build aprovado não substitui a homologação física, a assinatura de release, a revisão jurídica de licenças e a validação visual em Android 16.
 
+
+## Privacidade, licenças e lançamento
+
+- [Política de privacidade e dados (rascunho para revisão jurídica)](docs/PRIVACIDADE_E_DADOS.md)
+- [Inventário de licenças, samples e marcas](docs/LICENCAS_E_MARCAS.md)
+- [Checklist de lançamento comercial](docs/CHECKLIST_LANCAMENTO.md)
+
+A versão 16.0 auditada não declara permissão INTERNET e não contém SDK de analytics/publicidade identificado no pacote examinado. As configurações, repertórios e samples importados ficam locais. Essa conclusão precisa ser revalidada em cada versão e não substitui revisão jurídica. O APK disponível é debug; a assinatura release depende da keystore da empresa.
+
 ## Próximas etapas obrigatórias
 
 1. Homologar conexão, notas, velocity, sustain, pitch bend, aftertouch, CCs, faders e K1–K8 com o SMK37 real.

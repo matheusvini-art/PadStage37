@@ -23,7 +23,7 @@ MMIO_PCS = (
 
 
 def fields(line: str):
-    match = re.match(r"\s*\d+:\s+([0-9a-fA-F]{6,8}):", line)
+    match = re.search(r"(?<![0-9A-Za-z])(?:0x)?([0-9a-fA-F]{6,8}):(?:\s|$)", line)
     if not match:
         return None
     pc = int(match.group(1), 16)

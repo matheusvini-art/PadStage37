@@ -1,0 +1,106 @@
+name: SMK-37 Pro V016 — offline firmware analysis
+
+on:
+  push:
+    branches:
+      - research/stock-v016-sysex-probe
+    paths:
+      - 'tools/v016/**'
+      - '.github/workflows/smk37-v016-offline-analysis.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unpack-and-disassemble:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout PadStage analysis tools
+        uses: actions/checkout@v4
+
+      - name: Fetch the official SMK-37 Pro V016 package
+        uses: actions/checkout@v4
+        with:
+          repository: m-vave/smk37_open
+          ref: main
+          path: upstream-open
+
+      - name: Fetch JieLi firmware unpacker
+        uses: actions/checkout@v4
+        with:
+          repository: kagaimiq/jl-misctools
+          ref: main
+          path: jl-misctools
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Validate package container and unpack stock app
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install --disable-pip-version-check PyYAML
+          python tools/v016/tests/test_strip_smk37_v016_fwsc.py
+          python tools/v016/strip_smk37_v016_fwsc.py \
+            upstream-open/sdk/firmware/SMK37-Pro-V16.fwsc \
+            "$RUNNER_TEMP/smk37-pro-v016.ufw"
+          PYTHONPATH="$GITHUB_WORKSPACE/jl-misctools/firmware" \
+            python jl-misctools/firmware/fwunpack_newfw.py \
+            --dirname "$RUNNER_TEMP/smk37-v016-unpacked" \
+            "$RUNNER_TEMP/smk37-pro-v016.ufw"
+          test -s "$RUNNER_TEMP/smk37-v016-unpacked/files/app.bin"
+          python tools/v016/wrap_pi32v2_elf.py \
+            "$RUNNER_TEMP/smk37-v016-unpacked/files/app.bin" \
+            "$RUNNER_TEMP/smk37-v016-app.elf"
+          sha256sum "$RUNNER_TEMP/smk37-v016-unpacked/files/app.bin" \
+            | tee "$RUNNER_TEMP/app-bin.sha256"
+          wc -c "$RUNNER_TEMP/smk37-v016-unpacked/files/app.bin"
+
+      - name: Download JieLi pi32v2 toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/jieli-toolchain"
+          curl --fail --location --retry 3 \
+            https://pkgman.jieliapp.com/s/linux-toolchain \
+            --output "$RUNNER_TEMP/jieli-toolchain.tar.xz"
+          file "$RUNNER_TEMP/jieli-toolchain.tar.xz"
+          tar -xf "$RUNNER_TEMP/jieli-toolchain.tar.xz" -C "$RUNNER_TEMP/jieli-toolchain"
+          OBJDUMP="$(find "$RUNNER_TEMP/jieli-toolchain" -type f -name objdump -print -quit)"
+          if [ -z "$OBJDUMP" ]; then
+            echo "JieLi objdump executable not found in toolchain archive."
+            find "$RUNNER_TEMP/jieli-toolchain" -maxdepth 5 -type f | head -100
+            exit 1
+          fi
+          chmod +x "$OBJDUMP"
+          echo "JIELI_OBJDUMP=$OBJDUMP" >> "$GITHUB_ENV"
+          "$OBJDUMP" --version || true
+
+      - name: Disassemble stock V016 app without publishing vendor code
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$JIELI_OBJDUMP" -d "$RUNNER_TEMP/smk37-v016-app.elf" \
+            > "$RUNNER_TEMP/smk37-v016-app.dis"
+          test -s "$RUNNER_TEMP/smk37-v016-app.dis"
+          echo "Disassembly generated successfully."
+          echo "Disassembly bytes: $(wc -c < "$RUNNER_TEMP/smk37-v016-app.dis")"
+          echo "Candidate peripheral-reference locations:"
+          grep -Ein '0x0*11d00|0x0*11800|0x0*51020|0x0*12100' \
+            "$RUNNER_TEMP/smk37-v016-app.dis" | cut -d: -f1 | head -80 || true
+          echo "Relevant app identity strings:"
+          strings "$RUNNER_TEMP/smk37-v016-unpacked/files/app.bin" \
+            | grep -Ei 'SMK-37|MIDI|USB|PATCH|LCD|DISPLAY|SYSEX' \
+            | head -80 || true
+          {
+            echo "Stock Pro V016 app static-analysis inputs"
+            echo "Factory package SHA-256: 2d98ce72530e71d617384963423820536f094501299e2cfec0a8d3c3fb6bcfb0"
+            echo "App binary size: $(wc -c < "$RUNNER_TEMP/smk37-v016-unpacked/files/app.bin") bytes"
+            echo "App binary SHA-256: $(cut -d' ' -f1 "$RUNNER_TEMP/app-bin.sha256")"
+            echo "Disassembly generated with the JieLi pi32v2 objdump."
+            echo "Raw firmware, dump and disassembly were kept in runner temp storage and were not uploaded."
+          } > "$RUNNER_TEMP/v016-analysis-status.txt"
+          cat "$RUNNER_TEMP/v016-analysis-status.txt"

@@ -1,110 +1,73 @@
 # PadStage 37
 
-Aplicativo Android para usar o M-Vave SMK37 como controlador MIDI USB, com instrumentos e pads gerados localmente no celular/tablet. O foco é execução ao vivo, funcionamento offline e recuperação confiável após mudanças de rota ou reconexão USB.
+**PadStage 37** é um aplicativo Android independente de performance musical, desenvolvido para trabalhar com controladores MIDI USB compatíveis, incluindo o M-Vave SMK37. O app gera o áudio localmente no celular ou tablet e reúne teclado virtual, instrumentos, camadas, controles MIDI, drum pads, mixer e repertório.
 
-## Estado do produto
+> **Estado desta linha:** v18.0 — candidata de homologação. Não é uma declaração de produto comercial aprovado. A compilação e os testes automatizados não substituem os testes com o controlador físico e os aparelhos de destino.
 
-- Linha de desenvolvimento: **v16**.
-- Artefato do CI: APK debug para avaliação interna.
-- Requisitos e critérios de homologação: [docs/REQUISITOS_PROFISSIONAIS.md](docs/REQUISITOS_PROFISSIONAIS.md).
-- A compilação confirma a construção do pacote, não comprova latência, resposta física do SMK37 nem estabilidade no aparelho final.
-- Não anunciar como pronto para venda até todos os itens P0/P1 terem evidências de teste.
+## Princípios do produto
+
+- Tocar sem falhas é prioridade sobre efeitos visuais ou funções secundárias.
+- O SMK37 continua sendo o controlador físico; o app complementa o equipamento.
+- Áudio local/offline, sem conta ou conexão de internet para o fluxo musical básico.
+- MIDI USB e USB Audio são recursos distintos e nunca devem ser tratados como equivalentes.
+- A interface deve adaptar-se a celular e tablet sem esconder controles essenciais.
+- Código, marca, samples e assets devem ter autoria e direitos comerciais documentados.
+
+## Recursos da linha v18
+
+- Teclado virtual de 37 teclas e entrada de notas MIDI.
+- Instrumentos sintetizados, camadas e mixer.
+- Oito controles K1–K8 com MIDI Learn e quatro faders.
+- Dois bancos de pads, edição de som/cor/volume/afinação/panorama e associação MIDI por nota/canal.
+- Animações visuais configuráveis dos pads, separadas do caminho de áudio/MIDI.
+- BPM, metrônomo, sets/repertório, loop e backup local.
+- Diagnóstico de áudio/MIDI e recuperação de conexão.
+- Layout responsivo para celulares e tablets.
 
 ## Arquitetura
 
-- Android nativo em Java para MIDI USB, áudio PCM e integração com o sistema de arquivos.
-- Interface local HTML/CSS/JavaScript em WebView com WebViewAssetLoader.
-- Motor de áudio PCM por AudioTrack em thread dedicada, com perfil de baixa latência solicitado ao Android.
-- Configurações, sets e samples ficam locais; backup/exportação é acionado pelo usuário.
-- WebView carrega conteúdo empacotado no domínio local HTTPS do WebViewAssetLoader; navegação para outras origens é bloqueada.
+- Android nativo em Java para USB MIDI, AudioTrack e integração com o sistema.
+- Interface HTML/CSS/JavaScript local em WebView com WebViewAssetLoader.
+- Motor PCM nativo com renderização em thread dedicada.
+- Preferências, sets e dados musicais armazenados localmente.
+- Navegação externa, cleartext e permissões de internet devem permanecer bloqueados no fluxo offline.
 
-## Build
+## Build e desenvolvimento
 
-O workflow usa JDK 17, Gradle 8.11.1 e Android Gradle Plugin 8.10.1. O app compila e direciona para Android 16 / API 36. Cada push na branch main executa a reconstrução do pacote-fonte versionado, valida hashes, aplica correções, valida scripts e compila APK debug. A fonte que efetivamente foi reconstruída/compilada também é publicada como artefato separado para auditoria.
+- JDK 17.
+- Gradle 8.11.1.
+- Android Gradle Plugin 8.10.1.
+- compileSdk/targetSdk 36.
+- minSdk 26.
+- Workflow: [Android APK v18](.github/workflows/apk.yml).
 
-Artefato de teste: `PadStage37-Android-v16-debug`.
+O workflow reconstrói a base Android versionada, aplica patches auditáveis, executa quality gates e testes de protocolo MIDI, teclado virtual, backup e integração, e publica APK debug e fonte compilada. Quando os quatro GitHub Actions Secrets de assinatura estiverem configurados, também tenta compilar e publicar APK release assinado.
 
-A distribuição comercial deve utilizar APK release assinado com uma keystore privada configurada nos GitHub Actions Secrets:
+Secrets necessários para release:
 - `KEYSTORE_BASE64`
 - `KEYSTORE_PASSWORD`
 - `KEY_ALIAS`
 - `KEY_PASSWORD`
 
-Não adicionar a keystore ao repositório. O APK debug não é o pacote recomendado para distribuição.
+A keystore de produção deve permanecer sob controle exclusivo do responsável pelo produto e nunca deve ser commitada no repositório.
 
-## Limites de áudio e MIDI
+## Áudio: limites que não podem ser mascarados
 
-MIDI USB e USB Audio são recursos diferentes. A P2 do SMK37 só pode ser usada como saída do app se o Android enumerar o teclado como dispositivo USB Audio de saída e o AudioTrack confirmar a rota efetiva. A mera presença do teclado no MidiManager não confirma saída de áudio USB.
+USB MIDI não é USB Audio. A saída P2 do SMK37 só pode ser anunciada como disponível quando o Android enumerar um dispositivo USB Audio de saída compatível e o AudioTrack confirmar a rota efetiva. A presença do controlador na lista MIDI não comprova essa capacidade.
 
-O modo low-latency do AudioTrack é uma solicitação ao sistema. A latência real depende de aparelho, taxa de amostragem, driver, tamanho do buffer e rota. A meta P95 de até 20 ms definida no PRD só pode ser afirmada após medição externa em cada aparelho homologado.
+A meta de latência P95 até 20 ms é critério de homologação, não promessa universal do Android. Deve ser medida externamente em cada aparelho homologado. O mesmo vale para polifonia, underruns, clipping, estabilidade e retomada de áudio após troca de rota.
 
-## Compatibilidade de publicação
+## Qualidade e homologação
 
-A configuração v16 usa compileSdk/targetSdk 36, AGP 8.10.1 e Gradle 8.11.1. A partir de 31 de agosto de 2026, novos apps e atualizações na Google Play precisam direcionar para Android 16 / API 36 ou superior. A migração também habilita edge-to-edge e aplica insets ao WebView; a validação visual em aparelhos Android 16 ainda é obrigatória.
+Consulte:
+- [Requisitos profissionais e critérios de aceitação](docs/REQUISITOS_PROFISSIONAIS.md)
+- [Plano de preparação comercial e gates de release](docs/COMMERCIAL_RELEASE_PLAN.md)
+- [Checklist de lançamento](docs/CHECKLIST_LANCAMENTO.md)
+- [Privacidade e dados — rascunho para revisão](docs/PRIVACIDADE_E_DADOS.md)
+- [Licenças, samples e marcas](docs/LICENCAS_E_MARCAS.md)
 
-Referências oficiais:
-- https://support.google.com/googleplay/android-developer/answer/11926878
-- https://developer.android.com/build/releases/about-agp
-- https://developer.android.com/reference/android/media/AudioTrack
+Nenhum item de homologação física pode ser marcado como concluído apenas porque o CI passou. É obrigatório testar o SMK37 real, celular e tablet de destino, saída de áudio, reconexão, sessão longa e backup/restauração.
 
+## Compatibilidade e marca
 
-## Entregas técnicas v16
-
-- Diagnóstico nativo do AudioTrack: underruns, buffer, tempo de renderização, carga relativa ao bloco, vozes ativas e cortes por limite de polifonia.
-- Decoder MIDI com Note On/Off, velocity zero, CC, Program Change, Channel Pressure, Polyphonic Aftertouch e Pitch Bend.
-- Teclado virtual de 37 teclas (C3–C6), com geometria correta, toque contínuo e feedback de notas MIDI.
-- Backup com schemaVersion, compatibilidade com backups legados e validação de estrutura/tamanho.
-- Migração para API 36, AGP 8.10.1, Gradle 8.11.1, edge-to-edge e Activity redimensionável.
-
-O v16 é uma versão de avaliação técnica/debug. O build aprovado não substitui a homologação física, a assinatura de release, a revisão jurídica de licenças e a validação visual em Android 16.
-
-
-## Entregas técnicas v16
-
-- Diagnóstico nativo do AudioTrack: underruns, buffer, tempo de renderização, carga relativa ao bloco, vozes ativas e cortes por limite de polifonia.
-- Decoder MIDI com Note On/Off, velocity zero, CC, Program Change, Channel Pressure, Polyphonic Aftertouch e Pitch Bend.
-- Teclado virtual de 37 teclas (C3–C6), com geometria correta, toque contínuo e feedback de notas MIDI.
-- Backup com schemaVersion, compatibilidade com backups legados e validação de estrutura/tamanho.
-- Migração para API 36, AGP 8.10.1, Gradle 8.11.1, edge-to-edge e Activity redimensionável.
-
-O v16 é uma versão de avaliação técnica/debug. O build aprovado não substitui a homologação física, a assinatura de release, a revisão jurídica de licenças e a validação visual em Android 16.
-
-
-## Privacidade, licenças e lançamento
-
-- [Política de privacidade e dados (rascunho para revisão jurídica)](docs/PRIVACIDADE_E_DADOS.md)
-- [Inventário de licenças, samples e marcas](docs/LICENCAS_E_MARCAS.md)
-- [Checklist de lançamento comercial](docs/CHECKLIST_LANCAMENTO.md)
-
-A versão 16.0 auditada não declara permissão INTERNET e não contém SDK de analytics/publicidade identificado no pacote examinado. As configurações, repertórios e samples importados ficam locais. Essa conclusão precisa ser revalidada em cada versão e não substitui revisão jurídica. O APK disponível é debug; a assinatura release depende da keystore da empresa.
-
-## Próximas etapas obrigatórias
-
-1. Homologar conexão, notas, velocity, sustain, pitch bend, aftertouch, CCs, faders e K1–K8 com o SMK37 real.
-2. Medir latência ponta a ponta por loopback externo e testar a rota P2/USB Audio.
-3. Testar 32 vozes, pads e camadas simultâneas e sessão contínua de 30 minutos.
-4. Testar gravação, loop, sets, importação/restauração de backup e modo avião.
-5. Migrar targetSdk para API 36, assinar release, revisar política de privacidade e comprovar licenças comerciais de samples e marca antes da distribuição.
-
-## Interface v16
-
-A tela principal foi refinada como console de performance e área de trabalho de palco:
-- faixa de sessão com música atual, navegação anterior/próxima e BPM;
-- oito controles K1–K8 com indicação de função, valor, ajuste virtual e MIDI Learn;
-- quatro faders com seleção de camada, valor numérico e MIDI Learn no mesmo painel;
-- pads de disparo com área de toque maior e painel de camadas separado;
-- navegação por Tocar, Pads, Mixer, Músicas e Ajustes;
-- layout adaptável para celular, tablet e paisagem, com respeito à área segura e preferência por movimento reduzido;
-- rótulos padrão dos pads e mixer em português e identidade de app/ícone unificada.
-
-O sistema visual vive em `ui.css`; a lógica de montagem da tela está em `ui.js`. O workflow preserva esses arquivos e o HTML/ícones ao reconstruir a base histórica, e empacota os assets no APK. O redesign não substitui os testes de áudio/MIDI e não constitui certificação comercial.
-
-## Interface e fluxo v16
-
-A v15 refina a hierarquia geral: cabeçalho com estados MIDI e áudio separados, contexto de tela dinâmico, navegação com ícones e layouts dedicados para Pads, Mixer, Músicas e Ajustes. O console de performance ganhou atalhos diretos para Modo palco, edição de pads e MIDI Learn.
-
-Também foram corrigidos dois defeitos que impediam a experiência avançada de funcionar por completo:
-- o script adicional do repertório chamava `btn()` sem definir o helper, o que interrompia a montagem de repertório, configurações de som e diagnóstico;
-- o mixer avançado ajustava nós de saída/feedback que não eram guardados no grafo de áudio principal, causando falha na inicialização das opções de EQ/delay.
-
-O pipeline v15 verifica esses pontos antes de compilar e publica a fonte realmente empacotada junto com o APK. Isso é uma validação de estrutura/compilação; uso físico e resposta sonora ainda requerem homologação.
+PadStage 37 é um produto independente. M-Vave e SMK37 são citados apenas para descrever compatibilidade técnica; não se deve sugerir patrocínio, certificação ou afiliação oficial. O nome do produto, a titularidade do código, os assets e os direitos de distribuição comercial precisam ser confirmados antes da venda.

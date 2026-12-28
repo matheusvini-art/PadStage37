@@ -1,0 +1,28 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+
+const source = readFileSync('app.js', 'utf8');
+const start = source.indexOf('function decodeMidiMessage(data)');
+const end = source.indexOf('\nfunction midi(', start);
+assert.ok(start >= 0 && end > start, 'decodeMidiMessage não foi encontrado ou não está isolado.');
+const isolated = source.slice(start, end) + '\nglobalThis.decodeMidiMessage = decodeMidiMessage;';
+const sandbox = {};
+vm.runInNewContext(isolated, sandbox, { timeout: 1000 });
+const decode = data => JSON.parse(JSON.stringify(sandbox.decodeMidiMessage(data)));
+
+const cases = [
+  [[0x90, 60, 100], {type:'noteOn', note:60, velocity:100, channel:0}],
+  [[0x80, 60, 45], {type:'noteOff', note:60, velocity:45, channel:0}],
+  [[0x90, 60, 0], {type:'noteOff', note:60, velocity:0, channel:0}],
+  [[0xB2, 64, 127], {type:'controlChange', controller:64, value:127, channel:2}],
+  [[0xC3, 12], {type:'programChange', program:12, channel:3}],
+  [[0xD1, 91], {type:'channelPressure', pressure:91, channel:1}],
+  [[0xA4, 67, 88], {type:'polyAftertouch', note:67, pressure:88, channel:4}],
+  [[0xE0, 0, 0], {type:'pitchBend', value:-8192, channel:0}],
+  [[0xE0, 0, 64], {type:'pitchBend', value:0, channel:0}],
+  [[0xE0, 127, 127], {type:'pitchBend', value:8191, channel:0}],
+  [[0xF8], null]
+];
+for (const [input, expected] of cases) assert.deepEqual(decode(input), expected, 'Falha ao decodificar MIDI: '+input.join(','));
+console.log('MIDI protocol tests passed: Note On/Off, velocity zero, CC, Program Change, channel/poly aftertouch e pitch bend.');

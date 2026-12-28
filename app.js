@@ -42,10 +42,43 @@ function voice(freq,type,attack,peak,out){const g=gain(0,out),f=ac.createBiquadF
 const NOTES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 function stopDrone(){if(drone){drone.stops.forEach(s=>s(2.5));drone=null}[...$('keys').children].forEach(b=>b.classList.remove('on'))}
 async function playDrone(n){await init();const same=drone&&drone.n===n;stopDrone();if(same)return;const f=130.81*2**(n/12);drone={n,stops:[1,1.5,2].map(m=>voice(f*m,S.timbre,2,.07,bus.pad))};$('keys').children[n].classList.add('on')}
-function midi({data:[st,a,b]}){const type=st&240;
- if(type===144&&b){if(learning&&target!==null){S.pads[target].note=a;target=null;save();draw();return}const i=S.ch10&&(st&15)!==9?-1:S.pads.findIndex(p=>p.note===a);if(i>=0)return hit(i,b/127);held[a]?.(.2);held[a]=keyNote(a,b/127)}
- else if(type===128||type===144){held[a]?.(.4);delete held[a]}
- else if(type===176){if(learning&&typeof target==='string'){S.cc[a]=target;target=null;save();draw()}else if(S.cc[a])setMix(S.cc[a],b/127)}}
+function decodeMidiMessage(data){
+ if(!data||data.length<2)return null;
+ const status=data[0]&255,a=(data[1]??0)&127,b=(data[2]??0)&127;
+ const type=status&240,channel=status&15;
+ if(type===128)return {type:'noteOff',note:a,velocity:b,channel};
+ if(type===144)return b===0?{type:'noteOff',note:a,velocity:0,channel}:{type:'noteOn',note:a,velocity:b,channel};
+ if(type===160)return {type:'polyAftertouch',note:a,pressure:b,channel};
+ if(type===176)return {type:'controlChange',controller:a,value:b,channel};
+ if(type===192)return {type:'programChange',program:a,channel};
+ if(type===208)return {type:'channelPressure',pressure:a,channel};
+ if(type===224)return {type:'pitchBend',value:((b<<7)|a)-8192,channel};
+ return {type:'other',status,channel,data1:a,data2:b};
+}
+function midi({data}){
+ const event=decodeMidiMessage(data);if(!event)return;
+ if(event.type==='noteOn'){
+  const {note:a,velocity:b,channel}=event;
+  if(learning&&target!==null){S.pads[target].note=a;target=null;save();draw();return}
+  const i=S.ch10&&channel!==9?-1:S.pads.findIndex(p=>p.note===a);
+  if(i>=0)return hit(i,b/127);
+  held[a]?.(.2);held[a]=keyNote(a,b/127);
+ }else if(event.type==='noteOff'){
+  held[event.note]?.(.4);delete held[event.note];
+ }else if(event.type==='controlChange'){
+  const {controller:a,value:b}=event;
+  if(learning&&typeof target==='string'){S.cc[a]=target;target=null;save();draw()}
+  else if(S.cc[a])setMix(S.cc[a],b/127);
+ }else if(event.type==='pitchBend'){
+  if(window.Android?.pitchBend)Android.pitchBend(event.value/8192*2);
+ }else if(event.type==='channelPressure'){
+  if(window.Android?.aftertouch)Android.aftertouch(event.pressure/127);
+ }else if(event.type==='polyAftertouch'){
+  if(window.Android?.polyAftertouch)Android.polyAftertouch(event.note,event.pressure/127);
+ }else if(event.type==='programChange'){
+  window.__midiProgramChange?.(event.program,event.channel);
+ }
+}
 function setMix(k,v){S.mix[k]=v;if(bus[k])bus[k].gain.value=v;$('m_'+k).value=v;save()}
 function draw(){
  $('drums').replaceChildren(...S.pads.slice(bank*8,bank*8+8).map((p,j)=>{const i=bank*8+j,b=document.createElement('button');b.className='pad'+(target===i?' learn':'');b.style.setProperty('--c',p.color);b.textContent=p.name;

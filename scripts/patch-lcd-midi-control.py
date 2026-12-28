@@ -47,11 +47,11 @@ def main() -> None:
                       "SMK-37 device identity helper")
 
     if "openLcdInputPorts.put(deviceId" not in source:
-        match = re.search(r"(?m)^(\s*)openPorts\\.put\\(deviceId, ports\\);\\s*$", source)
+        match = re.search(r"(?m)^(\s*)openPorts\.put\(deviceId, ports\);\s*$", source)
         if not match:
             raise SystemExit("MainActivity: complete openPorts.put(deviceId, ports) line not found.")
         indent = match.group(1)
-        lcd_open = indent + "openPorts.put(deviceId, ports);\\n" + "\\n".join([
+        lcd_open = indent + "openPorts.put(deviceId, ports);\n" + "\n".join([
             indent + "if (isSmk37Device(info, deviceName) && info.getInputPortCount() > 0) {",
             indent + "    List<MidiInputPort> lcdPorts = new ArrayList<>();",
             indent + "    for (int inputIndex = 0; inputIndex < info.getInputPortCount(); inputIndex++) {",

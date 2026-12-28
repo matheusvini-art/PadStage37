@@ -412,6 +412,45 @@ jobs:
               raise SystemExit("Não encontrei a ponte de métricas de áudio.")
           activity.write_text(activity_source)
 
+          # Preserve MIDI note identity so polyphonic aftertouch affects only its note.
+          note_anchor = "                Voice v = Voice.instrument(voiceId, freq, d[0], vel * .24f, bright);"
+          note_replacement = note_anchor + "\\n                v.midiNote = midiNote;"
+          if note_anchor in engine_source:
+              engine_source = engine_source.replace(note_anchor, note_replacement, 1)
+          elif "v.midiNote = midiNote;" not in engine_source:
+              raise SystemExit("Não encontrei a criação das vozes MIDI para associar a nota.")
+
+          voice_anchor = "        float frequency, endFrequency, amplitude, pan, pitch, bright;"
+          voice_replacement = "        int midiNote = -1;\\n" + voice_anchor
+          if voice_anchor in engine_source:
+              engine_source = engine_source.replace(voice_anchor, voice_replacement, 1)
+          elif "int midiNote = -1;" not in engine_source:
+              raise SystemExit("Não encontrei os campos da voz para guardar a nota MIDI.")
+
+          poly_anchor = "    void setMix(String json) {"
+          poly_method = """    void polyAftertouch(int midiNote, float value) {
+                  final int note = Math.max(0, Math.min(127, midiNote));
+                  final float pressure = .75f + clamp(value, 0f, 1f) * .25f;
+                  commands.add(() -> {
+                      for (Voice voice : voices) if (voice.midiNote == note) voice.pressure = pressure;
+                  });
+              }
+
+              void setMix(String json) {"""
+          if poly_anchor in engine_source:
+              engine_source = engine_source.replace(poly_anchor, poly_method, 1)
+          elif "void polyAftertouch(int midiNote, float value)" not in engine_source:
+              raise SystemExit("Não encontrei a posição para polyphonic aftertouch.")
+          engine.write_text(engine_source)
+
+          poly_bridge_anchor = "        @JavascriptInterface public void aftertouch(float pressure) { if (audioEngine != null) audioEngine.aftertouch(pressure); }"
+          poly_bridge = poly_bridge_anchor + "\\n        @JavascriptInterface public void polyAftertouch(int note, float pressure) { if (audioEngine != null) audioEngine.polyAftertouch(note, pressure); }"
+          if poly_bridge_anchor in activity_source:
+              activity_source = activity_source.replace(poly_bridge_anchor, poly_bridge, 1)
+          elif "@JavascriptInterface public void polyAftertouch(int note, float pressure)" not in activity_source:
+              raise SystemExit("Não encontrei a ponte de aftertouch polifônico.")
+          activity.write_text(activity_source)
+
           # Surface metrics only inside the diagnostics panel, not during performance.
           final_file = Path("final.js")
           final_source = final_file.read_text()

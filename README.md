@@ -1,28 +1,35 @@
 # PadStage 37
 
-**PadStage 37** é um aplicativo Android independente de performance musical, desenvolvido para trabalhar com controladores MIDI USB compatíveis, incluindo o M-Vave SMK37. O app gera o áudio localmente no celular ou tablet e reúne teclado virtual, instrumentos, camadas, controles MIDI, drum pads, mixer e repertório.
+**PadStage 37** é um software de performance musical dedicado ao **M‑VAVE SMK‑37 Pro**. O teclado permanece com seu firmware e controles originais; o aplicativo interpreta sua comunicação MIDI e amplia o instrumento com sons próprios, camadas, drum pads, efeitos, mixer e interface visual de palco para celular e tablet.
 
-> **Estado desta linha:** v18.0 — candidata de homologação. Não é uma declaração de produto comercial aprovado. A compilação e os testes automatizados não substituem os testes com o controlador físico e os aparelhos de destino.
+> **Estado desta linha:** desenvolvimento técnico baseado na v20. Ainda não é uma versão comercial homologada. O problema de distorção em acordes relatado durante testes de uso permanece como bloqueio de áudio. CI e testes automatizados não substituem a homologação com o SMK‑37 Pro físico.
 
 ## Princípios do produto
 
 - Tocar sem falhas é prioridade sobre efeitos visuais ou funções secundárias.
-- O SMK37 continua sendo o controlador físico; o app complementa o equipamento.
+- O SMK‑37 Pro continua sendo o instrumento/controlador físico; o PadStage é um ambiente musical complementar dedicado a ele.
+- Não assumir números CC, canais, modos relativos ou mensagens dos botões sem documentação ou captura do hardware.
 - Áudio local/offline, sem conta ou conexão de internet para o fluxo musical básico.
 - MIDI USB e USB Audio são recursos distintos e nunca devem ser tratados como equivalentes.
 - A interface deve adaptar-se a celular e tablet sem esconder controles essenciais.
 - Código, marca, samples e assets devem ter autoria e direitos comerciais documentados.
 
-## Recursos da linha v18
+## Recursos existentes e arquitetura alvo
 
 - Teclado virtual de 37 teclas e entrada de notas MIDI.
-- Instrumentos sintetizados, camadas e mixer.
-- Oito controles K1–K8 com MIDI Learn e quatro faders.
-- Dois bancos de pads, edição de som/cor/volume/afinação/panorama e associação MIDI por nota/canal.
-- Animações visuais configuráveis dos pads, separadas do caminho de áudio/MIDI.
+- Motor de instrumentos sintetizados, camadas, pads sonoros e mixer (qualidade sonora ainda em validação).
+- Oito controles K1–K8 e quatro faders modelados na implementação atual.
+- 16 pads configuráveis e dois grupos de oito na interface atual.
+- Animações visuais de pads independentes do caminho de áudio/MIDI.
 - BPM, metrônomo, sets/repertório, loop e backup local.
-- Diagnóstico de áudio/MIDI e recuperação de conexão.
-- Layout responsivo para celulares e tablets.
+- Arquitetura alvo documentada para 32 slots lógicos de pads, K1–K16 e F1–F8. Esses bancos ainda não estão completos na implementação atual.
+- Monitor MIDI bruto opt-in em desenvolvimento para capturar os eventos do equipamento antes de fixar os mapeamentos.
+
+## Perfil dedicado do SMK‑37 Pro
+
+A especificação técnica de integração e a matriz de comportamentos estão em [SMK37_PRO_PROFILE_SPEC.md](docs/SMK37_PRO_PROFILE_SPEC.md). Ela separa comportamentos documentados no manual, referências do firmware público Open V01, itens configuráveis pelo MIDI Suite e itens que ainda dependem de captura na unidade física/firmware instalada.
+
+O monitor MIDI bruto registra mensagens somente quando o usuário inicia uma captura, mantém um buffer limitado e permite exportar JSON. O rótulo escolhido identifica qual controle está sendo testado; não é uma interpretação automática do firmware.
 
 ## Arquitetura
 

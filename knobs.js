@@ -11,7 +11,7 @@ function turn(f,v){if(!f)return;v=Math.max(0,Math.min(1,v));
 const kbox=el('section',{},el('h2',{textContent:'Controles físicos K1 a K8'}));kbox.className='control-surface knobs-panel';
 const krows=[...Array(8)].map((_,i)=>{const sel=el('select'),b=el('button'),dial=el('input',{type:'range',min:0,max:1,step:.01,className:'knob-dial','aria-label':'Ajuste K'+(i+1)});dial.oninput=()=>turn(knobs()[i].f,+dial.value);sel.append(...Object.entries(FN).map(([n,f])=>new Option(n,f||'')));
  sel.onchange=()=>{knobs()[i].f=sel.value;save();kfill()};
- b.onclick=async()=>{try{await init();if(kwait===i){kwait=null;$('status').textContent='Aprendizado do K'+(i+1)+' cancelado'}else{kwait=i;waiting=null;learning=false;target=null;$('learn').classList.remove('on');$('status').textContent='MIDI Learn: gire somente K'+(i+1)+' no SMK37'}kfill()}catch(e){$('status').textContent='Não foi possível iniciar áudio/MIDI: '+e.message}};
+ b.onclick=async()=>{try{await init();if(kwait===i){kwait=null;$('learn').textContent='MIDI Learn';$('status').textContent='Aprendizado do K'+(i+1)+' cancelado'}else{kwait=i;waiting=null;learning=false;target=null;$('learn').classList.remove('on');$('learn').textContent='MIDI Learn';$('status').textContent='MIDI Learn: gire somente K'+(i+1)+' no SMK37'}kfill()}catch(e){$('status').textContent='Não foi possível iniciar áudio/MIDI: '+e.message}};
  kbox.append(el('label',{},'K'+(i+1),sel,dial,b));return {sel,b,dial}});
 const kfill=()=>krows.forEach((o,i)=>{const k=knobs()[i];o.sel.value=k.f||'';o.dial.value=knobValue(k.f);o.b.textContent=kwait===i?'Gire K'+(i+1)+' agora':k.cc==null?'Aprender':'CC '+k.cc+' ✓'});
 const draw2=draw;draw=()=>{draw2();kfill();bright(S.bright??1)};

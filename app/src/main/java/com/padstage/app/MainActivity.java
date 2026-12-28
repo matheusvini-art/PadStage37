@@ -182,7 +182,7 @@ public class MainActivity extends Activity {
       });
     }
     @JavascriptInterface public void sendLcdAnimation(int mode) {
-      ui.post(() -> sendLcdAnimation(mode));
+      ui.post(() -> MainActivity.this.sendLcdAnimation(mode));
     }
     @JavascriptInterface public void stage(boolean on) {
       ui.post(() -> {

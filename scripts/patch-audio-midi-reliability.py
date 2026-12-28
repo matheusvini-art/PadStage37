@@ -39,7 +39,7 @@ elif "blockPeak = Math.max(blockPeak" not in source:
     raise SystemExit("Audio: per-sample limiter anchor not found.")
 loop_anchor = "            for (int frame = 0; frame < BLOCK; frame++) {"
 if loop_anchor in source and "float blockPeak = 0f;" not in source:
-    source = source.replace(loop_anchor, "            float blockPeak = 0f;\\n" + loop_anchor, 1)
+    source = source.replace(loop_anchor, "            float blockPeak = 0f;\n" + loop_anchor, 1)
 elif "float blockPeak = 0f;" not in source:
     raise SystemExit("Audio: render block loop anchor not found.")
 

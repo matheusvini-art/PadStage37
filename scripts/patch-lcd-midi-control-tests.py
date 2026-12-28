@@ -65,4 +65,6 @@ with tempfile.TemporaryDirectory() as tmp:
     assert "openLcdInputPorts.remove(id)" in patched
     assert "@JavascriptInterface public void sendLcdAnimation(int mode)" in patched
     assert "MainActivity.this.sendLcdAnimationNow(mode)" in patched
+    assert "byte[] command = new byte[] {(byte) 0xbf, (byte) 119, (byte) value};" in patched
+    assert "identity.contains(\"SMK-37\")" in patched
 print("Android SMK-37 LCD command patcher tests: PASS")

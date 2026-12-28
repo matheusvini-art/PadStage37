@@ -42,7 +42,7 @@ python3 firmware/smk37-v016/apply-to-smk37-open.py /caminho/para/smk37_open
 
 O patcher verifica âncoras únicas e interrompe sem gravar firmware se a estrutura não corresponder. Revise o diff. O módulo `lcd_animation.c` e o cabeçalho são copiados para `app/`; `screen.c` integra o desenho e o evento das teclas; `midi_router.c` consome o CC reservado.
 
-A compilação final exige o SDK e a toolchain oficiais correspondentes ao firmware OPEN. O ambiente de desenvolvimento deste repositório não dispõe da toolchain JieLi/Windows nem executou a compilação completa de firmware nesta etapa.
+A compilação final exige o SDK e a toolchain oficiais correspondentes ao firmware OPEN. O CI baixa a árvore upstream `m-vave/smk37_open`, aplica o patch em uma cópia descartável e verifica as âncoras reais de `screen.c`/`midi_router.c`; isso valida a integração de fonte, não substitui a compilação para a placa. O ambiente de desenvolvimento deste repositório não dispõe da toolchain JieLi/Windows nem executou a compilação completa de firmware nesta etapa.
 
 ## Testes
 

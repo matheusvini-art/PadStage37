@@ -60,7 +60,8 @@ function midi({data}){
  if(event.type==='noteOn'){
   const {note:a,velocity:b,channel}=event;
   if(learning&&target!==null){S.pads[target].note=a;target=null;save();draw();return}
-  // By default every MIDI note is a keyboard note. Pads only take over notes on channel 10 when explicitly enabled.\n  const i=S.ch10&&channel===9?S.pads.findIndex(p=>p.note===a):-1;
+  // By default every MIDI note is a keyboard note. Pads only take over notes on channel 10 when explicitly enabled.
+  const i=S.ch10&&channel===9?S.pads.findIndex(p=>p.note===a):-1;
   if(i>=0)return hit(i,b/127);
   window.__padStageVirtualKey?.(a,'midi-'+channel,true);
   held[a]?.(.2);held[a]=keyNote(a,b/127);

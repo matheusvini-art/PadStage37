@@ -519,7 +519,7 @@ jobs:
           s = Path("app/build.gradle").read_text()
           if not re.search(r"versionCode\s+16", s):
               raise SystemExit("versionCode não foi atualizado para 16")
-          if not re.search(r"versionName\s+['\"]15\.0['\"]", s):
+          if not re.search(r"versionName\s+['\"]16\.0['\"]", s):
               raise SystemExit("versionName não foi atualizado para 16.0")
           print("Metadados v16 conferidos.")
           PY

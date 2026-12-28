@@ -12,12 +12,13 @@ const gain=(v,to)=>{const g=ac.createGain();g.gain.value=v;if(to)g.connect(to);r
 // Audio destination selection: Android native routing is authoritative on-device.
 // A USB MIDI endpoint is never treated as USB Audio unless Android enumerates it as an output.
 let selectedAudioOutput='-1';
+const usbAudioOutputs=devices=>(Array.isArray(devices)?devices:[]).filter(d=>d&&d.usb===true&&Number.isInteger(Number(d.id)));
 function refreshAudioOutputs(){
  const select=$('out');if(!select)return;
  if(window.Android&&typeof Android.audioOutputs==='function'){
   try{
    const devices=JSON.parse(Android.audioOutputs()||'[]');
-   const usb=devices.filter(d=>d&&d.usb===true);
+   const usb=usbAudioOutputs(devices);
    const current=String(Android.routedOutputId?.()??selectedAudioOutput);
    select.replaceChildren(new Option('Alto-falante / fone do dispositivo','-1'),
     ...usb.map(d=>new Option('P2 do SMK37 · '+(d.name||'Áudio USB'),String(d.id))));

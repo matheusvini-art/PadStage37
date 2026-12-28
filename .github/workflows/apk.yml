@@ -44,6 +44,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/padstage-v10"
           tar -xjf "$RUNNER_TEMP/PadStage37-Android-v10-source.tar.bz2" -C "$RUNNER_TEMP/padstage-v10"
           # Preserve the reviewed commercial UI updates from the repository.
+          cp build.gradle "$RUNNER_TEMP/padstage-root-build.gradle"
           cp design.css "$RUNNER_TEMP/padstage-design.css"
           cp app.js "$RUNNER_TEMP/padstage-app.js"
           cp knobs.js "$RUNNER_TEMP/padstage-knobs.js"
@@ -56,6 +57,7 @@ jobs:
           cp manifest.json "$RUNNER_TEMP/padstage-manifest.json"
           cp app/src/main/res/drawable/icon.xml "$RUNNER_TEMP/padstage-android-icon.xml"
           rsync -a "$RUNNER_TEMP/padstage-v10/padstage_v10/" ./
+          cp "$RUNNER_TEMP/padstage-root-build.gradle" build.gradle
           cp "$RUNNER_TEMP/padstage-design.css" design.css
           cp "$RUNNER_TEMP/padstage-app.js" app.js
           cp "$RUNNER_TEMP/padstage-knobs.js" knobs.js

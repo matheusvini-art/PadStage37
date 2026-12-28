@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { parseIdentitySysEx, unpack7Bit } = require("../../identity-protocol.js");
+const { parseIdentitySysEx, unpack7Bit } = require("../../../identity-protocol.js");
 
 const V016_REPLY = [
   0xF0, 0x00, 0x32, 0x45, 0x58, 0x01, 0x00, 0x40,

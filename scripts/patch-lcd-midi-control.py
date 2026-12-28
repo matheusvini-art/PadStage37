@@ -47,23 +47,27 @@ def main() -> None:
                       "SMK-37 device identity helper")
 
     if "openLcdInputPorts.put(deviceId" not in source:
-        open_ports = "            openPorts.put(deviceId, ports);"
-        lcd_open = r'''            openPorts.put(deviceId, ports);
-            if (isSmk37Device(info, deviceName) && info.getInputPortCount() > 0) {
-                List<MidiInputPort> lcdPorts = new ArrayList<>();
-                for (int inputIndex = 0; inputIndex < info.getInputPortCount(); inputIndex++) {
-                    MidiInputPort lcdPort = null;
-                    try {
-                        lcdPort = device.openInputPort(inputIndex);
-                        if (lcdPort != null) lcdPorts.add(lcdPort);
-                    } catch (RuntimeException error) {
-                        midiLastError = deviceName + ": falha ao abrir porta de comando LCD — " + error.getMessage();
-                        close(lcdPort);
-                    }
-                }
-                if (!lcdPorts.isEmpty()) openLcdInputPorts.put(deviceId, lcdPorts);
-            }'''
-        source = once(source, open_ports, lcd_open, "SMK-37 host-to-device MIDI input ports")
+        match = re.search(r"(?m)^(\s*)openPorts\\.put\\(deviceId, ports\\);\\s*$", source)
+        if not match:
+            raise SystemExit("MainActivity: complete openPorts.put(deviceId, ports) line not found.")
+        indent = match.group(1)
+        lcd_open = indent + "openPorts.put(deviceId, ports);\\n" + "\\n".join([
+            indent + "if (isSmk37Device(info, deviceName) && info.getInputPortCount() > 0) {",
+            indent + "    List<MidiInputPort> lcdPorts = new ArrayList<>();",
+            indent + "    for (int inputIndex = 0; inputIndex < info.getInputPortCount(); inputIndex++) {",
+            indent + "        MidiInputPort lcdPort = null;",
+            indent + "        try {",
+            indent + "            lcdPort = device.openInputPort(inputIndex);",
+            indent + "            if (lcdPort != null) lcdPorts.add(lcdPort);",
+            indent + "        } catch (RuntimeException error) {",
+            indent + "            midiLastError = deviceName + \": falha ao abrir porta de comando LCD — \" + error.getMessage();",
+            indent + "            close(lcdPort);",
+            indent + "        }",
+            indent + "    }",
+            indent + "    if (!lcdPorts.isEmpty()) openLcdInputPorts.put(deviceId, lcdPorts);",
+            indent + "}"
+        ])
+        source = source[:match.start()] + lcd_open + source[match.end():]
 
     if "private int sendLcdAnimationNow(int mode)" not in source:
         send_method = r'''

@@ -70,6 +70,8 @@ assert.ok(faders.includes('PadStageMidiLearn.observe') && faders.includes("S.cc[
 assert.ok(knobs.includes("motionKey=channel+':'+a") && knobs.includes('if(waiting){midi2(e);return;}'), 'K Learn deve isolar CC por canal e não reagir enquanto um fader está aprendendo.');
 assert.ok(knobs.includes("'Principal · Fader 1':'f1'") && knobs.includes("'Camada 2 · Fader 2':'f2'") && knobs.includes("/^f[1-4]$/.test(f)"), 'K1-K8 devem poder controlar diretamente os quatro volumes de camada.');
 assert.ok(ui.includes('padVisualPrefs') && ui.includes('deviceMiniDisplay'), 'Preferências visuais e visor de palco no app ausentes.');
+assert.ok(ui.includes('window.__padStageReleaseVirtualKeys=') && app.includes('window.__padStageReleaseVirtualKeys?.()') && app.includes('Android.stopAll()'), 'Parar tudo deve liberar teclado virtual, teclado MIDI e vozes/pads do motor nativo.');
+assert.ok(faders.includes('window.__nativeMixSync?.()'), 'Alterações de sets precisam sincronizar os volumes das camadas com o motor nativo.');
 const uiCss = readFileSync('ui.css', 'utf8');
 assert.ok(uiCss.includes('@keyframes padAuroraSweep') && uiCss.includes('@keyframes padEntrance') && uiCss.includes('prefers-reduced-motion'), 'Animações de pads devem ser CSS-only e respeitar redução de movimento.');
 const audioPatch = readFileSync('scripts/patch-native-audio.py', 'utf8');

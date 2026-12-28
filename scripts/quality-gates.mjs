@@ -52,7 +52,7 @@ assert.match(activity, /audioStats\(\)/, 'Ponte de métricas nativas ausente.');
 assert.ok(app.includes('function decodeMidiMessage(data)'), 'Decoder de protocolo MIDI ausente.');
 const midiRouting = readFileSync('midi-routing-core.js', 'utf8');
 assert.ok(app.includes('PadStageMidiRouting.createRouter()') && app.includes('midiNoteRouter.noteOn(event,S.pads,S.ch10!==false)') && app.includes('midiNoteRouter.noteOff(event)'), 'Teclado e pads devem usar roteamento com propriedade da nota e pares Note On/Off.');
-assert.ok(midiRouting.includes('channel)+\':\'+(Number(note)') && midiRouting.includes('previous'), 'O roteador deve separar canais e sinalizar retrigger para evitar notas presas.');
+assert.ok(midiRouting.includes("Number(channel)&15)+':'+(Number(note)&127") && midiRouting.includes('previous'), 'O roteador deve separar canais e sinalizar retrigger para evitar notas presas.');
 assert.ok(app.includes("S.ch10!==false?S.pads.findIndex(p=>p.note===a&&(p.channel??9)===channel):-1"), 'Pads devem usar mapeamento MIDI por canal, isolado do teclado.');
 assert.ok(app.includes("S.pads[index].channel=channel") && app.includes("S.pads[index].cc=a;S.pads[index].note=null"), 'MIDI Learn de pads deve guardar nota/CC e canal de entrada.');
 assert.ok(app.includes("const padIndex=S.ch10!==false?S.pads.findIndex(p=>p.cc===a&&(p.channel??9)===channel):-1"), 'Pads aprendidos por CC devem ser roteados por canal.');

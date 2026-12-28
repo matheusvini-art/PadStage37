@@ -55,7 +55,7 @@ assert.ok(app.includes('PadStageMidiRouting.createRouter()') && app.includes('mi
 assert.ok(midiRouting.includes("Number(channel)&15)+':'+(Number(note)&127") && midiRouting.includes('previous'), 'O roteador deve separar canais e sinalizar retrigger para evitar notas presas.');
 assert.ok(midiRouting.includes('function sourceKey(source)') && midiRouting.includes('function findPadNote(pads,event,source)') && midiRouting.includes('function findPadCC(pads,event,source)') && app.includes('PadStageMidiRouting.findPadCC(S.pads,event,sourceName)'), 'Pads devem ser mapeados pela porta de origem, canal e nota/CC.');
 assert.ok(midiRouting.includes('function learnNote(pads,index,note,channel,source)') && midiRouting.includes('function learnCC(pads,index,controller,channel,source)') && app.includes('PadStageMidiRouting.learnNote(S.pads,index,a,channel,sourceName)') && app.includes('PadStageMidiRouting.learnCC(S.pads,index,a,channel,sourceName)'), 'MIDI Learn de pads deve guardar nota/CC, canal e porta pelo roteador.');
-assert.ok(app.includes("const padIndex=S.ch10!==false?S.pads.findIndex(p=>p.cc===a&&(p.channel??9)===channel):-1"), 'Pads aprendidos por CC devem ser roteados por canal.');
+assert.ok(app.includes('PadStageMidiRouting.findPadCC(S.pads,event,sourceName)'), 'Pads aprendidos por CC devem ser roteados pela porta e pelo canal corretos.');
 assert.ok(app.includes("if(!ac||!S.pads[i]||!bus.drums)return"), 'Disparo de pad deve validar o mixer de bateria antes de tocar.');
 const knobs = readFileSync('knobs.js', 'utf8');
 assert.ok(knobs.includes('if(kwait!==null){') && knobs.toLowerCase().includes('nenhum som foi disparado'), 'MIDI Learn K1-K8 deve bloquear eventos musicais enquanto espera CC.');

@@ -97,12 +97,63 @@ const tools=div('play-tools',
   action('Gravar loop',()=>$('recb').click()),
   action('Parar tudo',()=>$('panic').click(),'danger-action')
 );
+const KEY_ANIMATIONS=[
+  {value:'pulse',label:'Pulso'},
+  {value:'wave',label:'Onda'},
+  {value:'particles',label:'Partículas'},
+  {value:'spectrum',label:'Espectro'},
+  {value:'aurora',label:'Aurora'}
+];
+if(!KEY_ANIMATIONS.some(item=>item.value===S.keyAnimation))S.keyAnimation='wave';
+const keyAnimationSelect=el('select',{id:'key-animation-select','aria-label':'Animação ao tocar'});
+KEY_ANIMATIONS.forEach(item=>keyAnimationSelect.append(new Option(item.label,item.value)));
+keyAnimationSelect.value=S.keyAnimation;
+const keyFeedback=div('key-feedback',
+  div('key-feedback-visual',...Array.from({length:5},()=>el('i',{className:'key-feedback-bar'}))),
+  div('key-feedback-copy',el('span',{textContent:'RESPOSTA MIDI'}),el('strong',{textContent:'Toque uma tecla'}),el('small',{textContent:'Aguardando entrada'}))
+);
+keyFeedback.dataset.animation=S.keyAnimation;
+const keyFeedbackTitle=keyFeedback.querySelector('strong');
+const keyFeedbackDetail=keyFeedback.querySelector('small');
+const activeFeedbackNotes=new Map();
+const updateKeyFeedback=(note,velocity,pressed,source='midi')=>{
+  note=Number(note);
+  if(!Number.isInteger(note)||note<0||note>127)return;
+  let sources=activeFeedbackNotes.get(note);
+  if(!sources){sources=new Map();activeFeedbackNotes.set(note,sources)}
+  if(pressed){sources.delete(source);sources.set(source,Math.max(1,Math.min(127,Number(velocity)||100)))}
+  else sources.delete(source);
+  if(!sources.size)activeFeedbackNotes.delete(note);
+  const entries=[...activeFeedbackNotes.entries()];
+  const current=entries.length?entries[entries.length-1]:null;
+  keyFeedback.dataset.animation=S.keyAnimation;
+  if(!current){
+    keyFeedback.classList.remove('is-active');
+    keyFeedbackDetail.textContent='Aguardando entrada';
+    return;
+  }
+  const currentNote=current[0],velocities=[...current[1].values()];
+  const currentVelocity=velocities[velocities.length-1]||100;
+  keyFeedbackTitle.textContent=virtualKeyLabel(currentNote);
+  keyFeedbackDetail.textContent='VELOCITY '+currentVelocity+' · MIDI '+currentNote;
+  if(pressed){
+    keyFeedback.classList.remove('is-active');
+    requestAnimationFrame(()=>keyFeedback.classList.add('is-active'));
+  }else keyFeedback.classList.add('is-active');
+};
+keyAnimationSelect.onchange=()=>{
+  S.keyAnimation=KEY_ANIMATIONS.some(item=>item.value===keyAnimationSelect.value)?keyAnimationSelect.value:'wave';
+  keyFeedback.dataset.animation=S.keyAnimation;
+  save();
+};
 const virtualKeyboardSection=div('virtual-keyboard-section',
   div('virtual-keyboard-heading',
     div('virtual-keyboard-title',el('span',{className:'eyebrow',textContent:'PERFORMANCE INPUT'}),el('strong',{textContent:'Teclado virtual'})),
     el('span',{className:'keyboard-range',textContent:'37 teclas · C3 — C6'}),
-    el('span',{id:'physical-key-status',className:'physical-key-status','aria-live':'polite',textContent:'Aguardando teclas do SMK-37'})
+    el('span',{id:'physical-key-status',className:'physical-key-status','aria-live':'polite',textContent:'Aguardando teclas do SMK-37'}),
+    div('key-animation-picker',el('span',{textContent:'ANIMAÇÃO'}),keyAnimationSelect)
   ),
+  keyFeedback,
   div('virtual-keyboard-viewport')
 );
 const virtualKeyboardKeys=div('virtual-keyboard');
@@ -184,6 +235,7 @@ window.__padStageMidiEvent=event=>{
   const name=NOTES[Number(event.note)%12]+(Math.floor(Number(event.note)/12)-1);
   status.textContent='SMK-37 · '+name+' · CH '+(Number(event.channel)+1);
   status.dataset.state=event.type==='noteOn'?'active':'idle';
+  updateKeyFeedback(event.note,event.velocity,event.type==='noteOn',event.source||'smk-midi');
 };
 const heldVirtualSources=new Map();
 const pressVirtualKey=async(note,source,key)=>{
@@ -196,12 +248,14 @@ const pressVirtualKey=async(note,source,key)=>{
     const release=keyNote(note,.84);
     heldVirtualSources.set(source,{note,release,key});
     paintVirtualKey(note,source,true);
+    updateKeyFeedback(note,107,true,source);
+    const status=$('physical-key-status');if(status){status.textContent='Teclado virtual · '+virtualKeyLabel(note);status.dataset.state='active'}
   }catch(error){pendingVirtualSources.delete(source);console.warn('Falha ao tocar tecla virtual',error)}
 };
 const releaseVirtualKey=source=>{
   pendingVirtualSources.delete(source);
   const held=heldVirtualSources.get(source);if(!held)return;
-  held.release(.12);heldVirtualSources.delete(source);paintVirtualKey(held.note,source,false);
+  held.release(.12);heldVirtualSources.delete(source);paintVirtualKey(held.note,source,false);updateKeyFeedback(held.note,0,false,source);
 };
 window.__padStageReleaseVirtualKeys=()=>{
   pendingVirtualSources.clear();

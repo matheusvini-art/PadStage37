@@ -557,6 +557,7 @@ jobs:
           if failed:
               raise SystemExit("Falhas nas correções: " + ", ".join(failed))
           print("Audio/MIDI reliability checks passed: " + ", ".join(checks))
+          print("Build includes the block-linked limiter and batched USB-MIDI dispatch.")
           PY
 
       - name: Validar scripts JavaScript

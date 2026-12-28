@@ -551,6 +551,7 @@ jobs:
               "limitador por bloco estéreo": "One stereo-linked gain per 4 ms block" in engine and "blockPeak = Math.max(blockPeak" in engine,
               "sanitização de DSP": "Float.isNaN(preL)" in engine and "Float.isInfinite(preR)" in engine,
               "sem ganho variável por amostra": "slow per-sample release avoids pumping" not in engine,
+              "medidor antigo removido": "float peak = Math.max(Math.abs(outL), Math.abs(outR));" not in engine,
               "fila MIDI ordenada": "ArrayDeque<String> midiPendingEvents" in activity,
               "entrega MIDI em lotes": "private void flushMidiEvents()" in activity and "window.__midiBatch" in bridge,
               "lote limitado por execução": "count < 256" in activity,

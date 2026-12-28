@@ -149,6 +149,7 @@ if (window.Android) {
         inputs.set(id, input);
       }
     }
+    window.__padStageLcdDevices?.(current);
     access.onstatechange?.({ port: null });
   };
 

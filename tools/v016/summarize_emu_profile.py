@@ -50,12 +50,19 @@ def main() -> int:
 
     baseline = load_profile(args.baseline_profile)
     identity = load_profile(args.identity_profile)
-    print("V016 USB/SysEx PC profile comparison (sampled during 1020–1060 ms)")
+    totals = {
+        "baseline_cpu0": sum(baseline[0].values()),
+        "identity_cpu0": sum(identity[0].values()),
+        "baseline_cpu1": sum(baseline[1].values()),
+        "identity_cpu1": sum(identity[1].values()),
+    }
+    print("V016 USB/SysEx PC profile comparison (sampled during 950–955 ms)")
+    print(f"Sample totals: {totals}")
     print(f"Baseline bus/LCD: {log_stats(args.baseline_log)}")
     print(f"Identity bus/LCD: {log_stats(args.identity_log)}")
 
     for core in (0, 1):
-        print(f"\\nCORE {core} — baseline top PCs:")
+        print(f"\nCORE {core} — baseline top PCs:")
         for line in fmt(baseline[core]):
             print("  " + line)
         print(f"CORE {core} — identity-query top PCs:")
@@ -73,7 +80,11 @@ def main() -> int:
         for line in fmt(negative):
             print("  -" + line)
 
-    print("\\nInterpretation: profile deltas are sampled execution clues, not proof of call-graph reachability or LCD pixel writes.")
+    if totals["baseline_cpu0"] == 0 or totals["identity_cpu0"] == 0:
+        print("ERROR: the profile window produced no CPU0 samples; this run is not valid evidence.")
+        return 2
+
+    print("\nInterpretation: profile deltas are sampled execution clues, not proof of call-graph reachability or LCD pixel writes.")
     return 0
 
 

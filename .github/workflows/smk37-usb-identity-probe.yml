@@ -8,6 +8,9 @@ on:
       - 'app/src/main/java/com/padstage/app/MainActivity.java'
       - 'ui.js'
       - 'design.css'
+      - 'index.html'
+      - 'identity-protocol.js'
+      - 'tools/v016/tests/identity-protocol.test.cjs'
       - '.github/workflows/smk37-usb-identity-probe.yml'
   pull_request:
     paths:
@@ -35,6 +38,8 @@ jobs:
           node --check app.js
           node --check bridge.js
           node --check final.js
+          node --check identity-protocol.js
+          node --test tools/v016/tests/identity-protocol.test.cjs
 
       - name: Verify the only outbound MIDI message is the documented read-only identity request
         run: |

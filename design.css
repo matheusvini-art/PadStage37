@@ -107,3 +107,13 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#cbd3df;background:#0d1219
  nav{bottom:3px;padding:3px}
  nav button{min-height:34px}
 }
+
+
+/* Read-only USB identity diagnostic — deliberately separate from LCD preferences. */
+.lcd-identity-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.lcd-identity-actions button{min-height:42px}
+.lcd-identity-actions button:disabled{opacity:.45;cursor:not-allowed;filter:saturate(.45)}
+.lcd-identity-status{display:block;margin-top:10px;line-height:1.5;color:var(--muted,#aab4c2)}
+.lcd-identity-status[data-state="identity-confirmed"]{color:#70e0a1}
+.lcd-identity-status[data-state="blocked"],.lcd-identity-status[data-state="error"]{color:#ff9b91}
+.lcd-identity-reply{white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;overflow:auto;margin-top:8px;padding:10px;border:1px solid rgba(255,255,255,.1);border-radius:10px;background:rgba(0,0,0,.24);color:#c9d5e4;font:11px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace}

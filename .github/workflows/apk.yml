@@ -1,5 +1,5 @@
 name: PadStage 37 - Core MIDI/Audio Fixes / APK v20
-# Commercial-candidate validation: hardware certification remains a separate gate.
+# v20 + selectable five-style MIDI key feedback; physical hardware certification remains separate.
 # MIDI Learn v20: CC-only K/fader capture, physical key audio startup and Note Off safety.
 # Fader Learn explicitly exits K capture mode to keep control mappings isolated.
 # Quality gate text matching is case-insensitive for localized MIDI Learn status messages.

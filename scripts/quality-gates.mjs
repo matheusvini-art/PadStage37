@@ -51,7 +51,8 @@ assert.match(activity, /audioStats\(\)/, 'Ponte de métricas nativas ausente.');
 
 assert.ok(app.includes('function decodeMidiMessage(data)'), 'Decoder de protocolo MIDI ausente.');
 assert.ok(app.includes("S.ch10!==false?S.pads.findIndex(p=>p.note===a&&(p.channel??9)===channel):-1"), 'Pads devem usar mapeamento MIDI por canal, isolado do teclado.');
-assert.ok(app.includes("S.pads[target].channel=channel"), 'MIDI Learn de pads deve guardar também o canal de entrada.');
+assert.ok(app.includes("S.pads[index].channel=channel") && app.includes("S.pads[index].cc=a;S.pads[index].note=null"), 'MIDI Learn de pads deve guardar nota/CC e canal de entrada.');
+assert.ok(app.includes("const padIndex=S.ch10!==false?S.pads.findIndex(p=>p.cc===a&&(p.channel??9)===channel):-1"), 'Pads aprendidos por CC devem ser roteados por canal.');
 assert.ok(app.includes("if(!ac||!S.pads[i]||!bus.drums)return"), 'Disparo de pad deve validar o mixer de bateria antes de tocar.');
 const knobs = readFileSync('knobs.js', 'utf8');
 assert.ok(knobs.includes('if(kwait!==null){') && knobs.includes('sinal não-CC ignorado') && knobs.includes('sem disparo de nota'), 'MIDI Learn K1-K8 deve bloquear eventos musicais enquanto espera CC.');
@@ -89,6 +90,8 @@ assert.ok(rootGradle.includes("version '8.10.1'"), 'Android Gradle Plugin 8.10.1
 assert.ok(activity.includes('WindowCompat.setDecorFitsSystemWindows'), 'Edge-to-edge não foi configurado.');
 assert.ok(activity.includes('WindowInsetsCompat.Type.systemBars()'), 'Insets das barras do sistema não foram tratados.');
 assert.ok(activity.includes('WindowInsetsCompat.Type.ime()'), 'Insets do teclado virtual não foram tratados.');
+assert.ok(activity.includes('registerAudioDeviceCallback') && activity.includes('AudioDeviceCallback'), 'Monitoramento de hot-plug de áudio ausente.');
+assert.ok(activity.includes('setPreferredDevice') && activity.includes('getRoutedDevice'), 'Seleção e confirmação da rota efetiva do AudioTrack ausentes.');
 assert.ok(activity.includes('FrameLayout root'), 'WebView não está isolado em container para edge-to-edge.');
 const manifest = readFileSync('app/src/main/AndroidManifest.xml', 'utf8');
 assert.ok(manifest.includes('android:resizeableActivity="true"'), 'Atividade não está marcada como redimensionável.');

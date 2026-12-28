@@ -10,7 +10,7 @@ assert.ok(app.includes('midiNoteRouter.noteOn(event,S.pads,S.ch10!==false,source
 assert.ok(app.includes("PadStageMidiRouting.learnNote(S.pads,index,a,channel,sourceName)") && app.includes("PadStageMidiRouting.learnCC(S.pads,index,a,channel,sourceName)") && app.includes("learning?'Cancelar aprendizado dos pads':'Aprender pads'"), 'The main Learn button must map virtual pads to physical MIDI note/CC input.');
 assert.ok(!knobs.includes("$('learn').onclick=async()=>"), 'K Learn must not override the main pad-learning button.');
 assert.ok(app.includes('midiNoteRouter.clearSource(sourceName)') && app.includes('window.__midiInputRemoved = input =>'), 'disconnecting one controller must release only that source.');
-assert.ok(app.includes("m.onstatechange=()=>{ac.resume();bind()}"), 'connecting a second controller must not cancel held notes on the first.');
+assert.ok(app.includes("m.onstatechange=event=>{if(event?.port?.state==='disconnected')window.__midiInputRemoved?.(event.port);ac.resume();bind()}"), 'connecting a second controller must not cancel held notes on the first.');
 assert.ok(knobs.includes("b.onclick=async()=>") && knobs.includes('knobs()[index].cc=a'), 'Each K control must keep its own learn action.');
 assert.ok(faders.includes('PadStageMidiLearn.observe') && faders.includes("S.cc[channel+':'+a]=destination") && faders.includes('if(waiting){waitingCandidate=null;'), 'Fader Learn must confirm CC, save channel and suppress non-CC events.');
 assert.ok(knobs.includes("motionKey=channel+':'+a") && knobs.includes('if(waiting){midi2(e);return;}'), 'K Learn must isolate each channel and yield to fader capture.');

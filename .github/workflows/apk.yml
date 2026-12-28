@@ -414,14 +414,14 @@ jobs:
 
           # Preserve MIDI note identity so polyphonic aftertouch affects only its note.
           note_anchor = "                Voice v = Voice.instrument(voiceId, freq, d[0], vel * .24f, bright);"
-          note_replacement = note_anchor + "\\n                v.midiNote = midiNote;"
+          note_replacement = note_anchor + "\n                v.midiNote = midiNote;"
           if note_anchor in engine_source:
               engine_source = engine_source.replace(note_anchor, note_replacement, 1)
           elif "v.midiNote = midiNote;" not in engine_source:
               raise SystemExit("Não encontrei a criação das vozes MIDI para associar a nota.")
 
           voice_anchor = "        float frequency, endFrequency, amplitude, pan, pitch, bright;"
-          voice_replacement = "        int midiNote = -1;\\n" + voice_anchor
+          voice_replacement = "        int midiNote = -1;\n" + voice_anchor
           if voice_anchor in engine_source:
               engine_source = engine_source.replace(voice_anchor, voice_replacement, 1)
           elif "int midiNote = -1;" not in engine_source:
@@ -444,7 +444,7 @@ jobs:
           engine.write_text(engine_source)
 
           poly_bridge_anchor = "        @JavascriptInterface public void aftertouch(float pressure) { if (audioEngine != null) audioEngine.aftertouch(pressure); }"
-          poly_bridge = poly_bridge_anchor + "\\n        @JavascriptInterface public void polyAftertouch(int note, float pressure) { if (audioEngine != null) audioEngine.polyAftertouch(note, pressure); }"
+          poly_bridge = poly_bridge_anchor + "\n        @JavascriptInterface public void polyAftertouch(int note, float pressure) { if (audioEngine != null) audioEngine.polyAftertouch(note, pressure); }"
           if poly_bridge_anchor in activity_source:
               activity_source = activity_source.replace(poly_bridge_anchor, poly_bridge, 1)
           elif "@JavascriptInterface public void polyAftertouch(int note, float pressure)" not in activity_source:

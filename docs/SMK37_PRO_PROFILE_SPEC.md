@@ -12,7 +12,7 @@ O SMK‑37 Pro permanece responsável por suas teclas, pads, encoders, faders, r
 
 **Compatibilidade inicial:** SMK‑37 Pro. SMK‑37 Elite, MKE‑P37 ou outros controladores não serão declarados compatíveis sem um perfil e uma rodada de testes separados.
 
-**Firmware de referência:** a página de downloads da M‑VAVE lista SMK‑37 Pro V016, publicado em 12/08/2026. A versão realmente instalada no teclado do usuário ainda precisa ser confirmada. Não inferir firmware a partir da enumeração USB.
+**Firmware de referência:** M‑VAVE SMK‑37 Pro V016, publicado em 12/08/2026. O usuário confirmou que essa é a versão instalada em sua unidade em 28/12/2026. Não inferir firmware a partir da enumeração USB.
 
 ## 2. Evidências e distinção entre o que é conhecido e o que falta medir
 
@@ -189,6 +189,14 @@ O equipamento já contém funções próprias. PadStage deve coexistir com elas 
 | Saída USB Audio do SMK | Possível rota de saída do Android | Só mostrar como disponível quando Android listar USB Audio e AudioTrack confirmar o dispositivo roteado. |
 
 Manual: USB em PC/Mac aparece como MIDI e áudio; o equipamento possui uma saída de áudio 3,5 mm e uma saída MIDI 3,5 mm. Isso não garante que cada combinação de Android/OTG enumere e direcione USB Audio. Testar em cada aparelho alvo.
+
+### 5.1 LCD física e sessão USB no firmware stock V016
+
+A unidade de referência está confirmada como SMK-37 Pro V016. O PadStage inicia uma sessão externa quando a identificação USB-MIDI do modelo Pro é recebida pelo Android; o app encerra essa sessão e libera os recursos MIDI quando o dispositivo é removido. O firmware original permanece ativo o tempo todo.
+
+A LCD física continua sob controle do firmware original. Não foi encontrada uma API gráfica documentada ou um comando de desenho comprovado para o Pro V016. A capacidade de configurar LEDs RGB dos pads não demonstra compatibilidade com a LCD, pois são caminhos de hardware e rotinas de firmware diferentes.
+
+Por segurança, a integração Android não deve abrir portas MIDI de entrada para transmitir animações, nem usar CC119/CC118 ou SysEx gráfico não documentado. As preferências Pulse, Wave, Particles, Spectrum e Aurora no app não são transmitidas à tela física. A análise detalhada e os critérios para reconsiderar esse recurso estão em [LCD_STOCK_V016_COMPATIBILITY.md](LCD_STOCK_V016_COMPATIBILITY.md).
 
 ## 6. Arquitetura interna recomendada para o PadStage
 

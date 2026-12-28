@@ -101,8 +101,17 @@ const virtualKeyboardSection=div('virtual-keyboard-section',
 );
 const virtualKeyboardKeys=div('virtual-keyboard');
 virtualKeyboardSection.querySelector('.virtual-keyboard-viewport').append(virtualKeyboardKeys);
-const whiteKeys=[],blackKeys=[],blackNotes=new Set([1,3,6,8,10]);
+const whiteKeys=[],blackKeys=[];
 const activeVirtualSources=new Map(),pendingVirtualSources=new Set();
+function virtualKeyboardLayout(start=48,end=84){
+  const blackNotes=new Set([1,3,6,8,10]);let whiteBefore=0;const result=[];
+  for(let note=start;note<=end;note++){
+    const black=blackNotes.has(note%12);
+    result.push({note,black,whiteBefore});
+    if(!black)whiteBefore++;
+  }
+  return result;
+}
 const virtualKeyLabel=note=>NOTES[note%12]+(Math.floor(note/12)-1);
 const paintVirtualKey=(note,source,pressed)=>{
   let sources=activeVirtualSources.get(note);
@@ -131,13 +140,12 @@ const releaseVirtualKey=source=>{
   const held=heldVirtualSources.get(source);if(!held)return;
   held.release(.12);heldVirtualSources.delete(source);paintVirtualKey(held.note,source,false);
 };
-let whiteIndex=0;
-for(let note=48;note<=84;note++){
-  const semitone=note%12,black=blackNotes.has(semitone),label=virtualKeyLabel(note);
+for(const layout of virtualKeyboardLayout()){
+  const note=layout.note,black=layout.black,label=virtualKeyLabel(note);
   const key=el('button',{type:'button',className:'virtual-key '+(black?'black-key':'white-key'),textContent:black?'':label, 'aria-label':'Tocar nota '+label,'aria-pressed':'false'});
   key.dataset.note=String(note);
-  if(black){const whiteWidth=100/22;key.style.left=(whiteIndex*whiteWidth-whiteWidth*.31)+'%';key.style.width=(whiteWidth*.62)+'%';blackKeys.push(key)}
-  else{whiteKeys.push(key);whiteIndex++}
+  if(black){const whiteWidth=100/22;key.style.left=(layout.whiteBefore*whiteWidth-whiteWidth*.31)+'%';key.style.width=(whiteWidth*.62)+'%';blackKeys.push(key)}
+  else{whiteKeys.push(key)}
   key.addEventListener('pointerdown',event=>{if(event.button!==undefined&&event.button!==0)return;event.preventDefault();pressVirtualKey(note,'pointer-'+event.pointerId,key);try{key.setPointerCapture(event.pointerId)}catch{}});
   key.addEventListener('pointerup',event=>releaseVirtualKey('pointer-'+event.pointerId));
   key.addEventListener('pointercancel',event=>releaseVirtualKey('pointer-'+event.pointerId));

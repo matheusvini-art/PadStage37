@@ -49,6 +49,11 @@ assert.ok(nativeAudio.includes('Android ainda não confirmou a rota solicitada')
 assert.match(activity, /audioStats\(\)/, 'Ponte de métricas nativas ausente.');
 
 assert.ok(app.includes('function decodeMidiMessage(data)'), 'Decoder de protocolo MIDI ausente.');
+assert.ok(app.includes("const i=S.ch10&&channel===9?S.pads.findIndex(p=>p.note===a):-1;"), 'Notas do teclado não podem ser desviadas para pads por padrão.');
+const audioPatch = readFileSync('scripts/patch-native-audio.py', 'utf8');
+assert.ok(audioPatch.includes('float inputPeak = Math.max(Math.abs(preL), Math.abs(preR));'), 'Limitador de pico transparente ausente no motor nativo.');
+assert.ok(audioPatch.includes('limiterGain'), 'Estado do limitador de áudio ausente.');
+
 assert.ok(app.includes('Android.pitchBend(event.value/8192*2)'), 'Pitch bend não chega ao motor nativo.');
 assert.ok(app.includes('Android.aftertouch(event.pressure/127)'), 'Channel aftertouch não chega ao motor nativo.');
 assert.ok(app.includes('Android.polyAftertouch(event.note,event.pressure/127)'), 'Polyphonic aftertouch não chega ao motor nativo.');

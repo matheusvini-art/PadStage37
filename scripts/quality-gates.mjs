@@ -64,6 +64,8 @@ const rootGradle = readFileSync('build.gradle', 'utf8');
 assert.ok(rootGradle.includes("version '8.10.1'"), 'Android Gradle Plugin 8.10.1 ausente.');
 assert.ok(activity.includes('WindowCompat.setDecorFitsSystemWindows'), 'Edge-to-edge não foi configurado.');
 assert.ok(activity.includes('WindowInsetsCompat.Type.systemBars()'), 'Insets das barras do sistema não foram tratados.');
+assert.ok(activity.includes('WindowInsetsCompat.Type.ime()'), 'Insets do teclado virtual não foram tratados.');
+assert.ok(activity.includes('FrameLayout root'), 'WebView não está isolado em container para edge-to-edge.');
 const manifest = readFileSync('app/src/main/AndroidManifest.xml', 'utf8');
 assert.ok(manifest.includes('android:resizeableActivity="true"'), 'Atividade não está marcada como redimensionável.');
 

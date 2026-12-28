@@ -2,6 +2,8 @@ name: PadStage 37 - Android APK v15
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -329,6 +331,9 @@ jobs:
           for file in app.js bridge.js pro.js plus.js faders.js knobs.js native-audio.js final.js ui.js extra.js runtime.js sw.js; do
             node --check "$file"
           done
+
+      - name: Executar quality gates comerciais estáticos
+        run: node scripts/quality-gates.mjs
 
       - name: Validar montagem do mixer e repertório
         run: |

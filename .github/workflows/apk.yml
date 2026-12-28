@@ -546,12 +546,12 @@ jobs:
           engine = Path("app/src/main/java/com/padstage/app/PadAudioEngine.java").read_text()
           activity = Path("app/src/main/java/com/padstage/app/MainActivity.java").read_text()
           bridge = Path("bridge.js").read_text()
+          limiter = Path("app/src/main/java/com/padstage/app/StereoBlockLimiter.java").read_text()
           checks = {
               "fader da camada aplicado uma única vez": "Voice.instrument(voiceId, freq, d[0], vel * .24f, bright);" in engine and "sample *= faders[v.layer]" in engine and "vel * .24f * volume" not in engine,
-              "limitador por bloco estéreo": "One stereo-linked gain per 4 ms block" in engine and "blockPeak = Math.max(blockPeak" in engine,
-              "sanitização de DSP": "Float.isNaN(preL)" in engine and "Float.isInfinite(preR)" in engine,
-              "sem ganho variável por amostra": "slow per-sample release avoids pumping" not in engine,
-              "medidor antigo removido": "float peak = Math.max(Math.abs(outL), Math.abs(outR));" not in engine,
+              "limitador estéreo isolado": "limiter.process(l, r, pcm, BLOCK)" in engine and "class StereoBlockLimiter" in limiter,
+              "sanitização DSP e PCM16": "Float.isNaN(value)" in limiter and "Float.isInfinite(value)" in limiter and "32767f" in limiter,
+              "limite de pico e ganho estéreo único": "PEAK_TARGET = 0.88f" in limiter and "targetGain" in limiter and "gain" in limiter,
               "fila MIDI ordenada": "ArrayDeque<String> midiPendingEvents" in activity,
               "entrega MIDI em lotes": "private void flushMidiEvents()" in activity and "window.__midiBatch" in bridge,
               "lote limitado por execução": "count < 256" in activity,
@@ -622,6 +622,8 @@ jobs:
           mkdir -p "$RUNNER_TEMP/midi-decoder-tests"
           javac -d "$RUNNER_TEMP/midi-decoder-tests" app/src/main/java/com/padstage/app/MidiStreamDecoder.java scripts/MidiStreamDecoderContractTest.java
           java -cp "$RUNNER_TEMP/midi-decoder-tests" com.padstage.app.MidiStreamDecoderContractTest
+          javac -d "$RUNNER_TEMP/midi-decoder-tests" app/src/main/java/com/padstage/app/StereoBlockLimiter.java scripts/StereoBlockLimiterContractTest.java
+          java -cp "$RUNNER_TEMP/midi-decoder-tests" com.padstage.app.StereoBlockLimiterContractTest
 
       - name: Conferir metadados e empacotar a fonte reconstruída
         shell: bash

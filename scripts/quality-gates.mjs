@@ -119,7 +119,7 @@ assert.match(activity, /polyAftertouch\(int note, float pressure\)/, 'Ponte Andr
 assert.ok(ui.includes('function virtualKeyboardLayout('), 'Layout do teclado virtual ausente.');
 assert.ok(ui.includes('pressVirtualKey(note'), 'Teclado virtual não dispara notas.');
 assert.ok(ui.includes('window.__padStageVirtualKey'), 'Feedback visual de notas MIDI ausente.');
-assert.ok(ui.includes('Sessão PadStage e preferências de animação') && ui.includes('setPhysicalLcdAnimation'), 'A interface deve permitir guardar a preferência visual sem prometer controlo físico da LCD.');
+assert.ok(ui.includes('Sessão PadStage e preferências de animação') && ui.includes('setLcdAnimationPreference'), 'A interface deve permitir guardar a preferência visual sem prometer controlo físico da LCD.');
 assert.ok(ui.includes("padstage37.lcdAnimation") && ui.includes("window.__padStageLcdDevices=") && ui.includes("window.__padStageSessionState="), 'A preferência visual e a sessão USB devem persistir/reagir à reconexão.');
 assert.ok(ui.includes("compact.includes('SMK37')") && ui.includes('!isElite') && ui.includes('stock-v016-safe') && ui.includes('nenhum comando é enviado'), 'O estado PadStage deve reconhecer o modelo Pro e declarar a LCD stock-safe.');
 assert.ok(!ui.includes('Android.sendLcdAnimation') && !ui.includes('window.__padStageLcdAck') && !ui.includes('lcdAckTimer'), 'A UI não pode transmitir nem aguardar respostas de comandos LCD não comprovados.');

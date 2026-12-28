@@ -42,7 +42,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python -m pip install --disable-pip-version-check PyYAML
+          python -m pip install --disable-pip-version-check PyYAML crcmod
           python tools/v016/tests/test_strip_smk37_v016_fwsc.py
           python tools/v016/strip_smk37_v016_fwsc.py \
             upstream-open/sdk/firmware/SMK37-Pro-V16.fwsc \

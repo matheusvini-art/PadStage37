@@ -108,13 +108,13 @@ const readLcdAnimation=()=>{
   }catch(_){return -1}
 };
 let selectedLcdAnimation=readLcdAnimation();
-window.__padStageSessionState={connected:false,deviceName:'',model:'SMK-37 Pro',firmware:'V016'};
+window.__padStageSessionState={connected:false,deviceName:'',model:'SMK-37 Pro',firmware:'not-reported',referenceFirmware:'V016'};
 const lcdAnimationStatus=el('small',{
   className:'lcd-animation-status',
   textContent:'Aguardando SMK-37 Pro por USB. A LCD permanece sob controle do firmware original.'
 });
 const lcdAnimationButtons=LCD_ANIMATION_MODES.map(item=>{
-  const button=action(item.label,()=>setPhysicalLcdAnimation(item.value),'lcd-animation-choice');
+  const button=action(item.label,()=>setLcdAnimationPreference(item.value),'lcd-animation-choice');
   button.dataset.mode=String(item.value);
   return button;
 });
@@ -130,19 +130,19 @@ const lcdAnimationPanel=div('lcd-animation-panel',
   div('lcd-animation-options',...lcdAnimationButtons),
   lcdAnimationStatus
 );
-function paintPhysicalLcdSelection(){
+function paintLcdAnimationPreference(){
   lcdAnimationButtons.forEach(button=>{
     const active=Number(button.dataset.mode)===selectedLcdAnimation;
     button.classList.toggle('on',active);
     button.setAttribute('aria-pressed',String(active));
   });
 }
-function setPhysicalLcdAnimation(mode){
+function setLcdAnimationPreference(mode){
   const next=Number(mode);
   if(!Number.isInteger(next)||next < -1||next > 4)return;
   selectedLcdAnimation=next;
   try{localStorage.setItem('padstage37.lcdAnimation',String(next))}catch(_){}
-  paintPhysicalLcdSelection();
+  paintLcdAnimationPreference();
   const session=window.__padStageSessionState||{};
   lcdAnimationStatus.textContent=session.connected
     ?'SMK-37 Pro reconhecido. Preferência salva somente no PadStage; nenhum comando é enviado à LCD física.'
@@ -164,16 +164,16 @@ window.__padStageLcdDevices=devices=>{
     connected,
     deviceName:connected?String(match.name||'SMK-37 Pro'):'',
     model:'SMK-37 Pro',
-    firmware:'V016',
+    firmware:'not-reported',referenceFirmware:'V016',
     displayProtocol:'unverified-stock-v016'
   };
   lcdAnimationStatus.textContent=connected
-    ?'SMK-37 Pro reconhecido por USB · sessão PadStage ativa. LCD original V016 preservada; nenhum comando de tela é transmitido.'
+    ?'SMK-37 Pro reconhecido por USB · sessão PadStage ativa. LCD original preservada; nenhum comando de tela é transmitido.'
     :'Aguardando SMK-37 Pro por USB. Ao desconectar, o teclado continua no firmware e na interface originais.';
   lcdAnimationStatus.dataset.state=connected?'stock-v016-safe':'waiting';
   window.dispatchEvent(new Event('padstage-session-change'));
 };
-paintPhysicalLcdSelection();
+paintLcdAnimationPreference();
 
 const tools=div('play-tools',
   action('Tap tempo',()=>tap.click()),

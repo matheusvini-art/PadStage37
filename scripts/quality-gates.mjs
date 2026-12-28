@@ -91,6 +91,14 @@ assert.ok(audioPatch.includes('float inputPeak = Math.max(Math.abs(preL), Math.a
 assert.ok(audioPatch.includes('limiterGain'), 'Estado do limitador de áudio ausente.');
 assert.ok(audioPatch.includes('if (targetGain < limiterGain) limiterGain = targetGain;'), 'Limitador precisa reagir imediatamente aos picos para evitar clipping transitório.');
 assert.ok(audioPatch.includes('inputPeak > .84f'), 'Headroom de segurança do limitador não foi configurado.');
+const audioReliabilityPatch = readFileSync('scripts/patch-audio-midi-reliability.py', 'utf8');
+const limiter = readFileSync('app/src/main/java/com/padstage/app/StereoBlockLimiter.java', 'utf8');
+const audioMetricsUi = readFileSync('final.js', 'utf8');
+assert.ok(limiter.includes('inputPeak()') && limiter.includes('gainReductionDb()') && limiter.includes('attenuatedSamples()') && limiter.includes('clippedSamples()'), 'O limitador precisa expor métricas reais de pico, redução e clipping.');
+assert.ok(audioReliabilityPatch.includes('mixInputPeak = blockMixInputPeak') && audioReliabilityPatch.includes('preLimiterPeak = limiter.inputPeak()') && audioReliabilityPatch.includes('renderDeadlineMisses++'), 'O patch nativo deve instrumentar o sinal em estágios e os prazos de renderização.');
+assert.ok(engine.includes('activeKeyVoices') && engine.includes('activePadVoices') && engine.includes('renderDeadlineMisses'), 'O diagnóstico deve separar vozes de teclado/pads e blocos fora do orçamento.');
+assert.ok(audioMetricsUi.includes('pico pré-limit') && audioMetricsUi.includes('prazo excedido') && audioMetricsUi.includes('teclas') && audioMetricsUi.includes('pads'), 'O painel de áudio deve mostrar as novas métricas e os limites de cada família de vozes.');
+
 
 assert.ok(app.includes('Android.pitchBend(event.value/8192*2)'), 'Pitch bend não chega ao motor nativo.');
 assert.ok(app.includes('Android.aftertouch(event.pressure/127)'), 'Channel aftertouch não chega ao motor nativo.');

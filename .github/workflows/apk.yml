@@ -1,6 +1,6 @@
 name: PadStage 37 - Core MIDI/Audio Fixes / APK v19
 # Commercial-candidate validation: hardware certification remains a separate gate.
-# MIDI Learn v18: the main action captures the next unassigned K and suppresses non-CC messages.
+# MIDI Learn v19: CC-only K/fader capture, physical key audio startup and Note Off safety.
 # Fader Learn explicitly exits K capture mode to keep control mappings isolated.
 # Quality gate text matching is case-insensitive for localized MIDI Learn status messages.
 on:
@@ -654,9 +654,9 @@ jobs:
           from pathlib import Path
           import re
           s = Path("app/build.gradle").read_text()
-          if not re.search(r"versionCode\s+18", s):
+          if not re.search(r"versionCode\s+19", s):
               raise SystemExit("versionCode não foi atualizado para 19")
-          if not re.search(r"versionName\s+['\"]18\.0['\"]", s):
+          if not re.search(r"versionName\s+['\"]19\.0['\"]", s):
               raise SystemExit("versionName não foi atualizado para 19.0")
           if not re.search(r"compileSdk\s+36", s) or not re.search(r"targetSdk\s+36", s):
               raise SystemExit("compileSdk/targetSdk não foram atualizados para API 36")
@@ -675,7 +675,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: PadStage37-source-v19
-          path: ${{ runner.temp }}/PadStage37-source-v18.zip
+          path: ${{ runner.temp }}/PadStage37-source-v19.zip
           if-no-files-found: error
           retention-days: 14
 
@@ -704,7 +704,7 @@ jobs:
         if: github.event_name == 'workflow_dispatch' && inputs.build_apk == true && env.KEYSTORE_B64 != '' && env.KEYSTORE_PASSWORD != '' && env.KEY_ALIAS != '' && env.KEY_PASSWORD != ''
         uses: actions/upload-artifact@v4
         with:
-          name: PadStage37-Android-v18-release-assinado
+          name: PadStage37-Android-v19-release-assinado
           path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 30

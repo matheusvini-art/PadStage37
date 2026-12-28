@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
 const bridge = readFileSync('app/src/main/assets/bridge.js', 'utf8');
-for (const token of ['keyOf', 'window.__devices', 'window.__midi =', 'onmidimessage', 'outputPorts']) {
+for (const token of ['keyOf', 'window.__devices', 'window.__midi =', 'window.__midiBatch =', 'onmidimessage', 'outputPorts']) {
   assert.ok(bridge.includes(token), 'bridge.js missing '+token);
 }
 const native = readFileSync('app/src/main/java/com/padstage/app/MainActivity.java', 'utf8');
@@ -37,6 +37,20 @@ let received = null;
 access.inputs.get('17:1').onmidimessage = event => { received = Array.from(event.data); };
 sandbox.window.__midi(17, 1, [0x90, 60, 100]);
 assert.deepEqual(received, [0x90, 60, 100], 'native event must reach the matching port listener');
+
+const ordered = [];
+access.inputs.get('17:1').onmidimessage = event => ordered.push(['port1', ...Array.from(event.data)]);
+access.inputs.get('17:0').onmidimessage = event => ordered.push(['port0', ...Array.from(event.data)]);
+sandbox.window.__midiBatch([
+  {deviceId:17,portIndex:1,data:[0x90,61,100]},
+  {deviceId:17,portIndex:1,data:[0x80,61,0]},
+  {deviceId:17,portIndex:0,data:[0x90,48,90]}
+]);
+assert.deepEqual(ordered, [
+  ['port1',0x90,61,100],
+  ['port1',0x80,61,0],
+  ['port0',0x90,48,90]
+], 'batched MIDI must preserve event order and the originating port');
 assert.equal(status.textContent, '', 'status is updated only by diagnostic callback');
 sandbox.window.__midiDiagnostic({devices:1,opened:1,events:1,summary:'SMK-37 active'});
 assert.match(status.textContent, /MIDI ativo/);

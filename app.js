@@ -145,6 +145,6 @@ function stopMetro(){clearInterval(timer);timer=null;$('metro').textContent='Ini
 $('metro').onclick=async()=>{await init();if(timer)return stopMetro();let next=ac.currentTime+.05,n=0;timer=setInterval(()=>{while(next<ac.currentTime+.1){tone(next,'square',n%4?900:1500,800,.04,.3,bus.master);next+=60/S.bpm;n++}},25);$('metro').textContent='Parar'};
 $('save').onclick=()=>{const n=prompt('Nome do set:');if(n){sets[n]=structuredClone(S);store('sets',sets);draw()}};
 $('set').onchange=e=>{const s=sets[e.target.value];if(s){S=structuredClone(s);for(const k in S.mix)setMix(k,S.mix[k]);draw()}};
-$('panic').onclick=()=>{stopDrone();stopMetro();for(const n in held){held[n](.02);delete held[n]}midiNoteRouter.clear();};
+$('panic').onclick=()=>{stopDrone();stopMetro();window.__padStageReleaseVirtualKeys?.();for(const n in held){held[n](.02);delete held[n]}midiNoteRouter.clear();if(window.Android?.stopAll)Android.stopAll();};
 draw();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');

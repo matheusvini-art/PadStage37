@@ -1,25 +1,27 @@
 #!/usr/bin/env python3
-"""Build a compact call-target map for V016 USB/LCD/task entry analysis.
+"""Build a compact call graph summary for V016 USB/LCD reverse engineering.
 
-The raw proprietary disassembly remains in the ephemeral CI runner and is not
-uploaded. This report emits only addresses and abstract operation categories.
+Raw firmware and disassembly remain in the ephemeral CI runner. The report
+contains only addresses, call counts and abstract operation categories.
 """
 from __future__ import annotations
 
 import argparse
-from collections import Counter
+from collections import Counter, defaultdict, deque
 from pathlib import Path
 import re
 
-MMIO_PCS = (
+USB_PCS = (
     0x020077AA, 0x020078E4, 0x02007D18, 0x02008D0C, 0x02008DE8,
     0x0200995A, 0x0201190E, 0x02036CD2, 0x0203721E, 0x020396BC,
     0x02039866, 0x02039882, 0x0203989A, 0x020398EC, 0x02039996,
     0x02071680,
+)
+LCD_PCS = (
     0x02004FEE, 0x0201B452, 0x0201EB4A, 0x020244F4, 0x0202E004,
     0x02004E20, 0x02004FD6, 0x0201B41C, 0x0201B552, 0x0201E1A0, 0x020244E6,
-    0x0202DDB6, 0x0202DE62, 0x020913CA,
 )
+TASK_REFS = (0x0202DDB6, 0x0202DE62, 0x020913CA)
 
 
 def fields(line: str):
@@ -49,7 +51,7 @@ def op_kind(mnemonic: str) -> str:
         if re.search(r"=\s*\[", mnemonic):
             return "memory-read"
         return "memory-op"
-    if mnemonic.startswith(("push", "pop", "rts", "reti", "rti")):
+    if mnemonic.startswith(("[--sp]", "push", "pop", "rts", "reti", "rti")):
         return "stack/control"
     return "compute"
 
@@ -57,7 +59,7 @@ def op_kind(mnemonic: str) -> str:
 def summarize(path: Path) -> str:
     instructions = []
     by_pc = {}
-    call_counts = Counter()
+    calls = Counter()
 
     for line in path.read_text(errors="replace").splitlines():
         item = fields(line)
@@ -68,41 +70,91 @@ def summarize(path: Path) -> str:
         by_pc[pc] = mnemonic
         target = call_target(mnemonic)
         if target is not None:
-            call_counts[target] += 1
+            calls[target] += 1
 
-    prologue_entries = sorted(
-        target for target in call_counts
-        if by_pc.get(target, "").startswith("push")
-    )
+    # The pi32v2 reverse-engineering method treats every direct CALL target as
+    # a function entry; function bodies are summarized only by call targets.
+    entries = sorted(calls)
+    function_calls = defaultdict(set)
+    for index, entry in enumerate(entries):
+        end = entries[index + 1] if index + 1 < len(entries) else 0xFFFFFFFF
+        for pc, mnemonic in instructions:
+            if entry <= pc < end:
+                target = call_target(mnemonic)
+                if target is not None:
+                    function_calls[entry].add(target)
+
+    def owner(pc):
+        prior = [entry for entry in entries if entry <= pc]
+        return prior[-1] if prior else None
+
+    usb_roots = sorted({owner(pc) for pc in USB_PCS if owner(pc) is not None})
+    lcd_nodes = sorted({owner(pc) for pc in LCD_PCS if owner(pc) is not None})
+    task_nodes = sorted({owner(pc) for pc in TASK_REFS if owner(pc) is not None})
+
     out = [
         f"Decoded instructions: {len(instructions)}",
-        f"Direct-call targets: {len(call_counts)}",
-        f"Call targets beginning with a stack prologue: {len(prologue_entries)}",
+        f"Direct-call targets treated as function entries: {len(entries)}",
         "",
-        "Selected USB/LCD/task reference PCs (candidate containing function is inferred):"
+        "USB peripheral instruction -> inferred owner function:"
     ]
+    for pc in USB_PCS:
+        out.append(f"  0x{pc:08X} -> "
+                   f"{'0x%08X' % owner(pc) if owner(pc) is not None else 'unknown'} "
+                   f"({op_kind(by_pc.get(pc, ''))})")
 
-    def candidate_entry(pc: int):
-        earlier = [entry for entry in prologue_entries if entry <= pc]
-        return earlier[-1] if earlier else None
+    out.append("LCD/SPI1 instruction -> inferred owner function:")
+    for pc in LCD_PCS:
+        out.append(f"  0x{pc:08X} -> "
+                   f"{'0x%08X' % owner(pc) if owner(pc) is not None else 'unknown'} "
+                   f"({op_kind(by_pc.get(pc, ''))})")
 
-    for pc in MMIO_PCS:
-        mnemonic = by_pc.get(pc)
-        if mnemonic is None:
-            out.append(f"0x{pc:08X}: no decoded instruction")
-            continue
-        start = candidate_entry(pc)
-        target = call_target(mnemonic)
-        extra = f", call-target=0x{target:08X}" if target is not None else ""
-        out.append(
-            f"0x{pc:08X}: {op_kind(mnemonic)}, candidate-entry="
-            f"{'0x%08X' % start if start is not None else 'unknown'}{extra}"
-        )
+    out.append("MIDI/update task reference -> inferred owner function:")
+    for pc in TASK_REFS:
+        out.append(f"  0x{pc:08X} -> "
+                   f"{'0x%08X' % owner(pc) if owner(pc) is not None else 'unknown'}")
 
     out.append("")
-    out.append("Most frequent direct-call targets in the decoded image:")
-    for target, count in call_counts.most_common(40):
-        out.append(f"0x{target:08X}: {count} calls")
+    out.append("Distinct inferred USB owner functions: " +
+               ", ".join(f"0x{x:08X}" for x in usb_roots))
+    out.append("Distinct inferred LCD owner functions: " +
+               ", ".join(f"0x{x:08X}" for x in lcd_nodes))
+    out.append("Distinct inferred task-reference functions: " +
+               ", ".join(f"0x{x:08X}" for x in task_nodes))
+
+    # Direct-call reachability only. Absence of a path is not proof against
+    # indirect calls, callbacks, RTOS mailboxes or function-pointer tables.
+    targets = set(lcd_nodes)
+    for root in usb_roots:
+        queue = deque([(root, [root])])
+        seen = {root}
+        found = None
+        while queue:
+            node, chain = queue.popleft()
+            if node in targets:
+                found = chain
+                break
+            for nxt in sorted(function_calls.get(node, ())):
+                if nxt not in seen:
+                    seen.add(nxt)
+                    queue.append((nxt, chain + [nxt]))
+        if found:
+            out.append("Direct-call path USB -> LCD: " +
+                       " -> ".join(f"0x{x:08X}" for x in found))
+        else:
+            out.append(f"No direct-call path found from USB candidate 0x{root:08X} "
+                       "to the LCD candidate set (indirect/callback paths are not resolved).")
+
+    out.append("")
+    out.append("Highest-frequency callees of inferred USB/task owners:")
+    relevant = set(usb_roots) | set(task_nodes)
+    counts = Counter()
+    for node in relevant:
+        for target in function_calls.get(node, ()):
+            counts[target] += 1
+    for target, count in counts.most_common(40):
+        out.append(f"0x{target:08X}: referenced by {count} owner function(s), "
+                   f"global calls={calls[target]}")
 
     return "\n".join(out) + "\n"
 

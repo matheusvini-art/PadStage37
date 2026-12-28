@@ -23,7 +23,7 @@ def patch_engine() -> None:
         raise SystemExit("AudioEngineSupport.java is required before patching the renderer.")
 
     # The reconstructed base may already have removed the old unbounded queue import.
-    source = source.replace("import java.util.concurrent.ConcurrentLinkedQueue;\\n", "", 1)
+    source = source.replace("import java.util.concurrent.ConcurrentLinkedQueue;", "", 1)
     source = once(
         source,
         "private static final int MAX_RECORD_SECONDS = 180;",

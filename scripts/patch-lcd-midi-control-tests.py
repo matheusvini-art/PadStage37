@@ -38,7 +38,7 @@ class MainActivity {
     private void announceMidiDevices() {
         JSONArray devices = new JSONArray();
         JSONObject row = new JSONObject();
-        row.put("inputPorts", info.getInputPortCount());
+                    row.put("inputPorts", info.getInputPortCount());
     }
     class Bridge {
         @JavascriptInterface public void scan() { ui.post(MainActivity.this::scanMidi); }
@@ -51,7 +51,12 @@ with tempfile.TemporaryDirectory() as tmp:
     target = root / "app/src/main/java/com/padstage/app/MainActivity.java"
     target.parent.mkdir(parents=True)
     target.write_text(fixture)
-    subprocess.run([sys.executable, str(script)], cwd=root, check=True, capture_output=True, text=True)
+    try:
+        subprocess.run([sys.executable, str(script)], cwd=root, check=True, capture_output=True, text=True)
+    except subprocess.CalledProcessError as error:
+        print(error.stdout or "")
+        print(error.stderr or "", file=sys.stderr)
+        raise
     patched = target.read_text()
     assert "Map<Integer, List<MidiInputPort>> openLcdInputPorts" in patched
     assert "device.openInputPort(inputIndex)" in patched

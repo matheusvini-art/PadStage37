@@ -14,6 +14,7 @@ assert.ok(knobs.includes('b.onclick=async()=>') && knobs.includes('knobs()[index
 assert.ok(!knobs.includes("$('learn').onclick=async()=>"), 'K Learn não pode sobrescrever o botão principal de aprendizado dos pads.');
 assert.ok(knobs.includes("Configure o knob para enviar MIDI CC") && knobs.includes("nenhum som será disparado") && knobs.includes('PadStageMidiLearn.observe'), 'Mensagens Note/Pitch/Aftertouch não podem gerar som durante MIDI Learn; a captura CC exige confirmação.');
 assert.ok(knobs.includes("if(kwait!==null){") && knobs.includes("return;"), 'MIDI Learn precisa bloquear o evento antes de chegar ao sintetizador.');
+assert.ok(knobs.includes("'Principal · Fader 1':'f1'") && knobs.includes("'Camada 2 · Fader 2':'f2'") && knobs.includes("'Camada 3 · Fader 3':'f3'") && knobs.includes("'Camada 4 · Fader 4':'f4'") && knobs.includes("/^f[1-4]$/.test(f)"), 'Os knobs físicos devem controlar independentemente o volume de cada camada.');
 const start = source.indexOf('function decodeMidiMessage(data)');
 const end = source.indexOf('\nfunction midi(', start);
 assert.ok(start >= 0 && end > start, 'decodeMidiMessage não foi encontrado ou não está isolado.');

@@ -50,7 +50,15 @@ assert.ok(nativeAudio.includes('Android ainda não confirmou a rota solicitada')
 assert.match(activity, /audioStats\(\)/, 'Ponte de métricas nativas ausente.');
 
 assert.ok(app.includes('function decodeMidiMessage(data)'), 'Decoder de protocolo MIDI ausente.');
-assert.ok(app.includes("const i=S.ch10&&channel===9?S.pads.findIndex(p=>p.note===a):-1;"), 'Notas do teclado não podem ser desviadas para pads por padrão.');
+assert.ok(app.includes("S.ch10!==false?S.pads.findIndex(p=>p.note===a&&(p.channel??9)===channel):-1"), 'Pads devem usar mapeamento MIDI por canal, isolado do teclado.');
+assert.ok(app.includes("S.pads[target].channel=channel"), 'MIDI Learn de pads deve guardar também o canal de entrada.');
+assert.ok(app.includes("if(!ac||!S.pads[i]||!bus.drums)return"), 'Disparo de pad deve validar o mixer de bateria antes de tocar.');
+const knobs = readFileSync('knobs.js', 'utf8');
+assert.ok(knobs.includes('if(kwait!==null){') && knobs.includes('sinal não-CC ignorado') && knobs.includes('sem disparo de nota'), 'MIDI Learn K1-K8 deve bloquear eventos musicais enquanto espera CC.');
+assert.ok(knobs.includes('return;') && knobs.includes('midi2(e);'), 'O modo MIDI Learn precisa encerrar o roteamento antes do sintetizador.');
+assert.ok(ui.includes('padVisualPrefs') && ui.includes('deviceMiniDisplay'), 'Preferências visuais e visor de palco no app ausentes.');
+const uiCss = readFileSync('ui.css', 'utf8');
+assert.ok(uiCss.includes('@keyframes padAuroraSweep') && uiCss.includes('@keyframes padEntrance') && uiCss.includes('prefers-reduced-motion'), 'Animações de pads devem ser CSS-only e respeitar redução de movimento.');
 const audioPatch = readFileSync('scripts/patch-native-audio.py', 'utf8');
 assert.ok(audioPatch.includes('float inputPeak = Math.max(Math.abs(preL), Math.abs(preR));'), 'Limitador de pico transparente ausente no motor nativo.');
 assert.ok(audioPatch.includes('limiterGain'), 'Estado do limitador de áudio ausente.');

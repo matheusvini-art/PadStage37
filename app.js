@@ -95,7 +95,7 @@ function midi({data}){
 function setMix(k,v){S.mix[k]=v;if(bus[k])bus[k].gain.value=v;$('m_'+k).value=v;save()}
 function draw(){
  $('drums').replaceChildren(...S.pads.slice(bank*8,bank*8+8).map((p,j)=>{const i=bank*8+j,b=document.createElement('button');b.className='pad'+(target===i?' learn':'');b.style.setProperty('--c',p.color);b.style.setProperty('--pad-index',j);b.textContent=p.name;
-  const activate=async()=>{try{await init();if(learning){if(typeof kwait!=='undefined')kwait=null;target=i;draw();$('status').textContent='Pad '+(i+1)+' selecionado · toque o pad físico do SMK-37'}else if(editing)open(i);else hit(i)}catch(error){$('status').textContent='Falha ao iniciar o pad '+(i+1)+': '+(error&&error.message||'erro de áudio')}};
+  const activate=async()=>{try{await init();if(learning){if(typeof kwait!=='undefined')kwait=null;if(typeof kwaitCandidate!=='undefined')kwaitCandidate=null;target=i;draw();$('status').textContent='Pad '+(i+1)+' selecionado · toque o pad físico do SMK-37'}else if(editing)open(i);else hit(i)}catch(error){$('status').textContent='Falha ao iniciar o pad '+(i+1)+': '+(error&&error.message||'erro de áudio')}};
   b.onpointerdown=e=>{if(e.button!==undefined&&e.button!==0)return;e.preventDefault();activate()};b.onclick=e=>{if(e.detail===0)activate()};return b}));
  for(const k in S.mix)$('m_'+k).value=S.mix[k];
  $('bpm').value=S.bpm;$('timbre').value=S.timbre;$('set').replaceChildren(new Option('Carregar set…',''),...Object.keys(sets).map(n=>new Option(n)));

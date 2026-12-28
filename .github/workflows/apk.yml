@@ -619,6 +619,9 @@ jobs:
           echo 'Compilação Android com tratamento de exceções compatível com MidiOutputPort'
           node --check app/src/main/assets/bridge.js
           node scripts/midi-bridge-tests.mjs
+          mkdir -p "$RUNNER_TEMP/midi-decoder-tests"
+          javac -d "$RUNNER_TEMP/midi-decoder-tests" app/src/main/java/com/padstage/app/MidiStreamDecoder.java scripts/MidiStreamDecoderContractTest.java
+          java -cp "$RUNNER_TEMP/midi-decoder-tests" com.padstage.app.MidiStreamDecoderContractTest
 
       - name: Conferir metadados e empacotar a fonte reconstruída
         shell: bash

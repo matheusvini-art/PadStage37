@@ -537,6 +537,28 @@ jobs:
       - name: Corrigir headroom do motor e entrega MIDI em lote
         run: python3 scripts/patch-audio-midi-reliability.py
 
+      - name: Verificar correções do motor e fila MIDI
+        run: |
+          set -euo pipefail
+          python3 -m py_compile scripts/patch-audio-midi-reliability.py
+          python3 - <<'PY'
+          from pathlib import Path
+          engine = Path("app/src/main/java/com/padstage/app/PadAudioEngine.java").read_text()
+          activity = Path("app/src/main/java/com/padstage/app/MainActivity.java").read_text()
+          bridge = Path("bridge.js").read_text()
+          checks = {
+              "volume real de cada camada": "vel * .24f * volume" in engine,
+              "proteção PCM contra valores inválidos": "Guard the PCM boundary against NaN/Infinity" in engine,
+              "fila MIDI ordenada": "ArrayDeque<String> midiPendingEvents" in activity,
+              "entrega MIDI em lotes": "private void flushMidiEvents()" in activity and "window.__midiBatch" in bridge,
+              "lote limitado por execução": "count++ < 256" in activity,
+          }
+          failed = [name for name, ok in checks.items() if not ok]
+          if failed:
+              raise SystemExit("Falhas nas correções: " + ", ".join(failed))
+          print("Audio/MIDI reliability checks passed: " + ", ".join(checks))
+          PY
+
       - name: Validar scripts JavaScript
         run: |
           set -euo pipefail

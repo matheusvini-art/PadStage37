@@ -68,6 +68,7 @@ const faders = readFileSync('faders.js', 'utf8');
 assert.ok(faders.includes("if(typeof kwait!=='undefined')kwait=null;if(typeof kwaitCandidate!=='undefined')kwaitCandidate=null;learning=false;target=null"), 'Aprender fader deve cancelar a captura pendente de K para evitar conflito de mensagens.');
 assert.ok(faders.includes('PadStageMidiLearn.observe') && faders.includes("S.cc[channel+':'+a]=destination") && faders.includes('waitingCandidate=null') && faders.includes('return;'), 'Fader Learn deve confirmar movimento CC, salvar canal e bloquear o evento capturado.');
 assert.ok(knobs.includes("motionKey=channel+':'+a") && knobs.includes('if(waiting){midi2(e);return;}'), 'K Learn deve isolar CC por canal e não reagir enquanto um fader está aprendendo.');
+assert.ok(knobs.includes("'Principal · Fader 1':'f1'") && knobs.includes("'Camada 2 · Fader 2':'f2'") && knobs.includes("/^f[1-4]$/.test(f)"), 'K1-K8 devem poder controlar diretamente os quatro volumes de camada.');
 assert.ok(ui.includes('padVisualPrefs') && ui.includes('deviceMiniDisplay'), 'Preferências visuais e visor de palco no app ausentes.');
 const uiCss = readFileSync('ui.css', 'utf8');
 assert.ok(uiCss.includes('@keyframes padAuroraSweep') && uiCss.includes('@keyframes padEntrance') && uiCss.includes('prefers-reduced-motion'), 'Animações de pads devem ser CSS-only e respeitar redução de movimento.');

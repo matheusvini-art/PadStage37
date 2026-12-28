@@ -44,6 +44,7 @@ jobs:
           set -euo pipefail
           python -m pip install --disable-pip-version-check PyYAML crcmod
           python tools/v016/tests/test_strip_smk37_v016_fwsc.py
+          python tools/v016/tests/test_wrap_pi32v2_elf.py
           python tools/v016/strip_smk37_v016_fwsc.py \
             upstream-open/sdk/firmware/SMK37-Pro-V16.fwsc \
             "$RUNNER_TEMP/smk37-pro-v016.ufw"

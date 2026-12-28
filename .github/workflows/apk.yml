@@ -569,6 +569,7 @@ jobs:
         run: |
           python3 -m py_compile scripts/patch-midi-bridge.py
           echo 'Validando bridge MIDI empacotado e MainActivity reconstruída'
+          echo 'Compilação Android com tratamento de exceções compatível com MidiOutputPort'
           node --check app/src/main/assets/bridge.js
           node scripts/midi-bridge-tests.mjs
 

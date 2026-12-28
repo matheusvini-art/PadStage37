@@ -330,6 +330,9 @@ jobs:
             node --check "$file"
           done
 
+      - name: Executar quality gates comerciais estáticos
+        run: node scripts/quality-gates.mjs
+
       - name: Validar montagem do mixer e repertório
         run: |
           set -euo pipefail

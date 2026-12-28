@@ -752,7 +752,7 @@ jobs:
         if: (github.event_name == 'workflow_dispatch' && inputs.build_apk == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[build-apk]'))
         run: gradle --no-daemon :app:clean :app:assembleDebug
 
-      - name: Verificar confirmação da LCD dentro do APK
+      - name: Verificar modo seguro da LCD no APK
         if: (github.event_name == 'workflow_dispatch' && inputs.build_apk == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[build-apk]'))
         run: |
           python3 - <<'PY'
@@ -762,13 +762,15 @@ jobs:
           apk = Path("app/build/outputs/apk/debug/app-debug.apk")
           with ZipFile(apk) as bundle:
               ui = bundle.read("assets/ui.js")
-              if b"lcdAckTimer" not in ui or b"window.__padStageLcdAck" not in ui:
-                  raise SystemExit("O JavaScript com confirmação de LCD não entrou no APK.")
+              if b"stock-v016-safe" not in ui or b"nenhum comando e enviado ao teclado" not in ui:
+                  raise SystemExit("O modo seguro da LCD stock V016 não entrou no APK.")
+              if any(token in ui for token in (b"lcdAckTimer", b"window.__padStageLcdAck", b"sendLcdAnimation")):
+                  raise SystemExit("O APK ainda contém uma tentativa de transmissão customizada da LCD.")
               dex = b"".join(bundle.read(name) for name in bundle.namelist()
                              if name.endswith(".dex"))
-              if b"window.__padStageLcdAck" not in dex:
-                  raise SystemExit("O receptor Android de CC118 não entrou no APK.")
-          print("APK contém o status de confirmação da LCD e o receptor Android CC118.")
+              if any(token in dex for token in (b"sendLcdAnimationNow", b"openLcdInputPorts", b"MidiInputPort")):
+                  raise SystemExit("O APK Android ainda contém o caminho MIDI de saída experimental da LCD.")
+          print("APK verificado: modo stock-safe presente e transmissão customizada da LCD ausente.")
           PY
 
       - name: Publicar código-fonte efetivamente compilado

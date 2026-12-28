@@ -57,7 +57,7 @@ def op_kind(mnemonic: str) -> str:
     return "compute"
 
 
-def summarize(path: Path) -> str:
+def summarize(path: Path, app_path: Path | None = None) -> str:
     instructions = []
     by_pc = {}
     calls = Counter()
@@ -153,6 +153,23 @@ def summarize(path: Path) -> str:
             out.append(f"No direct-call path found from USB candidate 0x{root:08X} "
                        "to the LCD candidate set (indirect/callback paths are not resolved).")
 
+    if app_path is not None:
+        app = app_path.read_bytes()
+        out.append("")
+        out.append("Data references to the suspected midi_route task entry (offsets only):")
+        for candidate in (0x0202DE7C, 0x0202DE7D, 0x0202DD5C):
+            pointer = candidate.to_bytes(4, "little")
+            offsets = []
+            at = 0
+            while True:
+                at = app.find(pointer, at)
+                if at < 0:
+                    break
+                offsets.append(at)
+                at += 1
+            out.append(f"0x{candidate:08X}: " +
+                       (", ".join(f"app+0x{x:X}" for x in offsets[:40]) or "no literal pointer found"))
+
     out.append("")
     out.append("Callees from each inferred USB/task owner (addresses only):")
     relevant = sorted(set(usb_roots) | set(task_nodes))
@@ -187,9 +204,10 @@ def summarize(path: Path) -> str:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("disassembly", type=Path)
+    parser.add_argument("app_bin", type=Path, nargs="?")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
-    report = summarize(args.disassembly)
+    report = summarize(args.disassembly, args.app_bin)
     if args.output:
         args.output.write_text(report)
     print(report, end="")

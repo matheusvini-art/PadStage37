@@ -24,10 +24,11 @@ assert.ok(nativePatch.includes('decoder.accept(message, offset, length'), 'Andro
 
 
 const status = { textContent: '', title: '' };
+const removedInputs = [];
 const android = { scan() {} };
 const sandbox = {
   Android: android,
-  window: { Android: android, setTimeout, __devices: null },
+  window: { Android: android, setTimeout, __devices: null, __midiInputRemoved: input => removedInputs.push(input.id) },
   navigator: {},
   document: { getElementById: id => id === 'status' ? status : null },
   performance: { now: () => 12.5 },
@@ -63,4 +64,10 @@ assert.equal(status.textContent, '', 'status is updated only by diagnostic callb
 sandbox.window.__midiDiagnostic({devices:1,opened:1,events:1,summary:'SMK-37 active'});
 assert.match(status.textContent, /MIDI ativo/);
 assert.match(status.title, /SMK-37 active/);
-console.log('MIDI bridge tests passed: stable per-port listeners, event routing and diagnostics.');
+
+// Removing one physical output port must notify the app for that input only.
+sandbox.window.__devices([{id:17,name:'SMK-37',outputPorts:1,inputPorts:0,state:'CONNECTED'}]);
+assert.deepEqual(removedInputs, ['17:1'], 'only the disconnected MIDI input port must be reported');
+assert.equal(access.inputs.size, 1, 'the still-connected port must remain available');
+
+console.log('MIDI bridge tests passed: per-port delivery, disconnection cleanup and diagnostics.');

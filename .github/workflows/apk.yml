@@ -516,6 +516,9 @@ jobs:
           final_file.write_text(final_source)
           PY
 
+      - name: Instrumentar descoberta e entrada USB-MIDI
+        run: python3 scripts/patch-midi-bridge.py
+
       - name: Endurecer compatibilidade e confirmação da rota de áudio
         run: python3 scripts/patch-native-audio.py
 
@@ -528,6 +531,11 @@ jobs:
 
       - name: Executar quality gates comerciais estáticos
         run: node scripts/quality-gates.mjs
+
+      - name: Validar integração nativa e bridge MIDI
+        run: |
+          node --check bridge.js
+          node scripts/midi-bridge-tests.mjs
 
       - name: Testar decodificação do protocolo MIDI
         run: node scripts/midi-protocol-tests.mjs

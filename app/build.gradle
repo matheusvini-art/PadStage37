@@ -2,7 +2,7 @@ plugins { id 'com.android.application' }
 android {
   namespace 'com.padstage.app'
   compileSdk 36
-  defaultConfig { applicationId 'com.padstage.app'; minSdk 26; targetSdk 36; versionCode 16; versionName '16.0' }
+  defaultConfig { applicationId 'com.padstage.app'; minSdk 26; targetSdk 36; versionCode 18; versionName '18.0' }
   def ks = System.getenv('KEYSTORE_FILE')
   if (ks) {
     signingConfigs { release { storeFile file(ks); storePassword System.getenv('KEYSTORE_PASSWORD'); keyAlias System.getenv('KEY_ALIAS'); keyPassword System.getenv('KEY_PASSWORD') } }

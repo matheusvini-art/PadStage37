@@ -198,7 +198,7 @@ jobs:
           elif "WindowCompat.setDecorFitsSystemWindows" not in activity_source:
               raise SystemExit("Não encontrei setContentView para aplicar edge-to-edge.")
 
-                    old_settings = """        settings.setAllowFileAccess(true);
+          old_settings = """        settings.setAllowFileAccess(true);
                   settings.setAllowContentAccess(true);"""
           new_settings = """        settings.setAllowFileAccess(false);
                   settings.setAllowContentAccess(false);

@@ -84,3 +84,12 @@ Nenhum item de homologação física pode ser marcado como concluído apenas por
 ## Compatibilidade e marca
 
 PadStage 37 é um produto independente. M-Vave e SMK37 são citados apenas para descrever compatibilidade técnica; não se deve sugerir patrocínio, certificação ou afiliação oficial. O nome do produto, a titularidade do código, os assets e os direitos de distribuição comercial precisam ser confirmados antes da venda.
+
+
+## Laboratório PDL — ponte gráfica externa (v21 experimental)
+
+A linha de desenvolvimento inclui agora o codec **PadStage Display Link (PDL) v1**, testes de enquadramento/CRC32 e uma prévia local do LCD 240 × 240 dentro do aplicativo. O codec monta mensagens e blocos RGB565 para uma futura placa gráfica externa.
+
+**Atenção:** esta entrega não conecta nem controla a LCD física. O app não envia MIDI, SysEx ou comandos gráficos ao SMK-37. A placa, o firmware embarcado, o seletor elétrico, o monitor SPI e a homologação em bancada ainda precisam ser desenvolvidos. A arquitetura fail-safe está documentada em [PDL_DISPLAY_BRIDGE_ARCHITECTURE.md](docs/PDL_DISPLAY_BRIDGE_ARCHITECTURE.md).
+
+O APK v21 é um build experimental de laboratório, não um release comercial nem uma versão com animação física homologada.

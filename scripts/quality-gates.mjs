@@ -12,7 +12,7 @@ for (const file of required) {
 }
 
 const html = readFileSync('index.html', 'utf8');
-const scripts = [...html.matchAll(/<script\\s+src="([^"]+)"/g)].map(m => m[1]);
+const scripts = [...html.matchAll(/<script\s+src="([^"]+)"/g)].map(m => m[1]);
 const expectedOrder = [
   'bridge.js', 'app.js', 'pro.js', 'plus.js', 'faders.js',
   'knobs.js', 'native-audio.js', 'final.js', 'ui.js',
@@ -28,9 +28,9 @@ const enginePath = 'app/src/main/java/com/padstage/app/PadAudioEngine.java';
 assert.ok(existsSync(enginePath), 'Motor Android de áudio ausente.');
 const engine = readFileSync(enginePath, 'utf8');
 
-assert.match(app, /bus\\.fb\\s*=\\s*fb/, 'Feedback do delay não foi exposto ao mixer.');
-assert.match(app, /bus\\.out\\s*=\\s*comp/, 'Saída do mixer não foi exposta.');
-assert.match(extra, /const btn=\\(label,fn\\)/, 'Helper de botões do painel extra ausente.');
+assert.match(app, /bus\.fb\s*=\s*fb/, 'Feedback do delay não foi exposto ao mixer.');
+assert.match(app, /bus\.out\s*=\s*comp/, 'Saída do mixer não foi exposta.');
+assert.match(extra, /const btn=\(label,fn\)/, 'Helper de botões do painel extra ausente.');
 assert.match(extra, /repertoire-card/, 'Classe do repertório ausente.');
 assert.match(ui, /page-context/, 'Contexto de navegação não foi montado.');
 assert.match(activity, /WebViewAssetLoader/, 'WebView não usa carregamento local seguro.');
@@ -39,8 +39,8 @@ assert.match(engine, /AudioTrack/, 'Motor não usa AudioTrack.');
 assert.match(engine, /renderLoop/, 'Loop de renderização do áudio ausente.');
 
 const gradle = readFileSync('app/build.gradle', 'utf8');
-const target = Number(gradle.match(/targetSdk\\s+(\\d+)/)?.[1] ?? 0);
-const compile = Number(gradle.match(/compileSdk\\s+(\\d+)/)?.[1] ?? 0);
+const target = Number(gradle.match(/targetSdk\s+(\d+)/)?.[1] ?? 0);
+const compile = Number(gradle.match(/compileSdk\s+(\d+)/)?.[1] ?? 0);
 assert.ok(target >= 34 && compile >= 34, 'SDK Android não configurado ou abaixo da base mínima auditada.');
 
 console.log('Quality gates estáticos aprovados: pacote, ordem dos scripts, áudio, MIDI, interface e configuração Android.');

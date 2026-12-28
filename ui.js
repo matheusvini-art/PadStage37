@@ -95,7 +95,8 @@ const tools=div('play-tools',
 const virtualKeyboardSection=div('virtual-keyboard-section',
   div('virtual-keyboard-heading',
     div('virtual-keyboard-title',el('span',{className:'eyebrow',textContent:'PERFORMANCE INPUT'}),el('strong',{textContent:'Teclado virtual'})),
-    el('span',{className:'keyboard-range',textContent:'37 teclas · C3 — C6'})
+    el('span',{className:'keyboard-range',textContent:'37 teclas · C3 — C6'}),
+    el('span',{id:'physical-key-status',className:'physical-key-status','aria-live':'polite',textContent:'Aguardando teclas do SMK-37'})
   ),
   div('virtual-keyboard-viewport')
 );
@@ -122,6 +123,13 @@ const paintVirtualKey=(note,source,pressed)=>{
   if(!sources.size)activeVirtualSources.delete(note);
 };
 window.__padStageVirtualKey=(note,source,pressed)=>paintVirtualKey(Number(note),String(source),!!pressed);
+window.__padStageMidiEvent=event=>{
+  if(!event||!['noteOn','noteOff'].includes(event.type))return;
+  const status=$('physical-key-status');if(!status)return;
+  const name=NOTES[Number(event.note)%12]+(Math.floor(Number(event.note)/12)-1);
+  status.textContent='SMK-37 · '+name+' · CH '+(Number(event.channel)+1);
+  status.dataset.state=event.type==='noteOn'?'active':'idle';
+};
 const heldVirtualSources=new Map();
 const pressVirtualKey=async(note,source,key)=>{
   if(heldVirtualSources.has(source)||pendingVirtualSources.has(source))return;

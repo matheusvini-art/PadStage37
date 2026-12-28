@@ -8,15 +8,26 @@ $('kit').append(...Object.keys(KITS).map(n=>new Option(n)));
 $('kit').onchange=e=>{const k=KITS[e.target.value];if(!k)return;S.pads.forEach((p,i)=>{p.sound=SOUNDS[i%8];p.name=p.sound.toUpperCase();p.pitch=k[i%8]*(i<8?1:1.35);delete p.sample});save();draw()};
 let recording=false,looper=null,start=0,last=-1;
 const step=()=>15/S.bpm;
-function run(){if(looper)return;start=ac.currentTime+.05;last=-1;looper=setInterval(()=>{const n=Math.floor((ac.currentTime+.1-start)/step());while(last<n){last++;for(const [s,i,v] of S.loop||[])if(s===last%32)hit(i,v,start+last*step())}},25);$('play').textContent='Parar loop'}
+const loopLength=()=>{const value=typeof O==='function'?Number(O().len):32;return [16,32,64].includes(value)?value:32};
+function run(){if(looper)return;start=ac.currentTime+.05;last=-1;looper=setInterval(()=>{const n=Math.floor((ac.currentTime+.1-start)/step()),length=loopLength();while(last<n){last++;for(const [s,i,v] of S.loop||[])if(s===last%length)hit(i,v,start+last*step())}},10);$('play').textContent='Parar loop'}
 function halt(){clearInterval(looper);looper=null;recording=false;$('recb').classList.remove('on');$('play').textContent='Tocar loop'}
-window.rec=(i,v)=>{if(!recording)return;(S.loop||=[]).push([((Math.round((ac.currentTime-start)/step())%32)+32)%32,i,v]);save()};
+window.rec=(i,v)=>{if(!recording)return;const length=loopLength();const position=((Math.round((ac.currentTime-start)/step())%length)+length)%length;(S.loop||=[]).push([position,i,v]);save()};
 $('recb').onclick=async()=>{await init();recording=!recording;$('recb').classList.toggle('on',recording);if(recording)run()};
 $('play').onclick=async()=>{await init();looper?halt():run()};
 $('clear').onclick=()=>{S.loop=[];save()};
 $('panic').addEventListener('click',halt);
 async function apply(n){const s=sets[n];if(!s)return;halt();S=structuredClone(s);for(const k in S.mix)setMix(k,S.mix[k]);draw();$('set').value=n;if(ac){await loadSamples();bus.dtime.delayTime.value=45/S.bpm}if(S.key!=null){stopDrone();playDrone(S.key)}}
 $('set').onchange=e=>apply(e.target.value);
+const originalBpmChange=$('bpm').onchange;
+const syncBpm=()=>{
+ S.bpm=Math.min(240,Math.max(40,Math.round(Number($('bpm').value)||90)));
+ $('bpm').value=String(S.bpm);
+ if(ac&&bus.dtime){const ratio=typeof O==='function'?(Number(O().dtime)||.75):.75;bus.dtime.delayTime.value=Math.max(.03,Math.min(1.8,60/S.bpm*ratio));}
+ if(typeof tune==='function'&&ac)tune();
+ window.__nativeMixSync?.();save();
+};
+$('bpm').onchange=e=>{originalBpmChange?.(e);syncBpm()};
+$('bpm').addEventListener('input',syncBpm);
 $('save').onclick=()=>{const n=prompt('Nome da música:',$('set').value==='Carregar set…'?'':$('set').value);if(!n)return;S.key=drone?drone.n:null;sets[n]=structuredClone(S);store('sets',sets);draw();$('set').value=n};
 const move=d=>{const n=Object.keys(sets);if(!n.length)return;let i=n.indexOf($('set').value);i=i<0?0:(i+d+n.length)%n.length;apply(n[i])};
 $('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);

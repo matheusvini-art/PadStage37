@@ -1,4 +1,4 @@
-name: PadStage 37 - Quality Gates / Manual APK v18
+name: PadStage 37 - Core MIDI/Audio Fixes / APK v19
 # Commercial-candidate validation: hardware certification remains a separate gate.
 # MIDI Learn v18: the main action captures the next unassigned K and suppresses non-CC messages.
 # Fader Learn explicitly exits K capture mode to keep control mappings isolated.
@@ -61,6 +61,8 @@ jobs:
           cp knobs.js "$RUNNER_TEMP/padstage-knobs.js"
           cp faders.js "$RUNNER_TEMP/padstage-faders.js"
           cp pro.js "$RUNNER_TEMP/padstage-pro.js"
+          cp final.js "$RUNNER_TEMP/padstage-final.js"
+          cp midi-learn-core.js "$RUNNER_TEMP/padstage-midi-learn-core.js"
           cp ui.js "$RUNNER_TEMP/padstage-ui.js"
           cp ui.css "$RUNNER_TEMP/padstage-ui.css"
           cp index.html "$RUNNER_TEMP/padstage-index.html"
@@ -75,6 +77,8 @@ jobs:
           cp "$RUNNER_TEMP/padstage-knobs.js" knobs.js
           cp "$RUNNER_TEMP/padstage-faders.js" faders.js
           cp "$RUNNER_TEMP/padstage-pro.js" pro.js
+          cp "$RUNNER_TEMP/padstage-final.js" final.js
+          cp "$RUNNER_TEMP/padstage-midi-learn-core.js" midi-learn-core.js
           cp "$RUNNER_TEMP/padstage-ui.js" ui.js
           cp "$RUNNER_TEMP/padstage-ui.css" ui.css
           cp "$RUNNER_TEMP/padstage-index.html" index.html
@@ -145,6 +149,12 @@ jobs:
               if set_anchor not in extra_source:
                   raise SystemExit("Não encontrei a montagem do cartão de repertório.")
               extra_source = extra_source.replace(set_anchor, set_anchor + "\nsetCard.classList.add('repertoire-card');", 1)
+          profile_note = "  el('p',{textContent:'Perfil SMK-37 Pro: teclas no canal MIDI 1 e pads no canal 10 por padrão. Os knobs K1–K8 precisam estar configurados para enviar MIDI CC no MIDI Suite para serem aprendidos. O modo Pitch/Aftertouch é bloqueado durante o aprendizado para não alterar a afinação do instrumento.'}),"
+          p2_note = "  el('p',{textContent:'A saída P2 do SMK37 só funciona se o teclado aparecer no Android como dispositivo de saída USB Audio. A presença de MIDI USB, por si só, não fornece áudio.'}),"
+          if profile_note not in extra_source:
+              if p2_note not in extra_source:
+                  raise SystemExit("Não encontrei o parágrafo da saída P2 para acrescentar o perfil MIDI.")
+              extra_source = extra_source.replace(p2_note, p2_note + "\\n" + profile_note, 1)
           extra_file.write_text(extra_source)
 
           gradle_file = Path("app/build.gradle")
@@ -154,8 +164,8 @@ jobs:
           gradle_source = re.sub(r"targetSdk\s+\d+", "targetSdk 36", gradle_source, count=1)
           if "androidx.core:core" not in gradle_source:
               gradle_source = gradle_source.replace("implementation 'androidx.webkit:webkit:1.11.0'", "implementation 'androidx.webkit:webkit:1.11.0'\n    implementation 'androidx.core:core:1.15.0'")
-          gradle_source = re.sub(r"versionCode\s+\d+", "versionCode 18", gradle_source, count=1)
-          gradle_source = re.sub(r"versionName\s+['\"][^'\"]+['\"]", "versionName '18.0'", gradle_source, count=1)
+          gradle_source = re.sub(r"versionCode\s+\d+", "versionCode 19", gradle_source, count=1)
+          gradle_source = re.sub(r"versionName\s+['\"][^'\"]+['\"]", "versionName '19.0'", gradle_source, count=1)
           gradle_file.write_text(gradle_source)
 
           activity = Path("app/src/main/java/com/padstage/app/MainActivity.java")
@@ -587,6 +597,9 @@ jobs:
       - name: Testar captura segura MIDI Learn K1-K8
         run: node scripts/knob-midi-learn-tests.mjs
 
+      - name: Testar fluxo de performance SMK-37
+        run: node scripts/smk37-performance-tests.mjs
+
       - name: Testar roteamento simultâneo de teclado e pads por canal
         run: node scripts/midi-routing-tests.mjs
 
@@ -642,14 +655,14 @@ jobs:
           import re
           s = Path("app/build.gradle").read_text()
           if not re.search(r"versionCode\s+18", s):
-              raise SystemExit("versionCode não foi atualizado para 18")
+              raise SystemExit("versionCode não foi atualizado para 19")
           if not re.search(r"versionName\s+['\"]18\.0['\"]", s):
-              raise SystemExit("versionName não foi atualizado para 18.0")
+              raise SystemExit("versionName não foi atualizado para 19.0")
           if not re.search(r"compileSdk\s+36", s) or not re.search(r"targetSdk\s+36", s):
               raise SystemExit("compileSdk/targetSdk não foram atualizados para API 36")
-          print("Metadados v18 conferidos.")
+          print("Metadados v19 conferidos.")
           PY
-          zip -qr "$RUNNER_TEMP/PadStage37-source-v18.zip" app index.html *.js *.css manifest.json icon.svg
+          zip -qr "$RUNNER_TEMP/PadStage37-source-v19.zip" app index.html *.js *.css manifest.json icon.svg
 
       - name: Compilar classes Java Android sem gerar APK
         run: gradle --no-daemon :app:compileDebugJavaWithJavac
@@ -661,7 +674,7 @@ jobs:
       - name: Publicar código-fonte efetivamente compilado
         uses: actions/upload-artifact@v4
         with:
-          name: PadStage37-source-v18
+          name: PadStage37-source-v19
           path: ${{ runner.temp }}/PadStage37-source-v18.zip
           if-no-files-found: error
           retention-days: 14
@@ -670,7 +683,7 @@ jobs:
         if: (github.event_name == 'workflow_dispatch' && inputs.build_apk == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[build-apk]'))
         uses: actions/upload-artifact@v4
         with:
-          name: PadStage37-Android-v18-midi-disconnect-candidate
+          name: PadStage37-Android-v19-smk37-midi-audio-fix
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14

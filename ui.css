@@ -259,13 +259,15 @@ body[data-page="Ajustes"] .midi-input-settings{display:none}
 .virtual-keyboard-title{display:flex;flex-direction:column;gap:3px}
 .virtual-keyboard-title strong{font-size:15px;font-weight:750;letter-spacing:-.02em}
 .keyboard-range{font-size:10px;color:var(--muted,#9299a4);white-space:nowrap}
-.virtual-keyboard-viewport{width:100%;overflow-x:auto;overscroll-behavior-x:contain;padding:0 0 7px;scrollbar-width:thin}
+.physical-key-status{font-size:10px;color:var(--muted,#9299a4);font-weight:700;white-space:nowrap}
+.physical-key-status[data-state=active]{color:var(--green,#68d6a2)}
+.virtual-keyboard-viewport{width:100%;overflow:hidden;padding:0 0 7px}
 .virtual-keyboard{
   position:relative;
   display:flex;
   width:100%;
-  min-width:720px;
-  height:158px;
+  min-width:0;
+  height:210px;
   overflow:hidden;
   border:1px solid rgba(0,0,0,.55);
   border-radius:9px;
@@ -330,8 +332,9 @@ body[data-page="Ajustes"] .midi-input-settings{display:none}
 }
 @media(max-width:760px){
   .virtual-keyboard-section{padding:11px;border-radius:15px}
-  .virtual-keyboard{min-width:720px;height:138px}
-  .virtual-keyboard-heading{margin-bottom:9px}
+  .virtual-keyboard{min-width:0;height:190px}
+  .virtual-keyboard-heading{margin-bottom:9px;flex-wrap:wrap}
+  .physical-key-status{flex-basis:100%}
 }
 @media(prefers-reduced-motion:reduce){
   .virtual-key{transition:none}

@@ -11,7 +11,7 @@ const box=el('section',{},el('h2',{textContent:'Camadas de som · 4 faders'}));b
 const rows=[1,2,3,4].map(n=>{const sel=el('select'),r=el('input',{type:'range',min:0,max:1,step:.01}),learn=el('button',{textContent:'Aprender fader'});
  sel.append(...Object.keys(TIMBRES).map(x=>new Option(x)));
  sel.onchange=()=>{$('panic').click();layers()[n-1].t=sel.value;save()};r.oninput=()=>setMix('f'+n,+r.value);
- learn.onclick=async()=>{await init();if(waiting==='f'+n){waiting=null;waitingCandidate=null;fill();$('status').textContent='Aprendizado do fader '+n+' cancelado';return}if(typeof kwait!=='undefined')kwait=null;if(typeof kwaitCandidate!=='undefined')kwaitCandidate=null;learning=false;target=null;$('learn').classList.remove('on');$('learn').textContent='Aprender pads';waiting='f'+n;waitingCandidate=null;fill();$('status').textContent='MIDI Learn: mova o fader físico '+n+' duas vezes para confirmar.'};
+ learn.onclick=async()=>{await init();if(waiting==='f'+n){waiting=null;waitingCandidate=null;fill();$('status').textContent='Aprendizado do fader '+n+' cancelado';return}if(typeof kwait!=='undefined')kwait=null;if(typeof kwaitCandidate!=='undefined')kwaitCandidate=null;if(window.Android){Android.pitchBend(0);Android.aftertouch(0)}learning=false;target=null;$('learn').classList.remove('on');$('learn').textContent='Aprender pads';waiting='f'+n;waitingCandidate=null;fill();$('status').textContent='MIDI Learn: mova o fader físico '+n+' duas vezes para confirmar.'};
  box.append(el('label',{},'Fader '+n,sel),el('label',{},r,learn));return {sel,r,learn}});
 const ch=el('input',{type:'checkbox'});ch.onchange=()=>{S.ch10=ch.checked;save()};
 box.append(el('label',{},'Habilitar entrada MIDI dos pads (canal aprendido ou canal 10 padrão)',ch));
@@ -45,7 +45,10 @@ midi=e=>{
   $('status').textContent='Fader '+destination.slice(1)+' vinculado ao CC '+a+' · canal '+(channel+1)+' · confirmado';
   return;
  }
- if(waiting){waitingCandidate=null;$('status').textContent='Fader '+waiting.slice(1)+': sinal não-CC ignorado. Gire o controle físico para enviar MIDI CC.';return;}
+ if(waiting){
+  if((s&240)===128||((s&240)===144&&v===0)){midi1(e);return}
+  waitingCandidate=null;$('status').textContent='Fader '+waiting.slice(1)+': sinal não-CC ignorado. Gire o controle físico para enviar MIDI CC.';return;
+ }
  midi1(e);
 };
 const init1=init;init=async()=>{await init1();setup()};$('start').onclick=init;

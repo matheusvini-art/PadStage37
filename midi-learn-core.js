@@ -20,5 +20,13 @@
     // Relative encoders often repeat the same step value (1 clockwise, 127 counter-clockwise).
     return {accepted:true,state:null,reason:relative||previousRelative?'confirmed-relative':'confirmed'};
   }
-  root.PadStageMidiLearn={observe};
+  function shouldSuppressPerformanceEvent(eventType,mode){
+    if(!mode)return false;
+    const type=String(eventType||'');
+    if(type==='noteOff')return false;
+    if(mode==='pad')return type!=='noteOn'&&type!=='controlChange';
+    if(mode==='mix')return type!=='controlChange';
+    return true;
+  }
+  root.PadStageMidiLearn={observe,shouldSuppressPerformanceEvent};
 })(globalThis);

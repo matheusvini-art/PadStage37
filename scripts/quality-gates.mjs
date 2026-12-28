@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 
 const required = [
   'index.html', 'app.js', 'bridge.js', 'pro.js', 'plus.js',
-  'faders.js', 'midi-learn-core.js', 'midi-routing-core.js', 'knobs.js', 'native-audio.js', 'final.js',
+  'faders.js', 'midi-learn-core.js', 'scripts/smk37-performance-tests.mjs', 'midi-routing-core.js', 'knobs.js', 'native-audio.js', 'final.js',
   'ui.js', 'extra.js', 'runtime.js', 'style.css', 'design.css',
   'ui.css', 'plus.css', 'responsive.css', 'manifest.json'
 ];
@@ -93,8 +93,8 @@ const pro = readFileSync('pro.js', 'utf8');
 const gradle = readFileSync('app/build.gradle', 'utf8');
 assert.ok(pro.includes('function isValidBackup(data)'), 'Validador de backup ausente.');
 assert.ok(pro.includes('schemaVersion:BACKUP_SCHEMA_VERSION'), 'Exportação de backup sem versão de esquema.');
-assert.ok(gradle.includes('versionCode 18'), 'VersionCode não foi atualizado para 18.');
-assert.ok(gradle.includes("versionName '18.0'"), 'VersionName não foi atualizado para 18.0.');
+assert.ok(gradle.includes('versionCode 19'), 'VersionCode não foi atualizado para 18.');
+assert.ok(gradle.includes("versionName '19.0'"), 'VersionName não foi atualizado para 18.0.');
 
 
 const target = Number(gradle.match(/targetSdk\s+(\d+)/)?.[1] ?? 0);

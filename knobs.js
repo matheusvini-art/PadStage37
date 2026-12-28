@@ -11,7 +11,7 @@ function turn(f,v){if(!f)return;v=Math.max(0,Math.min(1,v));
 const kbox=el('section',{},el('h2',{textContent:'Controles físicos K1 a K8'}));kbox.className='control-surface knobs-panel';
 const krows=[...Array(8)].map((_,i)=>{const sel=el('select'),b=el('button'),dial=el('input',{type:'range',min:0,max:1,step:.01,className:'knob-dial','aria-label':'Ajuste K'+(i+1)});dial.oninput=()=>turn(knobs()[i].f,+dial.value);sel.append(...Object.entries(FN).map(([n,f])=>new Option(n,f||'')));
  sel.onchange=()=>{knobs()[i].f=sel.value;save();kfill()};
- b.onclick=async()=>{try{await init();if(kwait===i){kwait=null;kwaitCandidate=null;$('learn').textContent='Aprender pads';$('status').textContent='Aprendizado do K'+(i+1)+' cancelado'}else{kwait=i;kwaitCandidate=null;waiting=null;if(typeof waitingCandidate!=='undefined')waitingCandidate=null;learning=false;target=null;$('learn').classList.remove('on');$('learn').textContent='Aprender pads';$('status').textContent='MIDI Learn: gire somente K'+(i+1)+' no SMK37'}kfill()}catch(e){$('status').textContent='Não foi possível iniciar áudio/MIDI: '+e.message}};
+ b.onclick=async()=>{try{await init();if(kwait===i){kwait=null;kwaitCandidate=null;$('learn').textContent='Aprender pads';$('status').textContent='Aprendizado do K'+(i+1)+' cancelado'}else{if(window.Android){Android.pitchBend(0);Android.aftertouch(0)}kwait=i;kwaitCandidate=null;waiting=null;if(typeof waitingCandidate!=='undefined')waitingCandidate=null;learning=false;target=null;$('learn').classList.remove('on');$('learn').textContent='Aprender pads';$('status').textContent='K'+(i+1)+' aguardando MIDI CC. Configure este encoder como CC no MIDI Suite; Pitch/Aftertouch não podem ser vinculados a volume.'}kfill()}catch(e){$('status').textContent='Não foi possível iniciar áudio/MIDI: '+e.message}};
  kbox.append(el('label',{},'K'+(i+1),sel,dial,b));return {sel,b,dial}});
 const kfill=()=>krows.forEach((o,i)=>{const k=knobs()[i];o.sel.value=k.f||'';o.dial.value=knobValue(k.f);o.b.textContent=kwait===i?'Gire K'+(i+1)+' agora':k.cc==null?'Aprender':'CC '+k.cc+' · CH '+((k.channel??0)+1)+' ✓'});
 const draw2=draw;draw=()=>{draw2();kfill();bright(S.bright??1)};
@@ -23,11 +23,12 @@ midi=e=>{
  const channel=s&15;
  // During K learn, swallow all MIDI except CC: note/pitch messages must never reach the synth.
  if(kwait!==null){
+  if((s&240)===128||((s&240)===144&&v===0)){midi2(e);return}
   if((s&240)===176){
    const capture=PadStageMidiLearn.observe(kwaitCandidate,s,a,v,performance.now());
    kwaitCandidate=capture.state;
    if(!capture.accepted){
-    $('status').textContent='K'+(kwait+1)+': sinal CC '+a+' recebido. Gire mais um pouco para confirmar o vínculo; nenhum som será disparado.';
+    $('status').textContent='K'+(kwait+1)+': CC '+a+' recebido. Continue girando para confirmar; nenhum som será disparado durante o aprendizado.';
     return;
    }
    const index=kwait,channel=s&15;
@@ -40,7 +41,7 @@ midi=e=>{
   }else{
    kwaitCandidate=null;
    const kind=({128:'Note Off',144:'Note On',160:'Poly Aftertouch',208:'Aftertouch',224:'Pitch Bend'})[s&240]||'sinal não-CC';
-   $('status').textContent='K'+(kwait+1)+' enviou '+kind+'. Nenhum som será disparado. Configure o knob para enviar MIDI CC e tente novamente.';
+   $('status').textContent='K'+(kwait+1)+' enviou '+kind+'. O áudio foi bloqueado. No MIDI Suite, configure esse encoder para enviar MIDI CC e tente novamente.';
   }
   return;
  }

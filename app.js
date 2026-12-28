@@ -70,7 +70,13 @@ function decodeMidiMessage(data){
 }
 function midi({data,target:midiSource}){
  const event=decodeMidiMessage(data);if(!event)return;
+ const learnMode=
+  (typeof kwait!=='undefined'&&kwait!==null)?'knob':
+  (typeof waiting!=='undefined'&&waiting!==null)?'fader':
+  learning?(Number.isInteger(target)?'pad':typeof target==='string'?'mix':'pending'):null;
+ if(PadStageMidiLearn?.shouldSuppressPerformanceEvent?.(event.type,learnMode))return;
  const sourceName=midiSource?.name||midiSource?.id||null;
+ window.__padStageMidiEvent?.({...event,source:sourceName});
  const visualSource='midi-'+(sourceName||'default')+'-'+event.channel;
  if(event.type==='noteOn'){
   const {note:a,velocity:b,channel}=event;
@@ -85,7 +91,18 @@ function midi({data,target:midiSource}){
    return;
   }
   window.__padStageVirtualKey?.(a,visualSource,true);
-  held[routed.key]=keyNote(a,b/127);
+  let cancelled=false,releaseVoice=null;
+  const releasePending=seconds=>{cancelled=true;releaseVoice?.(seconds)};
+  held[routed.key]=releasePending;
+  const startPhysicalVoice=()=>{
+   if(cancelled)return;
+   try{releaseVoice=keyNote(a,b/127)}
+   catch(error){delete held[routed.key];window.__padStageVirtualKey?.(a,visualSource,false);$('status').textContent='Falha ao iniciar a voz MIDI: '+(error?.message||'erro de áudio')}
+  };
+  const needsNativeInit=!!window.Android&&!window.__nativeAudioActive?.();
+  if(!ac||needsNativeInit){
+   init().then(startPhysicalVoice).catch(error=>{cancelled=true;delete held[routed.key];window.__padStageVirtualKey?.(a,visualSource,false);$('status').textContent='Motor de áudio indisponível: '+(error?.message||'erro')});
+  }else startPhysicalVoice();
  }else if(event.type==='noteOff'){
   const routed=midiNoteRouter.noteOff(event,sourceName);
   if(!routed)return;
@@ -143,6 +160,7 @@ $('learn').onclick=()=>{
  if(typeof kwait!=='undefined'){kwait=null;kwaitCandidate=null}
  if(typeof waiting!=='undefined'){waiting=null;waitingCandidate=null}
  learning=next;target=null;
+ if(learning&&window.Android){Android.pitchBend(0);Android.aftertouch(0)}
  $('learn').classList.toggle('on',learning);
  $('learn').textContent=learning?'Cancelar aprendizado dos pads':'Aprender pads';
  draw();

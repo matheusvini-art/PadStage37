@@ -34,4 +34,4 @@ jobs:
           python3 firmware/smk37-v016/apply-to-smk37-open.py smk37-open-source
           grep -q "draw_lcd_animation();" smk37-open-source/app/screen.c
           grep -q "lcd_animation_wait_for_paint" smk37-open-source/app/screen.c
-          grep -q "m[0] == 0xbfU && m[1] == 119U" smk37-open-source/app/midi_router.c
+          grep -Fq 'm[0] == 0xbfU && m[1] == 119U' smk37-open-source/app/midi_router.c

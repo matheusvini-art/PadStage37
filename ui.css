@@ -406,3 +406,40 @@ body.padstage-intro #drums .pad{animation:padEntrance .62s cubic-bezier(.2,.8,.2
 .midi-capture-state{font-size:12px;color:var(--accent,#b7ef00);font-variant-numeric:tabular-nums}
 .midi-capture-log{max-height:300px;min-height:105px;overflow:auto;white-space:pre;tab-size:2;padding:12px;border:1px solid var(--line,#29313d);border-radius:10px;background:#080d13;color:#d6e1ee;font:11px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace}
 @media(max-width:520px){.midi-capture-actions button{flex-basis:100%}.midi-capture-log{font-size:10px}}
+
+
+/* SMK-37 key feedback: five selectable, event-driven visual styles. */
+.key-animation-picker{display:flex;align-items:center;gap:7px;margin-left:auto;color:#8291a4;font-size:8px;font-weight:900;letter-spacing:.12em;white-space:nowrap}
+.key-animation-picker select{min-height:32px;max-width:132px;padding:5px 25px 5px 9px;border:1px solid rgba(139,166,194,.25);border-radius:9px;background:#101923;color:#e8eef7;font-size:10px;font-weight:750}
+.key-feedback{display:flex;align-items:center;gap:13px;min-height:62px;margin:0 0 12px;padding:9px 13px;border:1px solid rgba(120,157,192,.16);border-radius:13px;background:linear-gradient(105deg,rgba(15,25,37,.96),rgba(11,17,26,.78));overflow:hidden}
+.key-feedback-visual{position:relative;display:flex;align-items:flex-end;justify-content:center;gap:3px;flex:0 0 58px;width:58px;height:42px;color:var(--a,#b7ef00);isolation:isolate}
+.key-feedback-visual::before,.key-feedback-visual::after{content:"";position:absolute;inset:3px;border-radius:50%;pointer-events:none;opacity:0}
+.key-feedback-bar{position:relative;z-index:1;width:5px;height:7px;border-radius:5px;background:currentColor;opacity:.5;transform-origin:center bottom}
+.key-feedback-copy{display:grid;gap:2px;min-width:0}
+.key-feedback-copy>span{color:#71849a;font-size:8px;font-weight:900;letter-spacing:.16em}
+.key-feedback-copy>strong{color:#f0f5fb;font-size:14px;font-weight:850;line-height:1.1}
+.key-feedback-copy>small{color:#8fa0b4;font-size:9px;font-variant-numeric:tabular-nums}
+.key-feedback.is-active{border-color:rgba(183,239,0,.27);box-shadow:inset 0 0 24px rgba(183,239,0,.035)}
+.key-feedback[data-animation="pulse"] .key-feedback-visual::before{background:radial-gradient(circle,rgba(183,239,0,.38),rgba(183,239,0,.04) 60%,transparent 72%);opacity:1}
+.key-feedback[data-animation="pulse"].is-active .key-feedback-visual::before{animation:keyPulse .52s ease-out 2}
+.key-feedback[data-animation="wave"] .key-feedback-visual::before,.key-feedback[data-animation="wave"] .key-feedback-visual::after{border:1px solid currentColor}
+.key-feedback[data-animation="wave"].is-active .key-feedback-visual::before{animation:keyWave .72s ease-out 1}
+.key-feedback[data-animation="wave"].is-active .key-feedback-visual::after{animation:keyWave .72s .16s ease-out 1}
+.key-feedback[data-animation="particles"] .key-feedback-visual::before{background:radial-gradient(circle at 18% 28%,#b7ef00 0 2px,transparent 3px),radial-gradient(circle at 80% 24%,#52d6ff 0 2px,transparent 3px),radial-gradient(circle at 25% 78%,#b7ef00 0 2px,transparent 3px),radial-gradient(circle at 76% 76%,#b18cff 0 2px,transparent 3px),radial-gradient(circle at 50% 12%,#fff 0 1px,transparent 2px)}
+.key-feedback[data-animation="particles"].is-active .key-feedback-visual::before{opacity:1;animation:keyParticles .68s ease-out 1}
+.key-feedback[data-animation="spectrum"] .key-feedback-bar{height:6px;opacity:.85}
+.key-feedback[data-animation="spectrum"].is-active .key-feedback-bar{animation:keySpectrum .48s ease-in-out 2 alternate}
+.key-feedback[data-animation="spectrum"].is-active .key-feedback-bar:nth-child(2){animation-delay:.05s}
+.key-feedback[data-animation="spectrum"].is-active .key-feedback-bar:nth-child(3){animation-delay:.1s}
+.key-feedback[data-animation="spectrum"].is-active .key-feedback-bar:nth-child(4){animation-delay:.15s}
+.key-feedback[data-animation="spectrum"].is-active .key-feedback-bar:nth-child(5){animation-delay:.2s}
+.key-feedback[data-animation="aurora"] .key-feedback-visual::before{inset:-2px;background:conic-gradient(from 0deg,transparent,#b7ef00,#54d7ff,#b18cff,transparent);filter:blur(5px);opacity:.15}
+.key-feedback[data-animation="aurora"].is-active .key-feedback-visual::before{opacity:.9;animation:keyAurora .85s ease-out 1}
+.key-feedback[data-animation="aurora"] .key-feedback-bar{height:3px;opacity:.35}
+@keyframes keyPulse{0%{transform:scale(.35);opacity:.8}75%{transform:scale(1.35);opacity:.45}100%{transform:scale(1.55);opacity:0}}
+@keyframes keyWave{0%{transform:scale(.2);opacity:.9}100%{transform:scale(1.55);opacity:0}}
+@keyframes keyParticles{0%{transform:scale(.4) rotate(0);opacity:0}20%{opacity:1}100%{transform:scale(1.35) rotate(32deg);opacity:0}}
+@keyframes keySpectrum{0%{height:5px;opacity:.45}50%{height:35px;opacity:1}100%{height:12px;opacity:.7}}
+@keyframes keyAurora{0%{transform:rotate(-45deg) scale(.5);opacity:0}35%{opacity:.9}100%{transform:rotate(125deg) scale(1.4);opacity:0}}
+@media(max-width:760px){.key-animation-picker{margin-left:0;flex-basis:100%;justify-content:space-between}.key-animation-picker select{max-width:58%;flex:0 1 180px}.key-feedback{min-height:56px;margin-bottom:9px;padding:7px 10px}}
+@media(prefers-reduced-motion:reduce){.key-feedback *, .key-feedback::before,.key-feedback::after{animation:none!important;transition:none!important}.key-feedback.is-active .key-feedback-bar{opacity:.9}}

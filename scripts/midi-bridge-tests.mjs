@@ -11,9 +11,17 @@ for (const token of ['private void connectMidi(MidiDeviceInfo info)', 'sendMidiE
   assert.ok(native.includes(token), 'compiled MainActivity missing '+token);
 }
 const patch = readFileSync('scripts/patch-midi-bridge.py', 'utf8');
-for (const token of ['DETECTED_NO_OUTPUT_PORT', 'OPEN_FAILED', 'NO_RECEIVER', 'sendMidiEvent', 'midiDiagnosticsJson', 'inSysEx']) {
+for (const token of ['DETECTED_NO_OUTPUT_PORT', 'OPEN_FAILED', 'NO_RECEIVER', 'sendMidiEvent', 'midiDiagnosticsJson', 'MidiStreamDecoder']) {
   assert.ok(patch.includes(token), 'MIDI patch missing '+token);
 }
+
+const decoder = readFileSync('app/src/main/java/com/padstage/app/MidiStreamDecoder.java', 'utf8');
+for (const token of ['runningStatus', 'systemCommonRemaining', 'inSysEx', 'void accept(', 'value >= 0xf8']) {
+  assert.ok(decoder.includes(token), 'MIDI stream decoder missing '+token);
+}
+const nativePatch = readFileSync('scripts/patch-midi-bridge.py', 'utf8');
+assert.ok(nativePatch.includes('decoder.accept(message, offset, length'), 'Android receiver must delegate every USB callback to the stateful decoder.');
+
 
 const status = { textContent: '', title: '' };
 const android = { scan() {} };

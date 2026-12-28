@@ -132,17 +132,8 @@ if old_route in source:
     source = source.replace(old_route, new_route, 1)
 elif "Android ainda não confirmou a rota solicitada" not in source:
     raise SystemExit("Native output selector anchor not found")
-init_anchor = """};
-
-const originalSetMix=setMix;"""
-init_replacement = """};
-$('start').onclick=init;
-
-const originalSetMix=setMix;"""
-if init_anchor in source:
-    source = source.replace(init_anchor, init_replacement, 1)
-elif "$('start').onclick=init;" not in source:
-    raise SystemExit("Native init wrapper anchor not found")
+if "$('start').onclick=init;" not in source:
+    source += chr(10) + "$('start').onclick=init;" + chr(10)
 native.write_text(source)
 
 print("Native audio routing hardening applied.")

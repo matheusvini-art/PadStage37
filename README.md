@@ -35,7 +35,7 @@ O monitor MIDI bruto registra mensagens somente quando o usuário inicia uma cap
 
 Ao conectar um SMK-37 Pro por USB, o Android detecta o dispositivo MIDI e o PadStage inicia sua sessão externa automaticamente; ao remover o cabo, a sessão é encerrada sem alterar o firmware do instrumento. O firmware confirmado para a unidade de referência é V016.
 
-**Limite atual da LCD:** ainda não foi encontrada uma interface gráfica comprovada no firmware original Pro V016. O visor continua sob o controle do teclado. As opções de animação no aplicativo são preferências locais e não são enviadas à LCD física. O CI bloqueia os antigos caminhos experimentais CC119/CC118. Consulte [a análise de compatibilidade da LCD stock V016](docs/LCD_STOCK_V016_COMPATIBILITY.md).
+**Limite atual da LCD:** a análise comunitária dos pacotes Pro/Elite V016 encontrou o handler de texto no Elite, não no Pro; o protocolo Big Screen é firmware→aplicativo e também exige suporte no firmware. Portanto, ainda não há caminho comprovado para enviar imagens/animações à LCD do Pro V016 sem alterar o firmware. As opções no app são preferências locais. O CI bloqueia os antigos caminhos experimentais CC119/CC118. Consulte [a análise de compatibilidade da LCD stock V016](docs/LCD_STOCK_V016_COMPATIBILITY.md).
 
 ## Arquitetura
 

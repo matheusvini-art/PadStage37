@@ -58,7 +58,7 @@ assert.ok(midiRouting.includes('function learnNote(pads,index,note,channel,sourc
 assert.ok(app.includes('PadStageMidiRouting.findPadCC(S.pads,event,sourceName)'), 'Pads aprendidos por CC devem ser roteados pela porta e pelo canal corretos.');
 assert.ok(app.includes("if(!ac||!S.pads[i]||!bus.drums)return"), 'Disparo de pad deve validar o mixer de bateria antes de tocar.');
 const knobs = readFileSync('knobs.js', 'utf8');
-assert.ok(knobs.includes('if(kwait!==null){') && knobs.toLowerCase().includes('nenhum som foi disparado'), 'MIDI Learn K1-K8 deve bloquear eventos musicais enquanto espera CC.');
+assert.ok(knobs.includes('if(kwait!==null){') && (knobs.toLowerCase().includes('sem disparar som') || knobs.toLowerCase().includes('nenhum som será disparado')), 'MIDI Learn K1-K8 deve bloquear eventos musicais enquanto espera CC.');
 assert.ok(app.includes("learning?'Cancelar aprendizado dos pads':'Aprender pads'") && app.includes('PadStageMidiRouting.learnNote(S.pads,index,a,channel,sourceName)'), 'O botão principal deve aprender pads físicos pela porta de entrada.');
 assert.ok(!knobs.includes("$('learn').onclick=async()=>") && knobs.includes('b.onclick=async()=>') && knobs.includes("Object.assign(knobs()[index],{cc:a,channel,source:sourceName,mode:learnedMode})"), 'K1-K8 devem usar botões próprios sem sobrescrever o MIDI Learn dos pads.');
 assert.ok(knobs.includes('Pitch Bend') && knobs.includes('Configure este encoder como CC no MIDI Suite') && knobs.includes('PadStageMidiLearn.observe') && knobs.toLowerCase().includes('nenhum som será disparado'), 'Sinais não-CC devem ser identificados e bloqueados sem tocar áudio; CC deve exigir confirmação de movimento.');

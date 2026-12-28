@@ -1,0 +1,21 @@
+name: SMK-37 LCD animation module
+on:
+  push:
+    branches:
+      - feature/smk37-v016-physical-lcd-animations
+    paths:
+      - 'firmware/smk37-v016/**'
+      - '.github/workflows/smk37-lcd-animation-tests.yml'
+  pull_request:
+    paths:
+      - 'firmware/smk37-v016/**'
+      - '.github/workflows/smk37-lcd-animation-tests.yml'
+jobs:
+  c-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and run C99 animation tests
+        run: sh firmware/smk37-v016/tests/run-lcd-animation-tests.sh
+      - name: Check integration patcher syntax
+        run: python3 -m py_compile firmware/smk37-v016/apply-to-hello-smk37.py

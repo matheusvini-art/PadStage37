@@ -493,7 +493,7 @@ def patch_activity() -> None:
     final_source = final_path.read_text(encoding="utf-8")
     metric_anchor = " · pads '+x.activePadVoices+'/32 · cortes '+x.voiceSteals"
     metric_replacement = " · pads '+x.activePadVoices+'/32 · fila '+x.pendingAudioCommands"
-    metric_replacement += ' · descartados '+x.droppedAudioCommands+' · pânicos '+x.commandOverflowPanics'
+    metric_replacement += " · descartados '+x.droppedAudioCommands+' · pânicos '+x.commandOverflowPanics"
     metric_replacement += " · cortes '+x.voiceSteals"
     final_source = once(final_source, metric_anchor, metric_replacement, "Audio queue diagnostics UI")
     final_path.write_text(final_source, encoding="utf-8")

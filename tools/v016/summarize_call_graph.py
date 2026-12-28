@@ -23,19 +23,19 @@ MMIO_PCS = (
 
 
 def fields(line: str):
-    m = re.search(r"(?<![0-9A-Za-z])(?:0x)?([0-9a-fA-F]{6,8}):(?:\\s|$)", line)
-    if not m:
+    match = re.match(r"\s*\d+:\s+([0-9a-fA-F]{6,8}):", line)
+    if not match:
         return None
-    pc = int(m.group(1), 16)
-    mnemonic = line.split("\\t")[-1].strip().lower()
+    pc = int(match.group(1), 16)
+    mnemonic = line.split("\t")[-1].strip().lower()
     return pc, mnemonic
 
 
 def call_target(mnemonic: str):
     if not mnemonic.startswith("call "):
         return None
-    m = re.search(r":\\s*([0-9a-fA-F]{6,8})\\s*>", mnemonic)
-    return int(m.group(1), 16) if m else None
+    match = re.search(r":\s*([0-9a-fA-F]{6,8})\s*>", mnemonic)
+    return int(match.group(1), 16) if match else None
 
 
 def op_kind(mnemonic: str) -> str:
@@ -44,9 +44,9 @@ def op_kind(mnemonic: str) -> str:
     if mnemonic.startswith(("if ", "goto ", "jz", "jnz", "ifs", "ifns")):
         return "branch"
     if "[" in mnemonic and "]" in mnemonic:
-        if re.match(r"\\[[^]]+\\]\\s*=", mnemonic):
+        if re.match(r"\[[^]]+\]\s*=", mnemonic):
             return "memory-write"
-        if "=\\s*\\[", mnemonic:
+        if re.search(r"=\s*\[", mnemonic):
             return "memory-read"
         return "memory-op"
     if mnemonic.startswith(("push", "pop", "rts", "reti", "rti")):
@@ -55,72 +55,56 @@ def op_kind(mnemonic: str) -> str:
 
 
 def summarize(path: Path) -> str:
-    records = []
+    instructions = []
     by_pc = {}
-    calls = Counter()
+    call_counts = Counter()
+
     for line in path.read_text(errors="replace").splitlines():
         item = fields(line)
         if item is None:
             continue
         pc, mnemonic = item
-        records.append((pc, mnemonic))
+        instructions.append((pc, mnemonic))
         by_pc[pc] = mnemonic
         target = call_target(mnemonic)
         if target is not None:
-            calls[target] += 1
+            call_counts[target] += 1
 
-    call_targets = set(calls)
-    entries = sorted(
-        target for target in call_targets
+    prologue_entries = sorted(
+        target for target in call_counts
         if by_pc.get(target, "").startswith("push")
     )
+    out = [
+        f"Decoded instructions: {len(instructions)}",
+        f"Direct-call targets: {len(call_counts)}",
+        f"Call targets beginning with a stack prologue: {len(prologue_entries)}",
+        "",
+        "Selected USB/LCD/task reference PCs (candidate containing function is inferred):"
+    ]
 
-    out = [f"Decoded instructions: {len(records)}",
-           f"Direct-call targets: {len(call_targets)}",
-           f"Call targets beginning with a stack prologue: {len(entries)}"]
+    def candidate_entry(pc: int):
+        earlier = [entry for entry in prologue_entries if entry <= pc]
+        return earlier[-1] if earlier else None
 
-    def context(pc: int):
-        starts = [entry for entry in entries if entry <= pc]
-        start = starts[-1] if starts else None
-        if start is None:
-            return None, []
-        later = [entry for entry in entries if entry > start]
-        end = later[0] if later else (records[-1][0] + 1)
-        inner_calls = [(at, call_target(mn)) for at, mn in records
-                       if start <= at < end and call_target(mn) is not None]
-        return start, inner_calls
-
-    out.append("\\nMMIO / USB / LCD / task-reference function candidates:")
     for pc in MMIO_PCS:
-        if pc not in by_pc:
+        mnemonic = by_pc.get(pc)
+        if mnemonic is None:
             out.append(f"0x{pc:08X}: no decoded instruction")
             continue
-        start, inner_calls = context(pc)
-        out.append(f"0x{pc:08X}: {op_kind(by_pc[pc])}, candidate function "
-                   f"{'0x%08X' % start if start is not None else 'unknown'}, "
-                   f"{len(inner_calls)} direct calls")
-        if inner_calls:
-            targets = sorted({target for _, target in inner_calls})
-            out.append("  call targets: " + ", ".join(f"0x{x:08X}" for x in targets[:24]))
+        start = candidate_entry(pc)
+        target = call_target(mnemonic)
+        extra = f", call-target=0x{target:08X}" if target is not None else ""
+        out.append(
+            f"0x{pc:08X}: {op_kind(mnemonic)}, candidate-entry="
+            f"{'0x%08X' % start if start is not None else 'unknown'}{extra}"
+        )
 
-    out.append("\\nFunctions frequently called near selected MMIO/task paths:")
-    selected = set(MMIO_PCS)
-    selected_starts = set()
-    for pc in selected:
-        start, _ = context(pc)
-        if start is not None:
-            selected_starts.add(start)
-    counts = Counter()
-    for pc, mnemonic in records:
-        if any(start <= pc < next((e for e in entries if e > start), records[-1][0] + 1)
-               for start in selected_starts):
-            target = call_target(mnemonic)
-            if target is not None:
-                counts[target] += 1
-    for target, count in counts.most_common(30):
-        out.append(f"0x{target:08X} called {count}x (global {calls[target]}x)")
+    out.append("")
+    out.append("Most frequent direct-call targets in the decoded image:")
+    for target, count in call_counts.most_common(40):
+        out.append(f"0x{target:08X}: {count} calls")
 
-    return "\\n".join(out) + "\\n"
+    return "\n".join(out) + "\n"
 
 
 def main() -> int:
@@ -128,10 +112,10 @@ def main() -> int:
     parser.add_argument("disassembly", type=Path)
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
-    result = summarize(args.disassembly)
+    report = summarize(args.disassembly)
     if args.output:
-        args.output.write_text(result)
-    print(result, end="")
+        args.output.write_text(report)
+    print(report, end="")
     return 0
 
 

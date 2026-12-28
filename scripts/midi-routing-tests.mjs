@@ -7,7 +7,7 @@ const app=readFileSync('app.js','utf8');
 const faders=readFileSync('faders.js','utf8');
 const knobs=readFileSync('knobs.js','utf8');
 assert.ok(app.includes('midiNoteRouter.noteOn(event,S.pads,S.ch10!==false,sourceName)') && app.includes('midiNoteRouter.noteOff(event,sourceName)'), 'App must route note ownership through channel-aware router.');
-assert.ok(app.includes("PadStageMidiRouting.learnNote(S.pads,index,a,channel)") && app.includes("PadStageMidiRouting.learnCC(S.pads,index,a,channel)") && app.includes("learning?'Cancelar aprendizado dos pads':'Aprender pads'"), 'The main Learn button must map virtual pads to physical MIDI note/CC input.');
+assert.ok(app.includes("PadStageMidiRouting.learnNote(S.pads,index,a,channel,sourceName)") && app.includes("PadStageMidiRouting.learnCC(S.pads,index,a,channel,sourceName)") && app.includes("learning?'Cancelar aprendizado dos pads':'Aprender pads'"), 'The main Learn button must map virtual pads to physical MIDI note/CC input.');
 assert.ok(!knobs.includes("$('learn').onclick=async()=>"), 'K Learn must not override the main pad-learning button.');
 assert.ok(knobs.includes("b.onclick=async()=>") && knobs.includes('knobs()[index].cc=a'), 'Each K control must keep its own learn action.');
 assert.ok(faders.includes('PadStageMidiLearn.observe') && faders.includes("S.cc[channel+':'+a]=destination") && faders.includes('if(waiting){waitingCandidate=null;'), 'Fader Learn must confirm CC, save channel and suppress non-CC events.');

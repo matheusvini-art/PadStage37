@@ -336,3 +336,38 @@ body[data-page="Ajustes"] .midi-input-settings{display:none}
 @media(prefers-reduced-motion:reduce){
   .virtual-key{transition:none}
 }
+
+
+/* PadStage 37 · visual-only pad animations and companion stage display */
+#drums .pad{position:relative;isolation:isolate;overflow:hidden;transition:transform .14s ease,box-shadow .18s ease,background-color .18s ease}
+#drums .pad::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:0;border-radius:inherit}
+html[data-pad-visual="aurora"] #drums .pad::after{opacity:.72;background:linear-gradient(115deg,transparent 12%,color-mix(in srgb,var(--c),white 48%) 42%,transparent 70%);background-size:220% 100%;animation:padAuroraSweep 6.5s ease-in-out infinite}
+html[data-pad-visual="pulse"] #drums .pad::after{opacity:.24;background:radial-gradient(circle at 50% 55%,var(--c),transparent 72%);animation:padPulseGlow 2.2s ease-in-out infinite}
+html[data-pad-visual="spectrum"] #drums .pad::after{opacity:.28;background:linear-gradient(135deg,var(--c),#fff 45%,var(--c));animation:padSpectrumShift 5s linear infinite}
+html[data-pad-visual="off"] #drums .pad::after{display:none}
+#drums .pad.hit{transform:scale(.965);box-shadow:0 0 0 2px color-mix(in srgb,var(--c),white 30%),0 0 25px color-mix(in srgb,var(--c),transparent 35%)}
+body.padstage-intro #drums .pad{animation:padEntrance .62s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--pad-index,0)*65ms)}
+@keyframes padAuroraSweep{0%,100%{background-position:150% 0;filter:hue-rotate(0deg)}50%{background-position:-50% 0;filter:hue-rotate(35deg)}}
+@keyframes padPulseGlow{0%,100%{opacity:.12;transform:scale(.82)}50%{opacity:.5;transform:scale(1.12)}}
+@keyframes padSpectrumShift{0%{filter:hue-rotate(0deg);transform:translateX(-8%)}100%{filter:hue-rotate(360deg);transform:translateX(8%)}}
+@keyframes padEntrance{0%{opacity:0;transform:translateY(13px) scale(.94);filter:brightness(.65)}70%{opacity:1;transform:translateY(-2px) scale(1.015)}100%{opacity:1;transform:translateY(0) scale(1);filter:brightness(1)}}
+#splash img{animation:padSplashMark 1.05s cubic-bezier(.2,.8,.2,1) both}
+#splash span{animation:padSplashTitle .8s .12s ease-out both}
+@keyframes padSplashMark{0%{opacity:0;transform:scale(.72) rotate(-9deg)}70%{opacity:1;transform:scale(1.06) rotate(2deg)}100%{opacity:1;transform:scale(1) rotate(0)}}
+@keyframes padSplashTitle{0%{opacity:0;transform:translateY(9px);letter-spacing:.18em}100%{opacity:1;transform:translateY(0);letter-spacing:.04em}}
+.device-mini-display{display:grid;gap:4px;min-width:174px;max-width:230px;padding:9px 11px;border:1px solid rgba(115,181,255,.28);border-radius:12px;background:linear-gradient(145deg,#0d1824,#10131c);box-shadow:inset 0 0 18px rgba(67,139,220,.08),0 5px 18px rgba(0,0,0,.16);font-variant-numeric:tabular-nums}
+.device-mini-top,.device-mini-bottom{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.device-mini-top{color:#8ba0b9;font-size:8px;font-weight:900;letter-spacing:.12em}
+.device-mini-top b{color:#e4b86b;font-size:8px}
+.device-mini-top b[data-state="connected"]{color:#7de0b0}
+.device-mini-display>strong{overflow:hidden;color:#edf3fb;font-size:12px;letter-spacing:.08em;text-overflow:ellipsis;white-space:nowrap}
+.device-mini-bottom{color:#b9c7d7;font-size:9px;font-weight:800}
+.device-mini-display>small{overflow:hidden;color:#7f91a7;font-size:8px;letter-spacing:.07em;text-overflow:ellipsis;white-space:nowrap}
+.visual-settings-card{display:grid;gap:10px}
+.visual-settings-card h2{margin-bottom:0}
+.visual-settings-card label{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid var(--ui-border);border-radius:11px;background:#101720;color:var(--ui-text);font-size:11px}
+.visual-settings-card select{max-width:58%}
+.visual-settings-card input[type=checkbox]{width:18px;height:18px;accent-color:var(--ui-amber)}
+.visual-settings-note{margin:0;color:#91a0b2;font-size:10px;line-height:1.5}
+@media(max-width:760px){.device-mini-display{min-width:0;width:100%;max-width:none}.page-context-right{min-width:0;flex-wrap:wrap;justify-content:flex-end}.visual-settings-card label{align-items:flex-start}}
+@media(prefers-reduced-motion:reduce){#drums .pad::after,#splash img,#splash span{animation:none!important}.padstage-intro #drums .pad{animation:none!important}}

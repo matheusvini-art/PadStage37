@@ -547,7 +547,7 @@ jobs:
           activity = Path("app/src/main/java/com/padstage/app/MainActivity.java").read_text()
           bridge = Path("bridge.js").read_text()
           checks = {
-              "volume real de cada camada": "vel * .24f * volume" in engine,
+              "fader da camada aplicado uma única vez": "Voice.instrument(voiceId, freq, d[0], vel * .24f, bright);" in engine and "sample *= faders[v.layer]" in engine and "vel * .24f * volume" not in engine,
               "limitador por bloco estéreo": "One stereo-linked gain per 4 ms block" in engine and "blockPeak = Math.max(blockPeak" in engine,
               "sanitização de DSP": "Float.isNaN(preL)" in engine and "Float.isInfinite(preR)" in engine,
               "sem ganho variável por amostra": "slow per-sample release avoids pumping" not in engine,

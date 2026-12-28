@@ -1,0 +1,96 @@
+/* PadStage 37 — adaptive layout layer. Loaded last to normalize every existing theme. */
+:root{
+  --ps-safe-top:env(safe-area-inset-top,0px);
+  --ps-safe-right:env(safe-area-inset-right,0px);
+  --ps-safe-bottom:env(safe-area-inset-bottom,0px);
+  --ps-safe-left:env(safe-area-inset-left,0px);
+  --ps-gutter:clamp(10px,2.5vw,28px);
+  --ps-card-gap:clamp(10px,1.6vw,18px);
+}
+*,*::before,*::after{box-sizing:border-box}
+html{width:100%;min-width:0;min-height:100%;overflow-x:clip;scroll-padding-top:100px}
+body{width:100%;min-width:0;min-height:100dvh;overflow-x:clip;padding-left:var(--ps-safe-left);padding-right:var(--ps-safe-right)}
+img,svg,canvas,video{max-width:100%;height:auto}
+button,select,input,textarea{max-width:100%;min-width:0}
+.app-header{width:100%;padding-top:max(8px,var(--ps-safe-top));padding-left:var(--ps-gutter);padding-right:var(--ps-gutter);gap:clamp(7px,1.5vw,16px)}
+.brand-name{min-width:0;max-width:100%;overflow-wrap:anywhere}
+.header-actions{min-width:0;max-width:100%}
+#status{min-width:0;overflow:hidden;text-overflow:ellipsis}
+#out{min-width:0}
+#main-content{display:grid;width:100%;max-width:1600px;min-width:0;margin-inline:auto;padding:var(--ps-gutter);padding-bottom:calc(100px + var(--ps-safe-bottom));grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--ps-card-gap);align-items:start}
+#main-content>section{width:100%;min-width:0;max-width:100%;margin:0;padding:clamp(12px,1.7vw,22px);overflow:hidden}
+#main-content>section:first-child{grid-column:1/-1}
+#main-content>section h2{min-width:0;flex-wrap:wrap;overflow-wrap:anywhere;gap:8px}
+#main-content>section h2 button,#main-content>section h2 select{margin-left:0}
+#drums.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(6px,1.2vw,12px)}
+#drums .pad{width:100%;min-width:0;min-height:clamp(64px,11vw,118px);aspect-ratio:1.18;overflow:hidden;text-overflow:ellipsis;white-space:normal;overflow-wrap:anywhere;padding:5px}
+#keys.grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(5px,1vw,10px)}
+#keys button{min-width:0;min-height:clamp(52px,8vw,84px);padding:5px;overflow:hidden;text-overflow:ellipsis}
+#mix{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#mix label{min-width:0;display:grid;grid-template-columns:1fr;gap:6px;padding:10px}
+#mix input{width:100%;min-width:0}
+#main-content section p{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0}
+#main-content section p>*{min-width:0;max-width:100%}
+#main-content section label{min-width:0;flex-wrap:wrap}
+#main-content section input:not([type=range]),#main-content section select{min-width:0;max-width:100%}
+dialog{width:min(560px,calc(100vw - 2*var(--ps-gutter)));max-width:calc(100vw - 2*var(--ps-gutter));max-height:calc(100dvh - 24px - var(--ps-safe-top) - var(--ps-safe-bottom));overflow:auto;padding:clamp(14px,3vw,24px)}
+dialog label{min-width:0;flex-wrap:wrap}
+dialog label input,dialog label select{min-width:0;max-width:100%}
+nav{left:50%;right:auto;bottom:max(6px,var(--ps-safe-bottom));width:min(760px,calc(100% - 2*var(--ps-gutter)));max-width:760px;transform:translateX(-50%);padding:6px;gap:4px}
+nav button{flex:1 1 0;min-width:0;max-width:none;white-space:normal;overflow-wrap:anywhere}
+#splash{padding:var(--ps-gutter)}
+/* Narrow phones: single column, controls stack without horizontal scrolling. */
+@media(max-width:599px){
+  .app-header{position:relative;display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:8px}
+  .brand-name{margin:0;font-size:clamp(17px,5vw,21px)}
+  .brand-name small{font-size:8px}
+  .header-actions{width:100%;display:grid;grid-template-columns:minmax(0,1fr) minmax(110px,auto);gap:7px}
+  #status{grid-column:1/-1;grid-row:1;width:100%;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+  #out{grid-column:1;grid-row:2;width:100%;max-width:100%}
+  #start{grid-column:2;grid-row:2;min-width:0;width:100%;white-space:normal}
+  #main-content{grid-template-columns:minmax(0,1fr);padding:10px;padding-bottom:calc(92px + var(--ps-safe-bottom));gap:10px}
+  #main-content>section,#main-content>section:first-child{grid-column:1;min-width:0;padding:12px}
+  #main-content>section h2{font-size:clamp(11px,3.2vw,13px);letter-spacing:.04em}
+  #drums.grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+  #drums .pad{min-height:clamp(58px,18vw,88px);aspect-ratio:1.02;font-size:clamp(9px,2.8vw,12px)}
+  #keys.grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+  #keys button{min-height:58px;font-size:11px}
+  #mix{grid-template-columns:minmax(0,1fr)}
+  #main-content section p button,#main-content section p select{flex:1 1 auto}
+  nav{width:calc(100% - 12px);padding:5px;gap:2px}
+  nav button{min-height:42px;padding:5px 2px;font-size:clamp(9px,2.6vw,11px)}
+}
+@media(max-width:360px){
+  :root{--ps-gutter:8px}
+  .brand-name small{display:none}
+  #main-content>section{padding:10px}
+  #drums .pad{min-height:56px;font-size:9px}
+  #keys.grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  nav button{font-size:8px}
+}
+/* Large phones / compact tablets adapt based on available width, not device brand. */
+@media(min-width:600px) and (max-width:899px){
+  #main-content{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #main-content>section:first-child{grid-column:1/-1}
+  #drums .pad{min-height:clamp(72px,10vw,104px)}
+  #keys.grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+/* Tablet and desktop use wider work areas while preserving a readable maximum width. */
+@media(min-width:900px){
+  #main-content{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr)}
+  #main-content>section:first-child{grid-column:1}
+  #main-content>section:nth-child(2){grid-column:2}
+  #main-content>section:nth-child(3){grid-column:1}
+  #main-content>section:nth-child(n+4){grid-column:2}
+}
+/* Landscape phones: compact header and no fixed-height assumptions. */
+@media(max-height:520px) and (orientation:landscape){
+  .app-header{position:relative;display:flex;flex-wrap:wrap;min-height:0;padding-top:6px;padding-bottom:6px}
+  .header-actions{width:auto;display:flex;flex:1 1 100%;flex-wrap:wrap}
+  #status{flex:1 1 100%;max-width:100%}
+  #main-content{padding-top:8px;padding-bottom:calc(68px + var(--ps-safe-bottom))}
+  nav{bottom:max(3px,var(--ps-safe-bottom))}
+  nav button{min-height:34px}
+}
+@media(hover:none){button{touch-action:manipulation}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}

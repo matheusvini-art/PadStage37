@@ -476,6 +476,9 @@ jobs:
       - name: Executar quality gates comerciais estáticos
         run: node scripts/quality-gates.mjs
 
+      - name: Testar decodificação do protocolo MIDI
+        run: node scripts/midi-protocol-tests.mjs
+
       - name: Validar montagem do mixer e repertório
         run: |
           set -euo pipefail

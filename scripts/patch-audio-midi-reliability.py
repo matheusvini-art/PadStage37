@@ -12,8 +12,8 @@ def replace_once(text: str, old: str, new: str, label: str) -> str:
 
 
 # ---------------------------------------------------------------------------
-# Native audio engine: apply each layer's saved volume and limit the complete
-# stereo block. Never change gain sample-by-sample based on the current sample:
+# Native audio engine: preserve the single per-layer fader stage and limit the
+# complete stereo block. Never change gain sample-by-sample based on the current sample:
 # that creates amplitude modulation and audible harmonic distortion.
 # ---------------------------------------------------------------------------
 engine_path = Path("app/src/main/java/com/padstage/app/PadAudioEngine.java")
@@ -232,4 +232,4 @@ new_bridge = """  const dispatchMidi = (deviceId, portIndex, data, receivedTime)
 bridge = replace_once(bridge, old_bridge, new_bridge, "WebView MIDI batch bridge")
 bridge_path.write_text(bridge)
 
-print("Audio block limiter, per-layer gain and ordered MIDI queue applied.")
+print("Stereo block limiter and ordered USB-MIDI queue applied.")

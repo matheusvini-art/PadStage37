@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 const required = [
   'index.html', 'app.js', 'bridge.js', 'pro.js', 'plus.js',
   'faders.js', 'midi-learn-core.js', 'scripts/smk37-performance-tests.mjs', 'midi-routing-core.js', 'knobs.js', 'native-audio.js', 'final.js',
-  'ui.js', 'extra.js', 'runtime.js', 'style.css', 'design.css',
+  'ui.js', 'extra.js', 'runtime.js', 'pdl-protocol.js', 'scripts/pdl-protocol-tests.mjs', 'style.css', 'design.css',
   'ui.css', 'plus.css', 'responsive.css', 'manifest.json'
 ];
 for (const file of required) {
@@ -17,7 +17,7 @@ const scripts = [...html.matchAll(/<script\s+src="([^"]+)"/g)].map(m => m[1]);
 const expectedOrder = [
   'bridge.js', 'midi-routing-core.js', 'app.js', 'pro.js', 'plus.js', 'faders.js',
   'midi-learn-core.js', 'knobs.js', 'native-audio.js', 'final.js', 'ui.js',
-  'extra.js', 'runtime.js'
+  'extra.js', 'runtime.js', 'pdl-protocol.js'
 ];
 assert.deepEqual(scripts, expectedOrder, 'A ordem de inicialização dos scripts mudou; revisar dependências antes de compilar.');
 
@@ -25,6 +25,7 @@ const app = readFileSync('app.js', 'utf8');
 const bridge = readFileSync('bridge.js', 'utf8');
 const ui = readFileSync('ui.js', 'utf8');
 const extra = readFileSync('extra.js', 'utf8');
+const pdl = readFileSync('pdl-protocol.js', 'utf8');
 const activity = readFileSync('app/src/main/java/com/padstage/app/MainActivity.java', 'utf8');
 const enginePath = 'app/src/main/java/com/padstage/app/PadAudioEngine.java';
 assert.ok(existsSync(enginePath), 'Motor Android de áudio ausente.');
@@ -71,6 +72,9 @@ assert.ok(faders.includes('PadStageMidiLearn.observe') && faders.includes("S.cc[
 assert.ok(knobs.includes("(!k.source||k.source===sourceName)") && knobs.includes('if(waiting){midi2(e);return;}') && knobs.includes("k.mode==='relative'"), 'K Learn deve isolar CC por canal e não reagir enquanto um fader está aprendendo.');
 assert.ok(knobs.includes("'Principal · Fader 1':'f1'") && knobs.includes("'Camada 2 · Fader 2':'f2'") && knobs.includes("/^f[1-4]$/.test(f)"), 'K1-K8 devem poder controlar diretamente os quatro volumes de camada.');
 assert.ok(ui.includes('padVisualPrefs') && ui.includes('deviceMiniDisplay'), 'Preferências visuais e visor de palco no app ausentes.');
+assert.ok(pdl.includes('PDL1') && pdl.includes('crc32') && pdl.includes('FRAME_CHUNK'), 'Codec PDL v1 precisa validar frames e transportar framebuffer em blocos.');
+assert.ok(pdl.includes('Placa externa não conectada') && pdl.includes('não transmite dados pela USB'), 'O laboratório PDL deve declarar que é local e não transmite ao SMK.');
+assert.ok(!pdl.includes('MidiInputPort') && !pdl.includes('sendLcdAnimation'), 'O codec PDL não pode usar transporte MIDI para controlar o SMK.');
 assert.ok(app.includes('function setBpm(value)') && app.includes('window.__padStageSetBpm=setBpm'), 'BPM precisa ter uma fonte única de atualização.');
 assert.ok(app.includes('window.PadStageMidiMonitor?.record(e)') && app.includes('n.forEach(i=>i.onmidimessage=e=>{') && app.includes('midi(e)'), 'Callback deve registrar a captura opcional e encaminhar cada evento ao roteador MIDI atual.');
 assert.ok(bridge.includes('MAX_EVENTS = 4096') && bridge.includes('function record(event)') && ui.includes('Monitor MIDI do SMK-37 Pro') && ui.includes('exportMidiCapture'), 'Monitor MIDI bruto deve ser opt-in, limitado e exportável.');
@@ -129,8 +133,8 @@ const pro = readFileSync('pro.js', 'utf8');
 const gradle = readFileSync('app/build.gradle', 'utf8');
 assert.ok(pro.includes('function isValidBackup(data)'), 'Validador de backup ausente.');
 assert.ok(pro.includes('schemaVersion:BACKUP_SCHEMA_VERSION'), 'Exportação de backup sem versão de esquema.');
-assert.ok(gradle.includes('versionCode 20'), 'VersionCode não foi atualizado para 20.');
-assert.ok(gradle.includes("versionName '20.0'"), 'VersionName não foi atualizado para 20.0.');
+assert.ok(gradle.includes('versionCode 21'), 'VersionCode não foi atualizado para 21.');
+assert.ok(gradle.includes("versionName '21.0'"), 'VersionName não foi atualizado para 21.0.');
 
 
 const target = Number(gradle.match(/targetSdk\s+(\d+)/)?.[1] ?? 0);

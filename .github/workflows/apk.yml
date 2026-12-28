@@ -1,4 +1,4 @@
-name: PadStage 37 - Android APK v15
+name: PadStage 37 - Android APK v16
 on:
   push:
     branches: [main]
@@ -48,6 +48,7 @@ jobs:
           cp app.js "$RUNNER_TEMP/padstage-app.js"
           cp knobs.js "$RUNNER_TEMP/padstage-knobs.js"
           cp faders.js "$RUNNER_TEMP/padstage-faders.js"
+          cp pro.js "$RUNNER_TEMP/padstage-pro.js"
           cp ui.js "$RUNNER_TEMP/padstage-ui.js"
           cp ui.css "$RUNNER_TEMP/padstage-ui.css"
           cp index.html "$RUNNER_TEMP/padstage-index.html"
@@ -59,6 +60,7 @@ jobs:
           cp "$RUNNER_TEMP/padstage-app.js" app.js
           cp "$RUNNER_TEMP/padstage-knobs.js" knobs.js
           cp "$RUNNER_TEMP/padstage-faders.js" faders.js
+          cp "$RUNNER_TEMP/padstage-pro.js" pro.js
           cp "$RUNNER_TEMP/padstage-ui.js" ui.js
           cp "$RUNNER_TEMP/padstage-ui.css" ui.css
           cp "$RUNNER_TEMP/padstage-index.html" index.html
@@ -134,8 +136,8 @@ jobs:
           gradle_file = Path("app/build.gradle")
           gradle_source = gradle_file.read_text()
           import re
-          gradle_source = re.sub(r"versionCode\s+\d+", "versionCode 15", gradle_source, count=1)
-          gradle_source = re.sub(r"versionName\s+['\"][^'\"]+['\"]", "versionName '15.0'", gradle_source, count=1)
+          gradle_source = re.sub(r"versionCode\s+\d+", "versionCode 16", gradle_source, count=1)
+          gradle_source = re.sub(r"versionName\s+['\"][^'\"]+['\"]", "versionName '16.0'", gradle_source, count=1)
           gradle_file.write_text(gradle_source)
 
           activity = Path("app/src/main/java/com/padstage/app/MainActivity.java")
@@ -482,6 +484,9 @@ jobs:
       - name: Testar geometria e interação do teclado virtual
         run: node scripts/virtual-keyboard-tests.mjs
 
+      - name: Testar validação e compatibilidade de backups
+        run: node scripts/backup-tests.mjs
+
       - name: Validar montagem do mixer e repertório
         run: |
           set -euo pipefail
@@ -512,13 +517,13 @@ jobs:
           from pathlib import Path
           import re
           s = Path("app/build.gradle").read_text()
-          if not re.search(r"versionCode\s+15", s):
-              raise SystemExit("versionCode não foi atualizado para 15")
-          if not re.search(r"versionName\s+['\"]15\.0['\"]", s):
-              raise SystemExit("versionName não foi atualizado para 15.0")
-          print("Metadados v15 conferidos.")
+          if not re.search(r"versionCode\s+16", s):
+              raise SystemExit("versionCode não foi atualizado para 16")
+          if not re.search(r"versionName\s+['\"]16\.0['\"]", s):
+              raise SystemExit("versionName não foi atualizado para 16.0")
+          print("Metadados v16 conferidos.")
           PY
-          zip -qr "$RUNNER_TEMP/PadStage37-source-v15.zip" app index.html *.js *.css manifest.json icon.svg
+          zip -qr "$RUNNER_TEMP/PadStage37-source-v16.zip" app index.html *.js *.css manifest.json icon.svg
 
       - name: Compilar APK de teste
         run: gradle --no-daemon :app:assembleDebug
@@ -526,15 +531,15 @@ jobs:
       - name: Publicar código-fonte efetivamente compilado
         uses: actions/upload-artifact@v4
         with:
-          name: PadStage37-source-v15
-          path: ${{ runner.temp }}/PadStage37-source-v15.zip
+          name: PadStage37-source-v16
+          path: ${{ runner.temp }}/PadStage37-source-v16.zip
           if-no-files-found: error
           retention-days: 14
 
       - name: Publicar APK debug
         uses: actions/upload-artifact@v4
         with:
-          name: PadStage37-Android-v15-debug
+          name: PadStage37-Android-v16-debug
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
@@ -555,7 +560,7 @@ jobs:
         if: env.KEYSTORE_B64 != '' && env.KEYSTORE_PASSWORD != '' && env.KEY_ALIAS != '' && env.KEY_PASSWORD != ''
         uses: actions/upload-artifact@v4
         with:
-          name: PadStage37-Android-v15-release-assinado
+          name: PadStage37-Android-v16-release-assinado
           path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 30

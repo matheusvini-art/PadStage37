@@ -1,0 +1,22 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+
+const source=readFileSync('pro.js','utf8');
+const start=source.indexOf('const BACKUP_SCHEMA_VERSION=1;');
+const end=source.indexOf("\n$('exp').onclick",start);
+assert.ok(start>=0&&end>start,'Validador de backup não encontrado.');
+const isolated=source.slice(start,end)+'\nglobalThis.isValidBackup=isValidBackup;globalThis.BACKUP_SCHEMA_VERSION=BACKUP_SCHEMA_VERSION;';
+const sandbox={};vm.runInNewContext(isolated,sandbox,{timeout:1000});
+const valid={schemaVersion:1,S:{pads:Array.from({length:16},()=>({})),mix:{}},sets:{},audio:{}};
+assert.equal(sandbox.isValidBackup(valid),true,'Backup v1 válido foi recusado.');
+assert.equal(sandbox.isValidBackup({...valid,schemaVersion:undefined}),true,'Backup legado válido foi recusado.');
+assert.equal(sandbox.isValidBackup({...valid,schemaVersion:2}),false,'Versão futura deve ser recusada.');
+assert.equal(sandbox.isValidBackup({...valid,S:{pads:[],mix:{}}}),false,'Backup sem pads deve ser recusado.');
+assert.equal(sandbox.isValidBackup({...valid,S:{pads:Array.from({length:65},()=>({})),mix:{}}}),false,'Mais de 64 pads deve ser recusado.');
+assert.equal(sandbox.isValidBackup({...valid,sets:[]}),false,'Sets em formato de array devem ser recusados.');
+assert.equal(sandbox.isValidBackup({...valid,audio:[]}),false,'Audio em formato de array deve ser recusado.');
+assert.equal(sandbox.isValidBackup({...valid,sets:Object.fromEntries(Array.from({length:301},(_,i)=>['s'+i,{}]))}),false,'Mais de 300 sets deve ser recusado.');
+assert.equal(sandbox.isValidBackup({...valid,audio:Object.fromEntries(Array.from({length:101},(_,i)=>['a'+i,'x']))}),false,'Mais de 100 samples deve ser recusado.');
+assert.equal(sandbox.isValidBackup(null),false,'Null deve ser recusado.');
+console.log('Backup tests passed: schema v1, legacy compatibility, malformed structures and size-count limits.');

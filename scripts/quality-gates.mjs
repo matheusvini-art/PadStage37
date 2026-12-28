@@ -49,9 +49,14 @@ assert.match(activity, /polyAftertouch\(int note, float pressure\)/, 'Ponte Andr
 assert.ok(ui.includes('function virtualKeyboardLayout('), 'Layout do teclado virtual ausente.');
 assert.ok(ui.includes('pressVirtualKey(note'), 'Teclado virtual não dispara notas.');
 assert.ok(ui.includes('window.__padStageVirtualKey'), 'Feedback visual de notas MIDI ausente.');
-
-
+const pro = readFileSync('pro.js', 'utf8');
 const gradle = readFileSync('app/build.gradle', 'utf8');
+assert.ok(pro.includes('function isValidBackup(data)'), 'Validador de backup ausente.');
+assert.ok(pro.includes('schemaVersion:BACKUP_SCHEMA_VERSION'), 'Exportação de backup sem versão de esquema.');
+assert.ok(gradle.includes('versionCode 16'), 'VersionCode não foi atualizado para 16.');
+assert.ok(gradle.includes("versionName '16.0'"), 'VersionName não foi atualizado para 16.0.');
+
+
 const target = Number(gradle.match(/targetSdk\s+(\d+)/)?.[1] ?? 0);
 const compile = Number(gradle.match(/compileSdk\s+(\d+)/)?.[1] ?? 0);
 assert.ok(target >= 34 && compile >= 34, 'SDK Android não configurado ou abaixo da base mínima auditada.');

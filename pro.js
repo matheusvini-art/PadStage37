@@ -23,9 +23,45 @@ $('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);
 $('del').onclick=()=>{const n=$('set').value;if(sets[n]&&confirm('Excluir '+n+'?')){delete sets[n];store('sets',sets);draw()}};
 let wl;async function lock(){try{wl=await navigator.wakeLock.request('screen')}catch{}}
 $('stage').onclick=()=>{const on=document.body.classList.toggle('stage');$('stage').textContent=on?'Sair do palco':'Modo palco';window.Android?.stage(on);if(on){document.documentElement.requestFullscreen?.().catch(()=>{});lock()}else{if(document.fullscreenElement)document.exitFullscreen();wl?.release()}};
-$('exp').onclick=async()=>{const audio={};for(const p of [S,...Object.values(sets)].flatMap(x=>x.pads)){if(!p.sample||audio[p.sample])continue;const b=await db('readonly',s=>s.get(p.sample));if(b)audio[p.sample]=await new Promise(ok=>{const f=new FileReader();f.onload=()=>ok(f.result);f.readAsDataURL(new Blob([b]))})}
- if(window.Android)return Android.saveBackup(JSON.stringify({S,sets,audio}));
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({S,sets,audio})]));a.download='padstage-backup.json';a.click()};
-$('imp').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());if(!d.S?.pads||!d.S.mix)throw 0;for(const id in d.audio){const b=await(await fetch(d.audio[id])).arrayBuffer();await db('readwrite',s=>s.put(b,id))}store('state',d.S);store('sets',d.sets||{});location.reload()}catch{alert('Backup inválido.')}};
+const BACKUP_SCHEMA_VERSION=1;
+function isValidBackup(data){
+ if(!data||typeof data!=='object'||Array.isArray(data))return false;
+ if(Number(data.schemaVersion||0)>BACKUP_SCHEMA_VERSION)return false;
+ if(!data.S||!Array.isArray(data.S.pads)||data.S.pads.length<8||data.S.pads.length>64||!data.S.mix||typeof data.S.mix!=='object'||Array.isArray(data.S.mix))return false;
+ if(data.sets!==undefined&&(!data.sets||typeof data.sets!=='object'||Array.isArray(data.sets)||Object.keys(data.sets).length>300))return false;
+ if(data.audio!==undefined&&(!data.audio||typeof data.audio!=='object'||Array.isArray(data.audio)||Object.keys(data.audio).length>100))return false;
+ return true;
+}
+$('exp').onclick=async()=>{
+ const audio={};
+ for(const p of [S,...Object.values(sets)].flatMap(x=>x.pads||[])){
+  if(!p.sample||audio[p.sample])continue;
+  const b=await db('readonly',s=>s.get(p.sample));
+  if(b)audio[p.sample]=await new Promise(ok=>{const f=new FileReader();f.onload=()=>ok(f.result);f.readAsDataURL(new Blob([b]))});
+ }
+ const backup={schemaVersion:BACKUP_SCHEMA_VERSION,app:'PadStage 37',createdAt:new Date().toISOString(),S,sets,audio};
+ const serialized=JSON.stringify(backup);
+ if(window.Android)return Android.saveBackup(serialized);
+ const a=document.createElement('a'),url=URL.createObjectURL(new Blob([serialized],{type:'application/json'}));a.href=url;a.download='padstage-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+$('imp').onchange=async e=>{
+ const file=e.target.files?.[0];if(!file)return;
+ try{
+  if(file.size>25*1024*1024)throw new Error('O backup ultrapassa 25 MB.');
+  const data=JSON.parse(await file.text());
+  if(!isValidBackup(data))throw new Error('Estrutura ou versão de backup inválida.');
+  let totalAudioBytes=0;
+  const entries=Object.entries(data.audio||{});
+  for(const [id,uri] of entries){
+   if(typeof uri!=='string'||!/^data:[^;,]+;base64,/.test(uri))throw new Error('Sample inválido no backup.');
+   const response=await fetch(uri);if(!response.ok)throw new Error('Não foi possível ler um sample.');
+   const bytes=await response.arrayBuffer();totalAudioBytes+=bytes.byteLength;
+   if(bytes.byteLength>5*1024*1024||totalAudioBytes>20*1024*1024)throw new Error('Os samples do backup excedem o limite permitido.');
+   await db('readwrite',store=>store.put(bytes,id));
+  }
+  store('state',data.S);store('sets',data.sets||{});location.reload();
+ }catch(error){alert('Não foi possível restaurar o backup: '+(error.message||'arquivo inválido'))}
+ finally{e.target.value=''}
+};
 $('help').onclick=()=>$('tut').showModal();
 if(!load('seen')){$('tut').showModal();store('seen',1)}

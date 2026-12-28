@@ -77,14 +77,20 @@ def summarize(path: Path) -> str:
     # a function entry; function bodies are summarized only by call targets.
     entries = sorted(calls)
     function_calls = defaultdict(set)
+    call_sites = defaultdict(list)
+    indirect_calls = Counter()
     entry_index = -1
     for pc, mnemonic in instructions:
         while entry_index + 1 < len(entries) and entries[entry_index + 1] <= pc:
             entry_index += 1
         if entry_index >= 0:
+            owner_entry = entries[entry_index]
             target = call_target(mnemonic)
             if target is not None:
-                function_calls[entries[entry_index]].add(target)
+                function_calls[owner_entry].add(target)
+                call_sites[target].append((owner_entry, pc))
+            elif mnemonic.startswith("call "):
+                indirect_calls[owner_entry] += 1
 
     def owner(pc):
         index = bisect_right(entries, pc) - 1
@@ -148,6 +154,23 @@ def summarize(path: Path) -> str:
                        "to the LCD candidate set (indirect/callback paths are not resolved).")
 
     out.append("")
+    out.append("Callees from each inferred USB/task owner (addresses only):")
+    relevant = sorted(set(usb_roots) | set(task_nodes))
+    for node in relevant:
+        targets_for_node = sorted(function_calls.get(node, ()))
+        out.append(f"0x{node:08X}: " +
+                   (", ".join(f"0x{x:08X}" for x in targets_for_node[:50]) or "(no direct calls)"))
+        if indirect_calls[node]:
+            out.append(f"  indirect call-like instructions: {indirect_calls[node]}")
+
+    out.append("")
+    out.append("Direct callers of inferred LCD functions:")
+    for node in lcd_nodes:
+        sites = call_sites.get(node, [])
+        owners = sorted({owner_entry for owner_entry, _ in sites})
+        out.append(f"0x{node:08X}: " +
+                   (", ".join(f"0x{x:08X}" for x in owners[:32]) or "(no direct callers)"))
+
     out.append("Highest-frequency callees of inferred USB/task owners:")
     relevant = set(usb_roots) | set(task_nodes)
     counts = Counter()

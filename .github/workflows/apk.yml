@@ -1,6 +1,7 @@
 name: PadStage 37 - Android APK v18
 # Commercial-candidate validation: hardware certification remains a separate gate.
-# MIDI Learn v18: the main action now captures the next unassigned K and suppresses non-CC messages.
+# MIDI Learn v18: the main action captures the next unassigned K and suppresses non-CC messages.
+# Fader Learn explicitly exits K capture mode to keep control mappings isolated.
 on:
   push:
     branches: [main, 'fix/tablet-audio-midi-knobs-v17']

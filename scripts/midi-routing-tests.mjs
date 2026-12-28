@@ -1,0 +1,42 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+
+const source=readFileSync('midi-routing-core.js','utf8');
+const sandbox={Map};
+vm.runInNewContext(source,sandbox);
+const api=sandbox.PadStageMidiRouting;
+const router=api.createRouter();
+const pads=[{note:36,channel:9},{note:38,channel:9}];
+
+const drum=router.noteOn({channel:9,note:36},pads,true);
+assert.equal(drum.kind,'pad','note 36 on the learned drum channel must route to a pad');
+assert.equal(drum.padIndex,0);
+const key=router.noteOn({channel:0,note:36},pads,true);
+assert.equal(key.kind,'keyboard','same pitch on the keyboard channel must remain a keyboard note');
+assert.equal(key.key,'0:36');
+assert.equal(router.size(),2,'same pitch on different channels must remain independently active');
+
+const keyOff=router.noteOff({channel:0,note:36});
+assert.equal(keyOff.kind,'keyboard','keyboard Note Off must release only its own note');
+assert.equal(router.size(),1,'keyboard Note Off must not clear the drum pad note');
+const drumOff=router.noteOff({channel:9,note:36});
+assert.equal(drumOff.kind,'pad','drum Note Off must be paired with its originating pad Note On');
+assert.equal(router.size(),0);
+
+const first=router.noteOn({channel:2,note:60},pads,true);
+const repeated=router.noteOn({channel:2,note:60},pads,true);
+assert.equal(repeated.previous.kind,'keyboard','retrigger must report the previous voice for clean release');
+assert.equal(router.noteOff({channel:3,note:60}),null,'Note Off on another channel must not stop a held voice');
+assert.equal(router.noteOff({channel:2,note:60}).key,first.key);
+
+router.noteOn({channel:9,note:38},pads,true);
+router.noteOn({channel:0,note:64},pads,true);
+const released=router.clear();
+assert.equal(released.length,2,'panic/device reset must return all active note owners');
+assert.equal(router.size(),0);
+
+const disabled=router.noteOn({channel:9,note:36},pads,false);
+assert.equal(disabled.kind,'keyboard','disabling MIDI pad input must leave notes available to the keyboard');
+
+console.log('MIDI routing tests passed: channel isolation, pad ownership, paired Note Off, retrigger and panic.');

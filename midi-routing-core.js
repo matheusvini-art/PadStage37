@@ -61,6 +61,18 @@
         if(route)active.delete(key);
         return route;
       },
+      clearSource(source){
+        const origin=sourceKey(source);
+        if(origin===null)return [];
+        const released=[];
+        for(const [key,route] of active){
+          if(route.source===origin){
+            released.push(route);
+            active.delete(key);
+          }
+        }
+        return released;
+      },
       clear(){
         const routes=[...active.values()];
         active.clear();

@@ -1,7 +1,7 @@
 # Política de privacidade — PadStage 37
 
 **Modelo interno para revisão jurídica antes da publicação.**  
-**Versão do aplicativo auditada:** 16.0  
+**Versão do aplicativo auditada:** 18.0  
 **Última revisão técnica:** 28/12/2026
 
 ## 1. Responsável
@@ -17,7 +17,7 @@ Este documento não deve ser publicado com campos em aberto. O responsável come
 
 O PadStage 37 conecta-se a controladores MIDI compatíveis, como o M-Vave SMK37, por USB MIDI. O processamento de áudio, as configurações, os repertórios e os samples importados são mantidos localmente no aparelho.
 
-Na versão 16.0 auditada:
+Na versão 18.0 auditada:
 - O AndroidManifest não declara a permissão INTERNET.
 - Não foram encontrados SDKs de publicidade, analytics, crash reporting ou serviços remotos no pacote-fonte examinado.
 - O WebView carrega os arquivos empacotados por WebViewAssetLoader.

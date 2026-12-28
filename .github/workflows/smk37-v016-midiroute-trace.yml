@@ -55,10 +55,10 @@ jobs:
           mkdir -p "$RUNNER_TEMP/v016-profiles"
           cd fm1-emu
 
-          # Same stock package, duration, USB attach and 990–1030 ms profile window.
+          # Same stock package, duration, USB attach and 1020–1060 ms profile window.
           FM1_USB_TRACE=1 \
           FM1_LCD_TRACE=1 \
-          FM1_TPROF="$RUNNER_TEMP/v016-profiles/baseline.prof,990,1030" \
+          FM1_TPROF="$RUNNER_TEMP/v016-profiles/baseline.prof,1020,1060" \
             ./target/release/fm1-live \
               --fwsc ../upstream-open/sdk/firmware/SMK37-Pro-V16.fwsc \
               --usb --shot 2500 --lcd-only \
@@ -67,7 +67,7 @@ jobs:
           FM1_USB_SEND='1000:F0003245000000407FF7' \
           FM1_USB_TRACE=1 \
           FM1_LCD_TRACE=1 \
-          FM1_TPROF="$RUNNER_TEMP/v016-profiles/identity.prof,990,1030" \
+          FM1_TPROF="$RUNNER_TEMP/v016-profiles/identity.prof,1020,1060" \
             ./target/release/fm1-live \
               --fwsc ../upstream-open/sdk/firmware/SMK37-Pro-V16.fwsc \
               --usb --shot 2500 --lcd-only \

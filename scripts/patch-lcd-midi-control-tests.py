@@ -59,6 +59,7 @@ with tempfile.TemporaryDirectory() as tmp:
         raise
     patched = target.read_text()
     assert "Map<Integer, List<MidiInputPort>> openLcdInputPorts" in patched
+    assert "import android.media.midi.MidiInputPort;" in patched
     assert "device.openInputPort(inputIndex)" in patched
     assert "0xbf" in patched and "119" in patched
     assert "private static boolean isSmk37Device" in patched

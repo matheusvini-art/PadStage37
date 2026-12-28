@@ -25,7 +25,7 @@ def patch_engine() -> None:
 
     source = once(
         source,
-        "import java.util.concurrent.ConcurrentLinkedQueue;\\n",
+        "import java.util.concurrent.ConcurrentLinkedQueue;",
         "",
         "Remove obsolete unbounded queue import",
     )

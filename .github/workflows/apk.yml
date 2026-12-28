@@ -548,7 +548,7 @@ jobs:
           bridge = Path("bridge.js").read_text()
           checks = {
               "volume real de cada camada": "vel * .24f * volume" in engine,
-              "proteção PCM contra valores inválidos": "Guard the PCM boundary against NaN/Infinity" in engine,
+              "proteção PCM contra valores inválidos": "Linked block limiter" in engine and "blockPeak = Math.max(blockPeak" in engine,
               "fila MIDI ordenada": "ArrayDeque<String> midiPendingEvents" in activity,
               "entrega MIDI em lotes": "private void flushMidiEvents()" in activity and "window.__midiBatch" in bridge,
               "lote limitado por execução": "count++ < 256" in activity,

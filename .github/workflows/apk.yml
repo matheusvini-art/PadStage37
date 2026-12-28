@@ -1,4 +1,4 @@
-name: PadStage 37 - Android APK v18
+name: PadStage 37 - Quality Gates / Manual APK v18
 # Commercial-candidate validation: hardware certification remains a separate gate.
 # MIDI Learn v18: the main action captures the next unassigned K and suppresses non-CC messages.
 # Fader Learn explicitly exits K capture mode to keep control mappings isolated.
@@ -9,6 +9,12 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      build_apk:
+        description: 'Gerar APK somente após aprovação explícita dos gates técnicos e de homologação.'
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -596,6 +602,7 @@ jobs:
           zip -qr "$RUNNER_TEMP/PadStage37-source-v18.zip" app index.html *.js *.css manifest.json icon.svg
 
       - name: Compilar APK de teste
+        if: github.event_name == 'workflow_dispatch' && inputs.build_apk == true
         run: gradle --no-daemon :app:assembleDebug
 
       - name: Publicar código-fonte efetivamente compilado
@@ -607,6 +614,7 @@ jobs:
           retention-days: 14
 
       - name: Publicar APK debug
+        if: github.event_name == 'workflow_dispatch' && inputs.build_apk == true
         uses: actions/upload-artifact@v4
         with:
           name: PadStage37-Android-v18-debug
@@ -615,19 +623,19 @@ jobs:
           retention-days: 14
 
       - name: Preparar keystore privada
-        if: env.KEYSTORE_B64 != '' && env.KEYSTORE_PASSWORD != '' && env.KEY_ALIAS != '' && env.KEY_PASSWORD != ''
+        if: github.event_name == 'workflow_dispatch' && inputs.build_apk == true && env.KEYSTORE_B64 != '' && env.KEYSTORE_PASSWORD != '' && env.KEY_ALIAS != '' && env.KEY_PASSWORD != ''
         run: |
           set -euo pipefail
           echo "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/padstage37-release.jks"
 
       - name: Compilar APK release assinado
-        if: env.KEYSTORE_B64 != '' && env.KEYSTORE_PASSWORD != '' && env.KEY_ALIAS != '' && env.KEY_PASSWORD != ''
+        if: github.event_name == 'workflow_dispatch' && inputs.build_apk == true && env.KEYSTORE_B64 != '' && env.KEYSTORE_PASSWORD != '' && env.KEY_ALIAS != '' && env.KEY_PASSWORD != ''
         env:
           KEYSTORE_FILE: ${{ runner.temp }}/padstage37-release.jks
         run: gradle --no-daemon :app:assembleRelease
 
       - name: Publicar APK release assinado
-        if: env.KEYSTORE_B64 != '' && env.KEYSTORE_PASSWORD != '' && env.KEY_ALIAS != '' && env.KEY_PASSWORD != ''
+        if: github.event_name == 'workflow_dispatch' && inputs.build_apk == true && env.KEYSTORE_B64 != '' && env.KEYSTORE_PASSWORD != '' && env.KEY_ALIAS != '' && env.KEY_PASSWORD != ''
         uses: actions/upload-artifact@v4
         with:
           name: PadStage37-Android-v18-release-assinado

@@ -251,12 +251,27 @@ public class MainActivity extends Activity {
     }
   }
 
+  private static boolean isStockIdentityReply(byte[] message) {
+    // Exact framing observed from the factory V016 emulator after the documented identity query.
+    return message != null && message.length == 41
+        && (message[0] & 255) == 0xF0
+        && (message[1] & 255) == 0x00
+        && (message[2] & 255) == 0x32
+        && (message[3] & 255) == 0x45
+        && (message[4] & 255) == 0x58
+        && (message[5] & 255) == 0x01
+        && (message[6] & 255) == 0x00
+        && (message[7] & 255) == 0x40
+        && (message[message.length - 1] & 255) == 0xF7;
+  }
+
   private void publishSysEx(int deviceId, int portIndex, byte[] message) {
+    // Do not mistake unrelated device SysEx traffic for the identity response.
+    if (!isStockIdentityReply(message)) return;
     JSONArray data = new JSONArray();
     for (byte value : message) data.put(value & 255);
     js("window.__padStageIdentityReply&&window.__padStageIdentityReply(" +
         deviceId + "," + portIndex + "," + data + ")");
-    // A complete SysEx response has arrived, so the temporary sender can be released.
     closeIdentityInputPort(deviceId);
   }
 

@@ -98,6 +98,17 @@ assert.ok(limiter.includes('inputPeak()') && limiter.includes('gainReductionDb()
 assert.ok(audioReliabilityPatch.includes('mixInputPeak = blockMixInputPeak') && audioReliabilityPatch.includes('preLimiterPeak = limiter.inputPeak()') && audioReliabilityPatch.includes('renderDeadlineMisses++'), 'O patch nativo deve instrumentar o sinal em estágios e os prazos de renderização.');
 assert.ok(engine.includes('activeKeyVoices') && engine.includes('activePadVoices') && engine.includes('renderDeadlineMisses'), 'O diagnóstico deve separar vozes de teclado/pads e blocos fora do orçamento.');
 assert.ok(audioMetricsUi.includes('pico pré-limit') && audioMetricsUi.includes('prazo excedido') && audioMetricsUi.includes('teclas') && audioMetricsUi.includes('pads'), 'O painel de áudio deve mostrar as novas métricas e os limites de cada família de vozes.');
+const audioSupport = readFileSync('app/src/main/java/com/padstage/app/AudioEngineSupport.java', 'utf8');
+assert.ok(engine.includes('BoundedCommandQueue(2048)') && engine.includes('MAX_COMMANDS_PER_BLOCK') && engine.includes('consumeEmergencyRelease()'), 'Motor precisa limitar a fila e o trabalho por bloco, com liberação de segurança.');
+assert.ok(engine.includes('enqueueSafetyCommand(() -> {') && engine.includes('commands.clear()'), 'Note Off e Stop All precisam de recuperação de overflow.');
+assert.ok(engine.includes('recordingBuffer.append(pcm)') && !engine.includes('synchronized (recordLock)') && audioSupport.includes('volatile int publishedFrames'), 'Gravação não pode bloquear o thread de áudio nem clonar blocos continuamente.');
+assert.ok(engine.includes('v.panLeft') && engine.includes('final int delaySamples') && engine.includes('if (++reverbIndex1'), 'Cálculos constantes devem sair do loop por amostra.');
+assert.ok(engine.includes('Fatal audio render failure') && engine.includes('finally'), 'Falhas fatais do renderer devem atualizar o estado e notificar o host.');
+assert.ok(audioSupport.includes('class BoundedCommandQueue') && audioSupport.includes('class RecordingBuffer'), 'Primitivos de estabilidade do motor ausentes.');
+assert.ok(activity.includes('audioRecoveryAttempts >= 1') && activity.includes('ui.post(this::scheduleAudioRecovery)'), 'Saída de áudio precisa de uma tentativa limitada de recuperação.');
+assert.ok(engine.includes('pendingAudioCommands') && engine.includes('droppedAudioCommands') && engine.includes('commandOverflowPanics'), 'Diagnóstico deve expor pressão e overflow da fila de áudio.');
+assert.ok(limiter.includes('0.060 * 48000.0') && limiter.includes('gain += (targetGain - gain) * RELEASE_COEFFICIENT'), 'Limitador precisa suavizar a liberação sem atrasar o ataque.');
+
 
 
 assert.ok(app.includes('Android.pitchBend(event.value/8192*2)'), 'Pitch bend não chega ao motor nativo.');

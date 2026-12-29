@@ -454,6 +454,7 @@ setTimeout(() => {
     const sessionTitle = secs[3].querySelector('h2');
     const bpmLabel = $('bpm').closest('label');
     bpmLabel.classList.add('field-label');
+    normalizeFieldLabel(bpmLabel);
     const tempoPanel = section('session-panel tempo-panel', 'ANDAMENTO', 'Defina o BPM da música.',
       bpmLabel,
       div('session-inline-actions', $('metro'), tap)
@@ -488,11 +489,27 @@ setTimeout(() => {
     );
     secs[4].replaceChildren(stageTitle, div('stage-workspace', stageSelectPanel, loopPanel, repertoirePanel, backupPanel));
 
+    /* Turn bare text nodes into visible captions above their controls. */
+    const normalizeFieldLabel = label => {
+      if (!label) return;
+      const captionNode = [...label.childNodes].find(node =>
+        node.nodeType === Node.TEXT_NODE && node.textContent.trim()
+      );
+      if (captionNode) {
+        const caption = el('span', {
+          className: 'field-caption',
+          textContent: captionNode.textContent.trim()
+        });
+        label.replaceChild(caption, captionNode);
+      }
+      label.classList.add('settings-field');
+    };
+
     /* Add readable value names and space to every sound-setting field. */
     const soundHeading = soundCard.querySelector(':scope > h2');
     const soundFields = [...soundCard.querySelectorAll(':scope > label')];
     const resetSound = soundCard.querySelector(':scope > button');
-    soundFields.forEach(label => label.classList.add('settings-field'));
+    soundFields.forEach(normalizeFieldLabel);
     const keyboardSettings = section('settings-group keyboard-settings', 'TECLADO',
       'Resposta, transposição e divisão de notas.', ...soundFields.slice(0, 5));
     const outputSettings = section('settings-group output-settings', 'SAÍDA E EQUALIZAÇÃO',
@@ -514,8 +531,8 @@ setTimeout(() => {
     const helpButton = $('help');
     const supportLinks = [...cfg.querySelectorAll(':scope > p')].find(node => node.querySelector('button'));
     const assistantButton = [...cfg.querySelectorAll(':scope > button')].find(node => node !== helpButton);
-    if (colorField) colorField.classList.add('settings-field');
-    if (logoField) logoField.classList.add('settings-field');
+    normalizeFieldLabel(colorField);
+    normalizeFieldLabel(logoField);
     const appearanceGroup = section('settings-group appearance-group', 'APARÊNCIA',
       'Personalize a identidade visual do aplicativo.', colorField, logoField);
     const displayGroup = section('settings-group display-group', 'TELA',
@@ -543,7 +560,7 @@ setTimeout(() => {
     const midiHeading = box.querySelector('h2');
     if (midiHeading) midiHeading.textContent = 'Entrada MIDI';
     const midiChannelLabel = box.querySelector('label');
-    if (midiChannelLabel) midiChannelLabel.classList.add('settings-field');
+    normalizeFieldLabel(midiChannelLabel);
 
     /* Better helper text and affordances for controls that already exist. */
     rows.forEach((row, index) => {
@@ -551,12 +568,8 @@ setTimeout(() => {
       row.learn.title = 'Associar o fader ' + (index + 1) + ' a uma mensagem MIDI CC';
     });
     $('out').setAttribute('aria-label', 'Selecionar saída de áudio');
-    $('lock').setAttribute('aria-label', 'Bloquear controles de edição');
-    $('lock').textContent = 'Bloquear controles';
-    $('lock').onclick = () => {
-      const locked = document.body.classList.toggle('locked');
-      $('lock').textContent = locked ? 'Desbloquear controles' : 'Bloquear controles';
-    };
+    $('lock').setAttribute('aria-label', 'Bloquear ou desbloquear controles de edição');
+    $('lock').title = 'Bloqueio de edição para uso ao vivo';
   } catch (error) {
     console.error('Falha ao organizar a interface PadStage 37:', error);
   }

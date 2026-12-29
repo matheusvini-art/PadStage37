@@ -2399,10 +2399,6 @@ dialog button {
 }
 
 /* Music workspace: repertoire is first, session actions grouped by task. */
-body[data-page="Músicas"] .repertoire-card {
-  order: -1;
-}
-
 body[data-page="Músicas"] #main-content {
   display: grid;
   grid-template-columns: minmax(0, 1.25fr) minmax(0, .75fr);

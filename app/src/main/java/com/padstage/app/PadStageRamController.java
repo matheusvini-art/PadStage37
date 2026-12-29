@@ -32,6 +32,7 @@ final class PadStageRamController {
     private static final String ACTION_USB_PERMISSION = "com.padstage.app.PADSTAGE_USB_PERMISSION";
     private static final long DEVICE_WAIT_MS = 45000L;
     private static final long PERMISSION_WAIT_MS = 25000L;
+    private static final long RAM_READY_WAIT_MS = 15000L;
 
     private final Activity activity;
     private final UsbManager usbManager;
@@ -45,6 +46,7 @@ final class PadStageRamController {
     private CountDownLatch permissionLatch;
     private int permissionDeviceId = -1;
     private boolean permissionGranted;
+    private volatile CountDownLatch readyLatch;
     private boolean receiverRegistered;
     private final BroadcastReceiver permissionReceiver = new BroadcastReceiver() {
         @Override public void onReceive(Context context, Intent intent) {
@@ -82,6 +84,12 @@ final class PadStageRamController {
         return running.get();
     }
 
+    /** Called only after the re-enumerated RAM firmware sends a valid READY SysEx. */
+    void onRamReady() {
+        CountDownLatch latch = readyLatch;
+        if (latch != null) latch.countDown();
+    }
+
     boolean start(byte[] image, MidiInputPort keyboardInput) {
         if (closed) return false;
         if (keyboardInput == null) {
@@ -99,10 +107,12 @@ final class PadStageRamController {
             return false;
         }
 
+        readyLatch = new CountDownLatch(1);
         try {
             byte[] dfu = PadStageRamProtocol.enterDfuSysex();
             keyboardInput.send(dfu, 0, dfu.length);
         } catch (IOException e) {
+            readyLatch = null;
             running.set(false);
             publish("Não foi possível enviar o comando USB MIDI de entrada no UBOOT: " + e.getMessage(),
                     0, true, false);
@@ -126,13 +136,23 @@ final class PadStageRamController {
                 publish("Enviando para SRAM: " + written + " / " + total + " bytes", percent, false, false);
             });
 
-            publish("Salto para SRAM enviado. Aguardando a tela PadStage37 e o HELLO MIDI…",
-                    100, true, true);
+            publish("Salto solicitado. Aguardando confirmação RAM_READY do teclado…",
+                    100, false, false);
+            CountDownLatch latch = readyLatch;
+            boolean ramReady = latch != null && latch.await(RAM_READY_WAIT_MS, TimeUnit.MILLISECONDS);
+            if (ramReady) {
+                publish("Firmware RAM iniciado: confirmação RAM_READY recebida do SMK-37 Pro.",
+                        100, true, true);
+            } else {
+                publish("O salto foi solicitado, mas não recebi RAM_READY. Não considere o carregamento concluído; desligue e ligue o teclado para retornar ao V016.",
+                        100, true, false);
+            }
         } catch (Exception e) {
             String message = e.getMessage();
             publish("Falha no carregador RAM: " + (message == null ? e.getClass().getSimpleName() : message),
                     0, true, false);
         } finally {
+            readyLatch = null;
             running.set(false);
         }
     }

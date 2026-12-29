@@ -758,15 +758,15 @@ dialog select {
   }
 
   .app-header {
-    flex-wrap: nowrap;
-    gap: 16px;
+    flex-wrap: wrap;
+    gap: 8px 14px;
   }
 
   .header-actions {
     display: flex;
-    flex: 1 1 auto;
-    flex-wrap: nowrap;
-    width: auto;
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    width: 100%;
     justify-content: flex-end;
   }
 
@@ -836,6 +836,19 @@ dialog select {
   body[data-page="Mixer"] #mix {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 12px 18px;
+  }
+}
+
+@media (min-width: 1000px) {
+  .app-header {
+    flex-wrap: nowrap;
+    gap: 16px;
+  }
+
+  .header-actions {
+    flex: 1 1 auto;
+    flex-wrap: nowrap;
+    width: auto;
   }
 }
 

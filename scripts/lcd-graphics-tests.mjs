@@ -1,0 +1,24 @@
+import assert from 'node:assert/strict';
+import '../lcd-graphics.js';
+const G = globalThis.PadStageLCDGraphics;
+assert.ok(G, 'engine exports API');
+assert.equal(G.WIDTH, 240);
+assert.equal(G.HEIGHT, 240);
+assert.equal(G.rgb888To565(255, 0, 0), 0xf800);
+assert.equal(G.rgb888To565(0, 255, 0), 0x07e0);
+assert.equal(G.rgb888To565(0, 0, 255), 0x001f);
+const rgba = new Uint8ClampedArray(G.PIXELS * 4);
+for (let i = 0; i < G.PIXELS; i++) { rgba[i*4]=255; rgba[i*4+1]=0; rgba[i*4+2]=0; rgba[i*4+3]=255; }
+const frame = G.rgbaToRgb565(rgba);
+assert.equal(frame.length, 115200);
+assert.equal(frame[0], 0xf8);
+assert.equal(frame[1], 0x00);
+const chunks = G.splitFrame(frame, 256);
+assert.equal(chunks.length, 225);
+assert.equal(chunks[0].bytes.length, 512);
+assert.equal(chunks.at(-1).pixelCount, 160);
+assert.equal(chunks.reduce((n,c)=>n+c.pixelCount,0), G.PIXELS);
+assert.equal(G.stats(frame).chunkCount, 225);
+assert.throws(() => G.rgbaToRgb565(new Uint8Array(4)), /240×240/);
+assert.throws(() => G.splitFrame(frame, 0), /Tamanho de bloco/);
+console.log('PadStage LCD graphics engine: RGB565 conversion and chunking tests passed.');

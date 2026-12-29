@@ -20,6 +20,7 @@ namespace {
 constexpr size_t kQueueSize = 1024;
 constexpr size_t kMirrorCapacity = 32768;
 constexpr int kMaxSamples = 128;
+constexpr size_t kMaxSampleBytes = 128u * 1024u * 1024u;
 constexpr int kMaxZones = 128;
 constexpr float kPi = 3.14159265358979323846f;
 
@@ -203,6 +204,7 @@ struct AudioEngine::Impl {
     std::vector<std::unique_ptr<SampleData>> sampleOwners; // control thread; freed only after audio stops
     SampleData* samples[kMaxSamples]{};
     int sampleCount = 0;
+    size_t sampleBytes = 0;
     SampleZone zones[kMaxZones]{};
     int zoneCount = 0;
     PerformanceConfig performance{};
@@ -654,6 +656,7 @@ AudioEngine::~AudioEngine() {
     delete impl_->activeSampler;
     impl_->activeSampler = nullptr;
     impl_->sampleCount=0;
+    impl_->sampleBytes=0;
     impl_->sampleOwners.clear();
 }
 
@@ -779,7 +782,8 @@ bool AudioEngine::loadInstrumentSample(const char* timbre,int rootNote,int lowNo
         float gain,int loopStart,int loopEnd,const float* mono,int length,int sampleRate) {
     if(!mono||length<256||sampleRate<8000||sampleRate>192000||length>sampleRate*10) return false;
     std::lock_guard<std::mutex> sampleLock(impl_->sampleMutex);
-    if(impl_->sampleOwners.size()>=kMaxSamples) return false;
+    const size_t allocationBytes=static_cast<size_t>(length)*sizeof(float);
+    if(impl_->sampleOwners.size()>=kMaxSamples || impl_->sampleBytes+allocationBytes>kMaxSampleBytes) return false;
     std::unique_ptr<SampleData> data(new(std::nothrow) SampleData());
     if(!data) return false;
     try{ data->mono.assign(mono,mono+length); }catch(...){ return false; }
@@ -797,9 +801,10 @@ bool AudioEngine::loadInstrumentSample(const char* timbre,int rootNote,int lowNo
     e.zone.minVelocity=clampi(minVelocity,1,127); e.zone.maxVelocity=clampi(maxVelocity,1,127);
     e.zone.gain=clampf(gain,0,2); e.zone.loopStart=loopStart; e.zone.loopEnd=loopEnd;
     SampleData* raw=data.get();
-    impl_->sampleOwners.push_back(std::move(data));
+    try { impl_->sampleOwners.push_back(std::move(data)); } catch (...) { return false; }
+    impl_->sampleBytes+=allocationBytes;
     e.zone.sample=raw;
-    if(!impl_->push(e)){impl_->sampleOwners.pop_back();return false;}
+    if(!impl_->push(e)){impl_->sampleBytes-=allocationBytes;impl_->sampleOwners.pop_back();return false;}
     return true;
 }
 bool AudioEngine::loadSample(int keyHash,const float* mono,int length,int sampleRate) {
@@ -812,9 +817,10 @@ bool AudioEngine::loadSample(int keyHash,const float* mono,int length,int sample
     data->keyHash=keyHash; data->sampleRate=sampleRate;
     Event e{}; e.type=EventType::LoadSample;
     SampleData* raw=data.get();
-    impl_->sampleOwners.push_back(std::move(data));
+    try { impl_->sampleOwners.push_back(std::move(data)); } catch (...) { return false; }
+    impl_->sampleBytes+=allocationBytes;
     e.sample=raw;
-    if(!impl_->push(e)){impl_->sampleOwners.pop_back();return false;}
+    if(!impl_->push(e)){impl_->sampleBytes-=allocationBytes;impl_->sampleOwners.pop_back();return false;}
     return true;
 }
 bool AudioEngine::playSample(int keyHash,float volume,float rate,float pan) {
@@ -822,6 +828,8 @@ bool AudioEngine::playSample(int keyHash,float volume,float rate,float pan) {
     return impl_->push(e);
 }
 void AudioEngine::startRecording() {
+    impl_->recording.store(false,std::memory_order_release);
+    while(impl_->renderActive.load(std::memory_order_acquire)!=0) std::this_thread::yield();
     try {
         std::vector<int16_t> fresh(static_cast<size_t>(180)*kSampleRate*2u,0);
         impl_->recordBuffer.swap(fresh);

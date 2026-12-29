@@ -92,6 +92,10 @@ final class PadStageRamController {
     }
 
     boolean start(byte[] image, MidiInputPort keyboardInput) {
+        if (!PadStageRamLoader.isRamUploadEnabled()) {
+            publish("Bloqueado por segurança: nenhuma solicitação de bootloader foi enviada ao SMK-37.", 0, true, false);
+            return false;
+        }
         if (closed) return false;
         if (keyboardInput == null) {
             publish("Conecte o SMK-37 Pro por USB MIDI antes de carregar o firmware.", 0, true, false);

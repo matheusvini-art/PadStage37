@@ -34,7 +34,9 @@ int screen_blit(unsigned x, unsigned y, unsigned width, unsigned height,
         swapped_band[i] = (uint16_t)((value << 8) | (value >> 8));
     }
 
+#if !defined(PS37_HOST_TEST)
     __asm__ volatile("ssync; csync" ::: "memory");
+#endif
     st7789_set_window((uint16_t)x, (uint16_t)y,
                       (uint16_t)(x + width - 1U),
                       (uint16_t)(y + height - 1U));

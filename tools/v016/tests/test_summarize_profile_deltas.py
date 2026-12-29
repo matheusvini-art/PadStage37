@@ -14,23 +14,23 @@ with tempfile.TemporaryDirectory() as tmp:
     profiles = root / "profiles"
     profiles.mkdir()
     dis.write_text(
-        "02000120: 00 00 00 00\\tcall : 02000140 >\\n"
-        "02000140: 00 00 00 00\\tmov r0, [r1]\\n"
-        "02000144: 00 00 00 00\\tcall : 02000200 >\\n"
-        "02000200: 00 00 00 00\\t[r0] = r1\\n",
+        "02000120: 00 00 00 00\tcall : 02000140 >\n"
+        "02000140: 00 00 00 00\tmov r0, [r1]\n"
+        "02000144: 00 00 00 00\tcall : 02000200 >\n"
+        "02000200: 00 00 00 00\t[r0] = r1\n",
         encoding="utf-8",
     )
     (profiles / "baseline.prof").write_text(
-        "0 0x02000144 10\\n0 0x02000200 20\\n1 0x01C00000 99\\n",
+        "0 0x02000144 10\n0 0x02000200 20\n1 0x01C00000 99\n",
         encoding="utf-8",
     )
     (profiles / "cable-0.prof").write_text(
-        "0 0x02000144 15\\n0 0x02000200 18\\n1 0x01C00000 99\\n",
+        "0 0x02000144 15\n0 0x02000200 18\n1 0x01C00000 99\n",
         encoding="utf-8",
     )
     for name in ("cable-1", "cable-2"):
         (profiles / f"{name}.prof").write_text(
-            "0 0x02000144 10\\n0 0x02000200 20\\n",
+            "0 0x02000144 10\n0 0x02000200 20\n",
             encoding="utf-8",
         )
     result = module.summarize(dis,profiles,top_n=5)

@@ -56,6 +56,8 @@ jobs:
           cp icon.svg "$RUNNER_TEMP/padstage-icon.svg"
           cp manifest.json "$RUNNER_TEMP/padstage-manifest.json"
           cp app/src/main/res/drawable/icon.xml "$RUNNER_TEMP/padstage-android-icon.xml"
+          cp app/src/main/java/com/padstage/app/MainActivity.java "$RUNNER_TEMP/padstage-mainactivity.java"
+          cp app/src/main/java/com/padstage/app/PadStageLinkProtocol.java "$RUNNER_TEMP/padstage-link-protocol.java"
           rsync -a "$RUNNER_TEMP/padstage-v10/padstage_v10/" ./
           cp "$RUNNER_TEMP/padstage-root-build.gradle" build.gradle
           cp "$RUNNER_TEMP/padstage-design.css" design.css
@@ -69,6 +71,8 @@ jobs:
           cp "$RUNNER_TEMP/padstage-icon.svg" icon.svg
           cp "$RUNNER_TEMP/padstage-manifest.json" manifest.json
           cp "$RUNNER_TEMP/padstage-android-icon.xml" app/src/main/res/drawable/icon.xml
+          cp "$RUNNER_TEMP/padstage-mainactivity.java" app/src/main/java/com/padstage/app/MainActivity.java
+          cp "$RUNNER_TEMP/padstage-link-protocol.java" app/src/main/java/com/padstage/app/PadStageLinkProtocol.java
 
       - name: Corrigir tipos Java para compilação Android
         run: |
@@ -154,9 +158,16 @@ jobs:
               source = source.replace(old_route, new_route)
           elif new_route not in source:
               raise SystemExit("Não encontrei o teste da rota USB Audio.")
-          midi_start = source.index("port.connect(new MidiReceiver()")
-          catch_pos = source.index("catch (IOException e)", midi_start)
-          source = source[:catch_pos] + source[catch_pos:].replace("catch (IOException e)", "catch (RuntimeException e)", 1)
+          if "port.connect(new MidiReceiver()" in source:
+              midi_start = source.index("port.connect(new MidiReceiver()")
+              catch_pos = source.index("catch (IOException e)", midi_start)
+              source = source[:catch_pos] + source[catch_pos:].replace("catch (IOException e)", "catch (RuntimeException e)", 1)
+          elif "port.connect(new DeviceMidiReceiver(" not in source:
+              raise SystemExit("Não encontrei o receptor MIDI antigo nem o novo receptor RAM.")
+          # DeviceMidiReceiver only parses received MIDI/SysEx. Its callbacks do
+          # not throw IOException; Android MIDI output-port sends are performed
+          # through MidiInputPort in the heartbeat timer and retain their own
+          # IOException handling.
           activity.write_text(source)
 
           manifest = Path("app/src/main/AndroidManifest.xml")

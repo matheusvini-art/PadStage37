@@ -184,7 +184,7 @@ assert.ok(responsive.includes('max-aspect-ratio') && responsive.includes('orient
 
 
 /* Signal-path separation: the MIDI input status must never absorb audio state. */
-assert.ok(ui.includes("$('status').textContent=message;"), 'O estado da entrada MIDI precisa exibir apenas a mensagem MIDI.');
+assert.ok(ui.includes("$('status').textContent=midiStatusMessage;"), 'O estado da entrada MIDI precisa exibir apenas a mensagem MIDI armazenada.');
 assert.ok(ui.includes("audioChip.dataset.state='error'"), 'Falhas de áudio devem aparecer no indicador de saída.');
 assert.ok(ui.includes("audioChip.setAttribute('aria-label',audioChip.title)"), 'O estado/rota de áudio precisa ser acessível.');
 assert.ok(!ui.includes("message+' · '+audio"), 'Não misturar mensagens de entrada MIDI com estado da saída de áudio.');

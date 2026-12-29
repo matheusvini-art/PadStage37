@@ -57,6 +57,7 @@ jobs:
           cp icon.svg "$RUNNER_TEMP/padstage-icon.svg"
           cp manifest.json "$RUNNER_TEMP/padstage-manifest.json"
           cp sw.js "$RUNNER_TEMP/padstage-sw.js"
+          cp scripts/quality-gates.mjs "$RUNNER_TEMP/padstage-quality-gates.mjs"
           cp app/src/main/res/drawable/icon.xml "$RUNNER_TEMP/padstage-android-icon.xml"
           rsync -a "$RUNNER_TEMP/padstage-v10/padstage_v10/" ./
           cp "$RUNNER_TEMP/padstage-root-build.gradle" build.gradle
@@ -73,6 +74,8 @@ jobs:
           cp "$RUNNER_TEMP/padstage-icon.svg" icon.svg
           cp "$RUNNER_TEMP/padstage-manifest.json" manifest.json
           cp "$RUNNER_TEMP/padstage-sw.js" sw.js
+          mkdir -p scripts
+          cp "$RUNNER_TEMP/padstage-quality-gates.mjs" scripts/quality-gates.mjs
           cp "$RUNNER_TEMP/padstage-android-icon.xml" app/src/main/res/drawable/icon.xml
 
       - name: Corrigir tipos Java para compilação Android

@@ -108,8 +108,8 @@ jobs:
               path = Path(f"artifacts/{name}.log")
               log = path.read_text(errors="replace")
               traces = re.findall(r"PADSTAGE_PC_TRACE[^\r\n]*", log)
-              usb_out = re.findall(r"usb out:\\s+(.+)", log)
-              usb_in = re.findall(r"usb in:\\s+(.+)", log)
+              usb_out = re.findall(r"usb out:\s+(.+)", log)
+              usb_in = re.findall(r"usb in:\s+(.+)", log)
               result["sessions"][name] = {
                   "target_pc_trace_count": len(traces),
                   "target_pc_traces": traces,
@@ -118,7 +118,7 @@ jobs:
                   "identity_response_observed": any("00 32 45" in x for x in usb_in),
               }
           Path("artifacts/targeted-usb-trace-summary.json").write_text(
-              json.dumps(result,indent=2) + "\\n")
+              json.dumps(result,indent=2) + "\n")
           print(json.dumps(result,indent=2))
           PY
           for f in baseline cable-0 cable-1 cable-2; do

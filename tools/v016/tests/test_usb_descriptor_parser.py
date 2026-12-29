@@ -1,7 +1,7 @@
 import importlib.util
 from pathlib import Path
 
-module_path = Path(__file__).with_name("analyze_stock_v016_usb_descriptors.py")
+module_path = Path(__file__).resolve().parents[1] / "analyze_stock_v016_usb_descriptors.py"
 spec = importlib.util.spec_from_file_location("usb_desc", module_path)
 mod = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(mod)

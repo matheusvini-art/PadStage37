@@ -7,6 +7,8 @@
 #include <array>
 #include <atomic>
 #include <cmath>
+#include <chrono>
+#include <cstdio>
 #include <cstring>
 #include <limits>
 #include <new>
@@ -175,7 +177,7 @@ struct MirrorRing {
     alignas(64) std::atomic<uint64_t> readFrame{0};
     std::atomic<uint64_t> underruns{0}, overruns{0};
     double readPosition = 0.0;
-    float correction = 1.0f;
+    std::atomic<float> correction{1.0f};
     uint64_t targetFrames = 768;
 };
 } // namespace
@@ -195,6 +197,7 @@ struct AudioEngine::Impl {
     std::atomic<SamplerState*> pendingSampler{nullptr}, retiredSampler{nullptr};
     SamplerState* activeSampler = nullptr; // audio thread only
     std::mutex samplerMutex;
+    std::mutex sampleMutex;
     std::vector<std::unique_ptr<SampleData>> sampleOwners; // control thread; freed only after audio stops
     SampleData* samples[kMaxSamples]{};
     int sampleCount = 0;
@@ -613,7 +616,6 @@ struct AudioEngine::Impl {
         recordSamplesWritten.store(pos+2,std::memory_order_relaxed);
     }
 
-    uint32_t noiseState = 0x1234567u;
 };
 
 AudioEngine::AudioEngine() : impl_(new Impl()) {}
@@ -623,8 +625,8 @@ AudioEngine::~AudioEngine() {
     delete impl_->pendingSampler.exchange(nullptr);
     delete impl_->activeSampler;
     impl_->activeSampler = nullptr;
-    for (int i=0;i<impl_->sampleCount;i++) delete impl_->samples[i];
     impl_->sampleCount=0;
+    impl_->sampleOwners.clear();
 }
 
 bool AudioEngine::loadSfz(const char* path) {
@@ -747,7 +749,9 @@ bool AudioEngine::enqueueStopAll() { Event e{}; e.type=EventType::StopAll; retur
 
 bool AudioEngine::loadInstrumentSample(const char* timbre,int rootNote,int lowNote,int highNote,int minVelocity,int maxVelocity,
         float gain,int loopStart,int loopEnd,const float* mono,int length,int sampleRate) {
-    if(!mono||length<256||length>sampleRate*10||sampleRate<8000||sampleRate>192000||impl_->sampleOwners.size()>=kMaxSamples) return false;
+    if(!mono||length<256||sampleRate<8000||sampleRate>192000||length>sampleRate*10) return false;
+    std::lock_guard<std::mutex> sampleLock(impl_->sampleMutex);
+    if(impl_->sampleOwners.size()>=kMaxSamples) return false;
     std::unique_ptr<SampleData> data(new(std::nothrow) SampleData());
     if(!data) return false;
     try{ data->mono.assign(mono,mono+length); }catch(...){ return false; }
@@ -764,19 +768,25 @@ bool AudioEngine::loadInstrumentSample(const char* timbre,int rootNote,int lowNo
     e.zone.low=clampi(lowNote,0,127); e.zone.high=clampi(highNote,0,127);
     e.zone.minVelocity=clampi(minVelocity,1,127); e.zone.maxVelocity=clampi(maxVelocity,1,127);
     e.zone.gain=clampf(gain,0,2); e.zone.loopStart=loopStart; e.zone.loopEnd=loopEnd;
-    if(!impl_->push(e)) return false;
+    SampleData* raw=data.get();
     impl_->sampleOwners.push_back(std::move(data));
+    e.zone.sample=raw;
+    if(!impl_->push(e)){impl_->sampleOwners.pop_back();return false;}
     return true;
 }
 bool AudioEngine::loadSample(int keyHash,const float* mono,int length,int sampleRate) {
-    if(!mono||length<=0||length>sampleRate*10||sampleRate<8000||sampleRate>192000||impl_->sampleOwners.size()>=kMaxSamples) return false;
+    if(!mono||length<=0||sampleRate<8000||sampleRate>192000||length>sampleRate*10) return false;
+    std::lock_guard<std::mutex> sampleLock(impl_->sampleMutex);
+    if(impl_->sampleOwners.size()>=kMaxSamples) return false;
     std::unique_ptr<SampleData> data(new(std::nothrow) SampleData());
     if(!data) return false;
     try{ data->mono.assign(mono,mono+length); }catch(...){return false;}
     data->keyHash=keyHash; data->sampleRate=sampleRate;
-    Event e{}; e.type=EventType::LoadSample; e.sample=data.get();
-    if(!impl_->push(e)) return false;
+    Event e{}; e.type=EventType::LoadSample;
+    SampleData* raw=data.get();
     impl_->sampleOwners.push_back(std::move(data));
+    e.sample=raw;
+    if(!impl_->push(e)){impl_->sampleOwners.pop_back();return false;}
     return true;
 }
 bool AudioEngine::playSample(int keyHash,float volume,float rate,float pan) {
@@ -810,7 +820,8 @@ std::vector<uint8_t> AudioEngine::stopRecordingWav() {
 
 void AudioEngine::render(float* out,int frames) noexcept {
     if(!out||frames<=0) return;
-    if(frames>kMaxBlockFrames){std::fill(out,out+frames*2,0.0f);renderUnderruns_.fetch_add(1);return;}
+    if(frames>kMaxBlockFrames){std::fill(out,out+frames*2,0.0f);impl_->renderUnderruns.fetch_add(1);return;}
+    const uint64_t renderStarted=nowNs();
     impl_->renderActive.fetch_add(1,std::memory_order_acq_rel);
     impl_->maybeSwapSampler();
     Event event{};
@@ -851,7 +862,7 @@ void AudioEngine::render(float* out,int frames) noexcept {
         impl_->midStateL+=.19f*(inL-impl_->midStateL);impl_->midStateR+=.19f*(inR-impl_->midStateR);
         float bandL=impl_->lowStateL*lowG+(impl_->midStateL-impl_->lowStateL)*midG+(inL-impl_->midStateL)*highG;
         float bandR=impl_->lowStateR*lowG+(impl_->midStateR-impl_->lowStateR)*midG+(inR-impl_->midStateR)*highG;
-        int read=(impl_->delayIndex-delaySamples+static_cast<int>(impl_->delayL?0:0));
+        int read=(impl_->delayIndex-delaySamples);
         if(read<0)read+=kSampleRate*2;
         float dL=impl_->delayL[read],dR=impl_->delayR[read];
         impl_->delayL[impl_->delayIndex]=bandL+dL*impl_->mix.feedback;
@@ -888,10 +899,16 @@ void AudioEngine::render(float* out,int frames) noexcept {
         rms+=(oL*oL+oR*oR)*.5f;
         impl_->recordFrame(oL,oR);
     }
-    meterPeak_.store(peak,std::memory_order_relaxed);
-    meterRms_.store(std::sqrt(rms/std::max(1,frames)),std::memory_order_relaxed);
+    impl_->meterPeak.store(peak,std::memory_order_relaxed);
+    impl_->meterRms.store(std::sqrt(rms/std::max(1,frames)),std::memory_order_relaxed);
     int active=0;for(auto& v:impl_->voices)if(v.active)++active;
-    activeVoices_.store(active+(impl_->activeSampler?sfizz_get_num_active_voices(impl_->activeSampler->sfz):0),std::memory_order_relaxed);
+    if(impl_->activeSampler && impl_->activeSampler->kind==SamplerKind::Sf2) active += fluid_synth_get_active_voice_count(impl_->activeSampler->fluid);
+    else if(impl_->activeSampler && impl_->activeSampler->kind==SamplerKind::Sfz) active += sfizz_get_num_active_voices(impl_->activeSampler->sfz);
+    impl_->activeVoices.store(active,std::memory_order_relaxed);
+    uint64_t renderElapsed=nowNs()-renderStarted;
+    uint64_t renderCursor=impl_->renderLatencyCursor.fetch_add(1,std::memory_order_relaxed);
+    impl_->renderLatency[renderCursor&511u].store(renderElapsed,std::memory_order_relaxed);
+    impl_->renderLatencyCount.fetch_add(1,std::memory_order_relaxed);
     if(impl_->mirrorOn.load(std::memory_order_relaxed)){
         uint64_t write=impl_->mirror.writeFrame.load(std::memory_order_relaxed);
         uint64_t read=impl_->mirror.readFrame.load(std::memory_order_acquire);
@@ -919,7 +936,9 @@ void AudioEngine::renderMirror(float* out,int frames) noexcept {
     uint64_t queued=write>read?write-read:0;
     const double target=static_cast<double>(impl_->mirror.targetFrames);
     double error=static_cast<double>(queued)-target;
-    impl_->mirror.correction=clampf(impl_->mirror.correction+static_cast<float>(error*0.00000008),.9995f,1.0005f);
+    float correction=impl_->mirror.correction.load(std::memory_order_relaxed);
+    correction=clampf(correction+static_cast<float>(error*0.00000008),.9995f,1.0005f);
+    impl_->mirror.correction.store(correction,std::memory_order_relaxed);
     double position=static_cast<double>(read);
     for(int i=0;i<frames;i++){
         write=impl_->mirror.writeFrame.load(std::memory_order_acquire);
@@ -933,7 +952,7 @@ void AudioEngine::renderMirror(float* out,int frames) noexcept {
         size_t a=base%kMirrorCapacity,b=(base+1)%kMirrorCapacity;
         out[i*2]=impl_->mirror.data[a*2]*(1-frac)+impl_->mirror.data[b*2]*frac;
         out[i*2+1]=impl_->mirror.data[a*2+1]*(1-frac)+impl_->mirror.data[b*2+1]*frac;
-        position+=impl_->mirror.correction;
+        position+=correction;
     }
     impl_->mirror.readPosition=position;
     impl_->mirror.readFrame.store(static_cast<uint64_t>(position),std::memory_order_release);
@@ -950,7 +969,7 @@ void AudioEngine::resetMirror() noexcept {
     uint64_t write=impl_->mirror.writeFrame.load(std::memory_order_acquire);
     impl_->mirror.readFrame.store(write,std::memory_order_release);
     impl_->mirror.readPosition=static_cast<double>(write);
-    impl_->mirror.correction=1.0f;
+    impl_->mirror.correction.store(1.0f,std::memory_order_relaxed);
 }
 void AudioEngine::setMirrorEnabled(bool enabled) noexcept { impl_->mirrorOn.store(enabled,std::memory_order_release); if(enabled)resetMirror(); }
 bool AudioEngine::mirrorEnabled() const noexcept {return impl_->mirrorOn.load(std::memory_order_acquire);}
@@ -966,11 +985,20 @@ uint64_t AudioEngine::midiQueueOverflows() const noexcept {return impl_->midiOve
 uint64_t AudioEngine::renderUnderruns() const noexcept {return impl_->renderUnderruns.load(std::memory_order_relaxed);}
 uint64_t AudioEngine::mirrorUnderruns() const noexcept {return impl_->mirror.underruns.load(std::memory_order_relaxed);}
 uint64_t AudioEngine::mirrorOverruns() const noexcept {return impl_->mirror.overruns.load(std::memory_order_relaxed);}
-double AudioEngine::midiP50Ms() const noexcept {return 0.0;}
-double AudioEngine::midiP95Ms() const noexcept {return 0.0;}
-double AudioEngine::midiP99Ms() const noexcept {return 0.0;}
-double AudioEngine::renderP95Ms() const noexcept {return 0.0;}
-double AudioEngine::mirrorDriftPpm() const noexcept {return (impl_->mirror.correction-1.0f)*1000000.0;}
+double percentile(const std::atomic<uint64_t>* values, size_t capacity, uint64_t count, double p) noexcept {
+    size_t n=static_cast<size_t>(std::min<uint64_t>(count,capacity));
+    if(n==0)return 0.0;
+    std::array<uint64_t,512> copy{};
+    for(size_t i=0;i<n;i++)copy[i]=values[i].load(std::memory_order_relaxed);
+    std::sort(copy.begin(),copy.begin()+static_cast<ptrdiff_t>(n));
+    size_t index=std::min(n-1,static_cast<size_t>(std::ceil(p*n)-1));
+    return static_cast<double>(copy[index])/1000000.0;
+}
+double AudioEngine::midiP50Ms() const noexcept {return percentile(impl_->midiLatency,256,impl_->midiLatencyCount.load(),.50);}
+double AudioEngine::midiP95Ms() const noexcept {return percentile(impl_->midiLatency,256,impl_->midiLatencyCount.load(),.95);}
+double AudioEngine::midiP99Ms() const noexcept {return percentile(impl_->midiLatency,256,impl_->midiLatencyCount.load(),.99);}
+double AudioEngine::renderP95Ms() const noexcept {return percentile(impl_->renderLatency,512,impl_->renderLatencyCount.load(),.95);}
+double AudioEngine::mirrorDriftPpm() const noexcept {return (impl_->mirror.correction.load(std::memory_order_relaxed)-1.0f)*1000000.0;}
 int AudioEngine::samplerKind() const noexcept {return impl_->samplerKindPublished.load(std::memory_order_acquire);}
 const char* AudioEngine::samplerName() const noexcept {switch(samplerKind()){case 1:return "sfizz/SFZ";case 2:return "FluidSynth/SF2-SF3";default:return "Native synth";}}
 std::string AudioEngine::diagnostics(int mainRouteId,int mirrorRouteId,int mainXruns,int mirrorXruns,int mainBufferFrames,int mirrorBufferFrames) const {

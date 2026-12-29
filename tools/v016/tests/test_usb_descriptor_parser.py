@@ -6,35 +6,47 @@ spec = importlib.util.spec_from_file_location("usb_desc", module_path)
 mod = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(mod)
 
-# Composite configuration fixture: audio-control and MIDI-streaming interfaces.
+# Composite descriptor fixture with USB MIDI 1.0 class-specific jacks and endpoint associations.
 cfg = [
-    9, 2, 45, 0, 2, 1, 0, 0x80, 50,
+    9, 2, 77, 0, 2, 1, 0, 0x80, 50,
     9, 4, 0, 0, 0, 1, 1, 0, 0,
     9, 4, 1, 0, 2, 1, 3, 0, 0,
+    7, 0x24, 0x01, 0x00, 0x01, 23, 0,
+    6, 0x24, 0x02, 0x01, 1, 0,
+    9, 0x24, 0x03, 0x01, 2, 1, 1, 1, 0,
     9, 5, 0x01, 2, 64, 0, 0, 0, 0,
-    9, 5, 0x81, 2, 64, 0, 0, 0, 0
+    5, 0x25, 0x01, 1, 1,
+    9, 5, 0x81, 2, 64, 0, 0, 0, 0,
+    5, 0x25, 0x01, 1, 2
 ]
 parsed = mod.parse_descriptors(cfg)
 assert parsed["interface_count"] == 2
-assert parsed["interfaces"][1]["class"] == 1
-assert parsed["interfaces"][1]["subclass"] == 3
-assert parsed["interfaces"][1]["endpoints"][0]["direction"] == "OUT"
-assert parsed["interfaces"][1]["endpoints"][0]["transfer_type"] == "bulk"
-assert parsed["interfaces"][1]["endpoints"][1]["direction"] == "IN"
-assert parsed["interfaces"][1]["endpoints"][1]["transfer_type"] == "bulk"
+assert parsed["total_length"] == 77
+midi = parsed["midi_streaming_interfaces"][0]
+assert midi["number"] == 1
+assert midi["header"]["class_specific_total_length"] == 23
+assert midi["in_jacks"] == [{"jack_type": "embedded", "jack_id": 1, "string_index": 0}]
+assert midi["out_jacks"][0]["jack_id"] == 2
+assert midi["out_jacks"][0]["source_pins"] == [{"source_jack_id": 1, "source_pin": 1}]
+assert midi["endpoints"][0]["direction"] == "OUT"
+assert midi["endpoints"][0]["transfer_type"] == "bulk"
+assert midi["endpoints"][0]["embedded_jack_ids"] == [1]
+assert midi["endpoints"][1]["direction"] == "IN"
+assert midi["endpoints"][1]["embedded_jack_ids"] == [2]
+assert parsed["interfaces"][1]["class_specific_descriptors"][0]["raw"] == [
+    "0x07", "0x24", "0x01", "0x00", "0x01", "0x17", "0x00"
+]
 
-device = [18,1,0x10,1,0,0,0,64,0x34,0x12,0x78,0x56,0,1,1,2,0,1]
-log = (
-    mod.DEVICE_MARKER + repr(device) + "\n" +
-    mod.CONFIG_MARKER + repr(cfg) + "\n"
-)
+device = [18, 1, 0x10, 1, 0, 0, 0, 64, 0x53, 0x43, 0x4B, 0xB6, 0, 1, 1, 2, 0, 1]
+log = mod.DEVICE_MARKER + repr(device) + "\n" + mod.CONFIG_MARKER + repr(cfg) + "\n"
 out = mod.parse_log(log)
-assert out["device"]["vid"] == "1234"
-assert out["device"]["pid"] == "5678"
-assert out["configuration"]["total_length"] == 45
+assert out["device"]["vid"] == "4353"
+assert out["device"]["pid"] == "B64B"
+assert out["configuration"]["total_length"] == 77
+assert out["configuration_raw"][1] == "0x02"
 
 bad = cfg[:]
-bad[2] = 40
+bad[2] = 76
 try:
     mod.parse_descriptors(bad)
 except ValueError as exc:
@@ -49,4 +61,4 @@ except ValueError as exc:
 else:
     raise AssertionError("missing marker accepted")
 
-print("Stock V016 USB descriptor parser tests passed.")
+print("Stock V016 USB descriptor and MIDI jack topology parser tests passed.")

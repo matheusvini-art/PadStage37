@@ -440,3 +440,474 @@ body[data-page="Ajustes"] .midi-input-settings{display:none}
   }
 }
 
+
+
+
+/* PadStage 37 — premium visual system, preserving the graphite + amber identity. */
+:root {
+  --ps-bg: #090d12;
+  --ps-surface: #111821;
+  --ps-surface-raised: #17212c;
+  --ps-surface-soft: #1b2734;
+  --ps-line: rgba(164, 181, 202, .14);
+  --ps-line-strong: rgba(164, 181, 202, .22);
+  --ps-accent: #f2b451;
+  --ps-accent-soft: #ffd58a;
+  --ps-text: #f3f6fa;
+  --ps-muted: #93a1b2;
+  --ps-green: #67d5a7;
+  --ps-shadow: 0 18px 48px rgba(0, 0, 0, .28);
+  --ps-radius-lg: 20px;
+  --ps-radius-md: 15px;
+}
+
+html, body {
+  background:
+    radial-gradient(ellipse at 14% -12%, rgba(242, 180, 81, .075), transparent 34rem),
+    radial-gradient(ellipse at 100% 22%, rgba(91, 125, 161, .055), transparent 36rem),
+    var(--ps-bg);
+}
+
+body {
+  color: var(--ps-text);
+  font-feature-settings: "ss01" 1, "cv11" 1;
+  -webkit-font-smoothing: antialiased;
+}
+
+.app-header {
+  border-bottom-color: var(--ps-line);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, .12);
+}
+
+.brand-name {
+  font-size: clamp(19px, 1.8vw, 23px);
+  font-weight: 880;
+  letter-spacing: -.06em;
+}
+
+.brand-name b {
+  color: var(--ps-accent);
+  text-shadow: 0 0 22px rgba(242, 180, 81, .18);
+}
+
+#status,
+#audio-state {
+  border-color: var(--ps-line-strong);
+  background: rgba(17, 24, 33, .88);
+  backdrop-filter: blur(10px);
+}
+
+#start {
+  box-shadow: 0 7px 22px rgba(242, 180, 81, .16);
+  font-weight: 850;
+}
+
+button {
+  letter-spacing: -.01em;
+}
+
+button:focus-visible,
+select:focus-visible,
+input:focus-visible,
+textarea:focus-visible {
+  outline-color: var(--ps-accent-soft);
+}
+
+main > section,
+#performance-console {
+  border-color: var(--ps-line);
+  border-radius: var(--ps-radius-lg);
+  box-shadow: var(--ps-shadow);
+}
+
+main > section {
+  background:
+    linear-gradient(145deg, rgba(25, 35, 47, .96), rgba(15, 22, 31, .98));
+}
+
+main h2 {
+  color: var(--ps-text);
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: .105em;
+}
+
+main h2:before {
+  background: linear-gradient(180deg, var(--ps-accent-soft), #d98f2d);
+  box-shadow: 0 0 12px rgba(242, 180, 81, .2);
+}
+
+.page-context {
+  border-bottom-color: var(--ps-line);
+}
+
+.page-context h2 {
+  color: var(--ps-text);
+  font-size: clamp(22px, 2.5vw, 30px);
+  letter-spacing: -.055em;
+  line-height: 1.1;
+}
+
+.page-context p {
+  max-width: 68ch;
+  color: var(--ps-muted);
+  line-height: 1.5;
+}
+
+.workspace-live {
+  border-color: rgba(103, 213, 167, .2);
+  background: rgba(103, 213, 167, .055);
+}
+
+#performance-console {
+  gap: 16px;
+  border-color: rgba(242, 180, 81, .19);
+  background:
+    linear-gradient(145deg, rgba(27, 39, 52, .98), rgba(14, 21, 30, .99) 76%);
+}
+
+.track-bar {
+  padding: 5px 3px 15px;
+  border-bottom-color: var(--ps-line);
+}
+
+.track-identity .eyebrow,
+.virtual-keyboard-title .eyebrow {
+  color: #a1adbb;
+}
+
+#song {
+  font-size: clamp(18px, 2vw, 24px);
+  letter-spacing: -.04em;
+}
+
+.bpm-chip {
+  border-color: rgba(242, 180, 81, .28);
+  background: rgba(242, 180, 81, .09);
+  box-shadow: inset 0 1px rgba(255, 255, 255, .045);
+}
+
+.knob-bank {
+  gap: 10px;
+}
+
+.knob-bank:before {
+  content: "CONTROLES PERSONALIZÁVEIS · K1–K8";
+  grid-column: 1 / -1;
+  display: block;
+  padding: 1px 2px 5px;
+  color: #a0adbc;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: .16em;
+}
+
+.knob {
+  border-color: var(--ps-line);
+  border-radius: var(--ps-radius-md);
+  background: linear-gradient(155deg, rgba(31, 44, 59, .98), rgba(16, 24, 34, .98));
+  box-shadow: inset 0 1px rgba(255, 255, 255, .045), 0 7px 18px rgba(0, 0, 0, .12);
+}
+
+.knob-id,
+.fader-name {
+  color: #b4bfcc;
+  font-weight: 900;
+}
+
+.dial-face {
+  border-color: #627286;
+  box-shadow:
+    inset 0 3px 8px rgba(255,255,255,.09),
+    inset 0 -5px 12px rgba(0,0,0,.35),
+    0 7px 16px rgba(0,0,0,.28),
+    0 0 0 4px rgba(242,180,81,.035);
+}
+
+.knob-readout,
+.fader-value {
+  color: var(--ps-accent-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.fader-bank {
+  border-color: var(--ps-line);
+  border-radius: var(--ps-radius-md);
+  background: linear-gradient(160deg, #131d28, #0e151e);
+}
+
+.fader-cell {
+  border: 1px solid rgba(164, 181, 202, .09);
+  border-radius: 13px;
+  background: linear-gradient(180deg, #1d2a38, #131c27);
+}
+
+.fader-assignment,
+.knob-assignment {
+  border-color: rgba(164, 181, 202, .2);
+  background-color: #111a25;
+  color: #e7edf4;
+  font-weight: 750;
+}
+
+.fader-learn,
+.knob-learn {
+  border-color: rgba(164, 181, 202, .16);
+  background: rgba(37, 51, 67, .9);
+  color: #d4dde7;
+  font-weight: 800;
+}
+
+.performance-deck > .drum-pad-card {
+  border-color: var(--ps-line);
+  border-radius: var(--ps-radius-md);
+  background: linear-gradient(160deg, #131d28, #0d141d);
+}
+
+.drum-pad-card h2 {
+  min-height: 36px;
+  margin-bottom: 15px;
+}
+
+#drums .pad {
+  position: relative;
+  min-height: 84px;
+  border-top: 1px solid rgba(255,255,255,.09);
+  border-right-color: color-mix(in srgb, var(--c), white 24%);
+  border-left-color: color-mix(in srgb, var(--c), white 24%);
+  border-bottom-width: 4px;
+  border-radius: 15px;
+  box-shadow: inset 0 1px rgba(255,255,255,.1), 0 8px 18px rgba(0,0,0,.2);
+  text-shadow: 0 1px 4px rgba(0,0,0,.48);
+  transition: transform .12s ease, filter .12s ease, box-shadow .12s ease;
+}
+
+#drums .pad:hover {
+  filter: brightness(1.1);
+  transform: translateY(-1px);
+}
+
+#drums .pad:active,
+#drums .pad.hit {
+  filter: brightness(1.18);
+  box-shadow: 0 0 0 2px rgba(255,255,255,.14), 0 0 24px color-mix(in srgb, var(--c), transparent 48%);
+}
+
+#drums .pad.learn {
+  outline-color: var(--ps-accent-soft);
+  box-shadow: 0 0 0 3px rgba(242,180,81,.14);
+}
+
+.continuous-pad-card,
+.midi-input-settings {
+  border-color: var(--ps-line);
+}
+
+#keys button {
+  min-height: 82px;
+  border-color: rgba(164, 181, 202, .2);
+  border-bottom-color: #53677d;
+  border-radius: 13px;
+  background: linear-gradient(155deg, #2a3a4c, #172330);
+  box-shadow: inset 0 1px rgba(255,255,255,.08), 0 6px 14px rgba(0,0,0,.12);
+}
+
+#keys button.on {
+  border-color: var(--ps-accent-soft);
+  background: linear-gradient(145deg, #ffda91, #dc9638);
+  box-shadow: 0 0 0 3px rgba(242,180,81,.11), 0 8px 20px rgba(0,0,0,.18);
+}
+
+/* Mixer: channel strips, explicit controls and a clean output meter. */
+body[data-page="Mixer"] #mix {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  align-items: stretch;
+}
+
+body[data-page="Mixer"] #mix label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+  min-height: 170px;
+  padding: 15px 10px 13px;
+  border-color: var(--ps-line);
+  border-radius: 15px;
+  background: linear-gradient(180deg, #1b2937, #111a24);
+  color: #e8edf4;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: .02em;
+  text-align: center;
+}
+
+body[data-page="Mixer"] #mix label input[type="range"] {
+  width: 30px;
+  height: 104px;
+  min-height: 92px;
+  align-self: center;
+  writing-mode: vertical-lr;
+  direction: rtl;
+  accent-color: var(--ps-accent);
+  cursor: ns-resize;
+}
+
+body[data-page="Mixer"] #mix + p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+  padding: 12px;
+  border: 1px solid var(--ps-line);
+  border-radius: 14px;
+  background: rgba(17, 24, 33, .82);
+}
+
+body[data-page="Mixer"] #mix + p button {
+  flex: 1 1 120px;
+  min-height: 42px;
+}
+
+body[data-page="Mixer"] #mix + p + p {
+  justify-content: space-between;
+  color: var(--ps-muted);
+  font-size: 10px;
+  font-weight: 800;
+}
+
+body[data-page="Mixer"] #meter {
+  height: 12px;
+  margin-top: 8px;
+  border-color: var(--ps-line-strong);
+  background: #080d13;
+}
+
+body[data-page="Mixer"] #meter i {
+  box-shadow: 0 0 12px rgba(103, 213, 167, .2);
+}
+
+/* Library and settings receive the same card language and calmer spacing. */
+.repertoire-card,
+.sound-settings-card,
+.orientation-settings-card {
+  border-color: var(--ps-line);
+  border-radius: var(--ps-radius-lg);
+  background: linear-gradient(150deg, rgba(25, 36, 49, .98), rgba(15, 22, 31, .98));
+  box-shadow: var(--ps-shadow);
+}
+
+.repertoire-card .repertoire-search {
+  min-height: 48px;
+  padding-inline: 15px;
+  border-color: var(--ps-line-strong);
+  border-radius: 13px;
+  background: #0f1721;
+}
+
+.repertoire-list {
+  gap: 9px;
+  max-height: 480px;
+  scrollbar-color: #42536a transparent;
+}
+
+.repertoire-list > p {
+  align-items: center;
+  border-color: var(--ps-line);
+  border-radius: 13px;
+  background: linear-gradient(120deg, #182431, #111a24);
+  box-shadow: inset 0 1px rgba(255,255,255,.025);
+}
+
+.repertoire-list > p button {
+  min-height: 40px;
+  border-color: rgba(164,181,202,.14);
+  border-radius: 10px;
+  font-size: 10px;
+}
+
+.repertoire-list > p button:first-child {
+  color: #f4f6fa;
+  font-size: 11px;
+  font-weight: 850;
+}
+
+.repertoire-card textarea {
+  min-height: 92px;
+  border-color: var(--ps-line-strong);
+  border-radius: 13px;
+  background: #0f1721;
+  line-height: 1.5;
+}
+
+.sound-settings-card {
+  gap: 8px 14px;
+  padding: clamp(14px, 1.8vw, 22px);
+}
+
+.sound-settings-card label {
+  min-width: 0;
+  min-height: 54px;
+  align-items: center;
+  border-color: var(--ps-line);
+  border-radius: 12px;
+  background: rgba(15, 23, 33, .82);
+  color: #dce5ee;
+  font-size: 11px;
+  font-weight: 750;
+}
+
+.sound-settings-card input[type="range"] {
+  accent-color: var(--ps-accent);
+}
+
+.midi-input-settings label {
+  min-height: 50px;
+  border-color: var(--ps-line);
+  border-radius: 12px;
+  background: rgba(15, 23, 33, .82);
+}
+
+.orientation-settings-card {
+  box-shadow: none;
+}
+
+dialog {
+  border-color: var(--ps-line-strong);
+  border-radius: 22px;
+  background: linear-gradient(150deg, #1a2633, #111923);
+  box-shadow: 0 28px 90px rgba(0,0,0,.72);
+}
+
+nav {
+  border-color: var(--ps-line-strong);
+  background: rgba(14, 21, 30, .94);
+  box-shadow: 0 16px 42px rgba(0,0,0,.48), inset 0 1px rgba(255,255,255,.04);
+}
+
+nav button {
+  color: #a9b5c4;
+  transition: background .16s ease, color .16s ease;
+}
+
+nav button.on {
+  background: linear-gradient(135deg, #ffda91, #e4a03f);
+  color: #24190c;
+  box-shadow: 0 5px 16px rgba(242,180,81,.15);
+}
+
+@media (hover: none) {
+  #drums .pad:hover {
+    transform: none;
+    filter: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #drums .pad,
+  nav button {
+    transition: none !important;
+  }
+}

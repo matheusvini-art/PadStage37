@@ -1,18 +1,6 @@
 name: PadStage37 Visual RAM Firmware
 
 on:
-  push:
-    branches: [feature/ram-screen-heartbeat]
-    paths:
-      - "firmware/ram-link/**"
-      - "tools/build_padstage37_ram.sh"
-      - ".github/workflows/ram-firmware.yml"
-  pull_request:
-    branches: [main]
-    paths:
-      - "firmware/ram-link/**"
-      - "tools/build_padstage37_ram.sh"
-      - ".github/workflows/ram-firmware.yml"
   workflow_dispatch:
 
 permissions:

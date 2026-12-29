@@ -86,12 +86,24 @@ const midiHeading=box.querySelector('h2');if(midiHeading)midiHeading.textContent
 });
 const deck=div('performance-deck',faderPanel,padsSection);
 quick.hidden=true;lb.hidden=true;st.hidden=true;
-const tools=div('play-tools',
-  action('Tap tempo',()=>tap.click()),
-  action('Metrônomo',()=>$('metro').click()),
-  action('Gravar loop',()=>$('recb').click()),
-  action('Parar tudo',()=>$('panic').click(),'danger-action')
+const executionActions=div('play-tools-group',
+  div('play-tools-heading',el('span',{className:'eyebrow',textContent:'EXECUÇÃO'})),
+  div('play-tools-actions',
+    action('Tap tempo',()=>tap.click()),
+    action('Metrônomo',()=>$('metro').click()),
+    action('Gravar loop',()=>$('recb').click()),
+    action('Parar tudo',()=>$('panic').click(),'danger-action')
+  )
 );
+const stageActions=div('play-tools-group',
+  div('play-tools-heading',el('span',{className:'eyebrow',textContent:'CONTROLES DE PALCO'})),
+  div('play-tools-actions',
+    action('Modo palco',()=>$('stage').click(),'stage-action'),
+    action('Editar pads',()=>$('edit').click(),'utility-action'),
+    action('MIDI Learn',()=>$('learn').click(),'utility-action')
+  )
+);
+const tools=div('play-tools',executionActions,stageActions);
 const virtualKeyboardSection=div('virtual-keyboard-section',
   div('virtual-keyboard-heading',
     div('virtual-keyboard-title',el('span',{className:'eyebrow',textContent:'PERFORMANCE INPUT'}),el('strong',{textContent:'Teclado virtual'})),
@@ -190,6 +202,44 @@ const pageMeta={
   Músicas:['Repertório','Músicas, sets, anotações e cópias de segurança.'],
   Ajustes:['Configurações','Som, teclado, diagnóstico e preferências.']
 };
+const UI_PREFERENCES_KEY='padstage-ui-preferences';
+const uiPreferences=load(UI_PREFERENCES_KEY)||{};
+const validOrientations=new Set(['auto','portrait','landscape']);
+const orientationSelect=el('select',{id:'orientation-mode','aria-label':'Orientação da tela'});
+orientationSelect.append(
+  new Option('Automática','auto'),
+  new Option('Vertical','portrait'),
+  new Option('Horizontal','landscape')
+);
+const orientationDescription=el('p',{className:'orientation-description',textContent:'Automática acompanha a rotação permitida pelo aparelho. Vertical e Horizontal fixam a posição até você alterar esta opção.'});
+const orientationCard=div('orientation-settings-card',
+  div('orientation-settings-copy',
+    el('span',{className:'eyebrow',textContent:'EXIBIÇÃO'}),
+    el('h3',{textContent:'Orientação da tela'}),
+    orientationDescription
+  ),
+  orientationSelect
+);
+cfg.append(orientationCard);
+const applyOrientationMode=mode=>{
+  const selected=validOrientations.has(mode)?mode:'auto';
+  orientationSelect.value=selected;
+  document.body.dataset.orientationPreference=selected;
+  try{
+    if(window.Android&&typeof window.Android.setOrientation==='function'){
+      window.Android.setOrientation(selected);
+    }
+  }catch(error){
+    console.warn('Não foi possível aplicar a orientação da tela',error);
+  }
+};
+applyOrientationMode(uiPreferences.orientation||'auto');
+orientationSelect.addEventListener('change',()=>{
+  uiPreferences.orientation=validOrientations.has(orientationSelect.value)?orientationSelect.value:'auto';
+  store(UI_PREFERENCES_KEY,uiPreferences);
+  applyOrientationMode(uiPreferences.orientation);
+});
+
 const pageContext=div('page-context',
   div('page-context-copy',el('span',{className:'eyebrow',textContent:'PADSTAGE 37  /  STAGE WORKSPACE'}),
     el('h2',{id:'page-title',textContent:'Performance'}),
@@ -282,10 +332,7 @@ window.__audioError=message=>{
   $('status').textContent='Falha de áudio · '+message;
   $('status').dataset.state='error';
 };
-// Stage shortcuts and explicit live controls.
-tools.append(action('Modo palco',()=>$('stage').click(),'stage-action'));
-tools.append(action('Editar pads',()=>$('edit').click(),'utility-action'));
-tools.append(action('Aprender MIDI',()=>$('learn').click(),'utility-action'));
+// Performance actions are grouped by task in the console.
 $('status').setAttribute('aria-label','Estado da conexão MIDI');
 $('status').dataset.state='info';
 $('start').textContent='Iniciar áudio';

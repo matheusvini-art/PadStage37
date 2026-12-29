@@ -16,11 +16,55 @@ env:
   KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
 
 jobs:
+  build-visual-ram:
+    name: Build screen-only Jellybean RAM image
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout PadStage37
+        uses: actions/checkout@v4
+
+      - name: Install firmware build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build python3 git curl tar
+
+      - name: Build isolated visual RAM firmware
+        run: |
+          set -euo pipefail
+          tools/build_padstage37_ram.sh "$RUNNER_TEMP/jellybean-37"
+
+      - name: Publish visual RAM image and map
+        uses: actions/upload-artifact@v4
+        with:
+          name: PadStage37-Visual-RAM-ScreenOnly
+          path: |
+            ${{ runner.temp }}/jellybean-37/build/mcu/bin/jellybean37_ram.bin
+            ${{ runner.temp }}/jellybean-37/build/mcu/bin/jellybean37_ram.elf
+            ${{ runner.temp }}/jellybean-37/build/mcu/build_stamp_ram.txt
+          if-no-files-found: error
+          retention-days: 14
+
   android:
+    needs: build-visual-ram
     runs-on: ubuntu-latest
     steps:
       - name: Baixar o repositório
         uses: actions/checkout@v4
+
+      - name: Baixar firmware visual RAM gerado nesta execução
+        uses: actions/download-artifact@v4
+        with:
+          name: PadStage37-Visual-RAM-ScreenOnly
+          path: ${{ runner.temp }}/padstage-visual-ram
+
+      - name: Conferir e preparar firmware embutido
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s "$RUNNER_TEMP/padstage-visual-ram/bin/jellybean37_ram.bin"
+          cp "$RUNNER_TEMP/padstage-visual-ram/bin/jellybean37_ram.bin" "$RUNNER_TEMP/padstage37_ram.bin"
+          sha256sum "$RUNNER_TEMP/padstage37_ram.bin"
 
       - name: Configurar JDK 17
         uses: actions/setup-java@v4
@@ -83,6 +127,8 @@ jobs:
           cp "$RUNNER_TEMP/padstage-ram-controller.java" app/src/main/java/com/padstage/app/PadStageRamController.java
           cp "$RUNNER_TEMP/padstage-ram-loader-ui.js" ram-loader-ui.js
           cp "$RUNNER_TEMP/padstage-ram-protocol-test.java" tests/java/com/padstage/app/PadStageRamProtocolTest.java
+          mkdir -p app/src/main/assets
+          cp "$RUNNER_TEMP/padstage37_ram.bin" app/src/main/assets/jellybean37_ram.bin
 
       - name: Testar watchdog de presença do firmware RAM
         shell: bash
@@ -227,13 +273,18 @@ jobs:
 
           manifest = Path("app/src/main/AndroidManifest.xml")
           manifest_source = manifest.read_text()
+          midi_feature = '<uses-feature android:name="android.software.midi" android:required="false"/>'
           usb_host_feature = '<uses-feature android:name="android.hardware.usb.host" android:required="false"/>'
+          app_pos = manifest_source.find("<application")
+          if app_pos < 0:
+              raise SystemExit("Não encontrei a tag application no AndroidManifest reconstruído.")
+          features_to_add = []
+          if midi_feature not in manifest_source:
+              features_to_add.append(midi_feature)
           if usb_host_feature not in manifest_source:
-              midi_feature = '<uses-feature android:name="android.software.midi" android:required="false"/>'
-              if midi_feature in manifest_source:
-                  manifest_source = manifest_source.replace(midi_feature, midi_feature + "\\n  " + usb_host_feature, 1)
-              else:
-                  raise SystemExit("Não encontrei a declaração da funcionalidade MIDI para adicionar USB Host.")
+              features_to_add.append(usb_host_feature)
+          if features_to_add:
+              manifest_source = manifest_source[:app_pos] + "  " + "\n  ".join(features_to_add) + "\n  " + manifest_source[app_pos:]
           old_orientation = 'android:screenOrientation="sensorLandscape"'
           new_orientation = 'android:screenOrientation="unspecified" android:resizeableActivity="true" android:windowSoftInputMode="adjustResize"'
           if old_orientation in manifest_source:

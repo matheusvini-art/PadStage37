@@ -15,11 +15,11 @@ ROOT = Path(__file__).resolve().parents[3]
 UPSTREAM_FILES = {
     "firmware/ram-link/padstage_link.h": "src/mcu/padstage37/padstage_link.h",
     "firmware/ram-link/padstage_link.c": "src/mcu/padstage37/padstage_link.c",
-    "firmware/ram-link/jieli/ps37_ram_link_adapter.c": "src/mcu/padstage37/ps37_ram_link_adapter.c",
-    "firmware/ram-link/jieli/ps37_factory_reset.c": "src/mcu/padstage37/ps37_factory_reset.c",
+    "firmware/ram-link/jieli/ps37_ram_link_adapter.c": "src/mcu/padstage37/jieli/ps37_ram_link_adapter.c",
+    "firmware/ram-link/jieli/ps37_factory_reset.c": "src/mcu/padstage37/jieli/ps37_factory_reset.c",
     "firmware/ram-link/jieli/pro_animation.c": "src/mcu/padstage37/pro_animation.c",
     "firmware/ram-link/jieli/pro_animation.h": "src/mcu/padstage37/pro_animation.h",
-    "firmware/ram-link/jieli/pro_screen_blit_adapter.c": "src/mcu/padstage37/pro_screen_blit_adapter.c",
+    "firmware/ram-link/jieli/pro_screen_blit_adapter.c": "src/mcu/padstage37/jieli/pro_screen_blit_adapter.c",
     "firmware/ram-link/jieli/ps37_screen_input.c": "src/mcu/padstage37/ps37_screen_input.c",
 }
 
@@ -43,10 +43,10 @@ def patch_cmake(path: Path) -> None:
     if(PADSTAGE37_SCREEN_ONLY)
         target_sources(jellybean37_ram.elf PRIVATE
             src/mcu/padstage37/padstage_link.c
-            src/mcu/padstage37/ps37_ram_link_adapter.c
-            src/mcu/padstage37/ps37_factory_reset.c
+            src/mcu/padstage37/jieli/ps37_ram_link_adapter.c
+            src/mcu/padstage37/jieli/ps37_factory_reset.c
             src/mcu/padstage37/pro_animation.c
-            src/mcu/padstage37/pro_screen_blit_adapter.c
+            src/mcu/padstage37/jieli/pro_screen_blit_adapter.c
             src/mcu/padstage37/ps37_screen_input.c
         )
         target_include_directories(jellybean37_ram.elf PRIVATE

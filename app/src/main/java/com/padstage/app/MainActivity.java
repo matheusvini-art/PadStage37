@@ -325,51 +325,87 @@ public class MainActivity extends Activity implements PadAudioEngine.Listener {
     private void askRamLoadConfirmation() {
         new AlertDialog.Builder(this)
                 .setTitle("Carregar firmware visual temporário")
-                .setMessage("O PadStage37 vai reiniciar o SMK-37 Pro no modo UBOOT, enviar a imagem .bin para a SRAM e executá-la sem gravar a memória Flash. Use somente a imagem RAM criada para o SMK-37 Pro. Para voltar ao firmware original, desconecte o cabo USB e aguarde o watchdog reiniciar o teclado.")
+                .setMessage("O PadStage37 vai reiniciar o SMK-37 Pro no modo UBOOT, enviar o firmware visual para a SRAM e executá-lo sem gravar a memória Flash. O som continuará sendo produzido pelo Android. Para voltar ao firmware original, desconecte o cabo USB e aguarde o watchdog reiniciar o teclado.")
                 .setNegativeButton("Cancelar", (dialog, which) ->
-                        js("window.__ramLoaderStatus&&__ramLoaderStatus('Operação cancelada.',0,true,false)"))
-                .setPositiveButton("Selecionar imagem .bin", (dialog, which) -> {
-                    Intent pickerIntent = new Intent(Intent.ACTION_OPEN_DOCUMENT)
-                            .addCategory(Intent.CATEGORY_OPENABLE)
-                            .setType("*/*");
-                    startActivityForResult(pickerIntent, REQ_OPEN_RAM_IMAGE);
-                })
+                        reportRamLoadStatus("Operação cancelada."))
+                .setNeutralButton("Escolher outro .bin", (dialog, which) -> openRamImagePicker())
+                .setPositiveButton("Carregar firmware incluído", (dialog, which) -> beginBundledRamLoad())
                 .show();
     }
 
-    private void beginRamLoad(Uri uri) {
-        MidiInputPort input = findSmkMidiInputPort();
-        if (input == null) {
-            js("window.__ramLoaderStatus&&__ramLoaderStatus(" +
-                    JSONObject.quote("Não encontrei uma porta MIDI de saída do SMK-37 Pro. Conecte o teclado por USB e deixe apenas um controlador MIDI conectado.") +
-                    ",0,true,false)");
-            return;
-        }
-        for (Integer id : new ArrayList<>(ramSessions)) stopHeartbeat(id);
-        try (java.io.InputStream source = getContentResolver().openInputStream(uri);
+    private void openRamImagePicker() {
+        Intent pickerIntent = new Intent(Intent.ACTION_OPEN_DOCUMENT)
+                .addCategory(Intent.CATEGORY_OPENABLE)
+                .setType("*/*");
+        startActivityForResult(pickerIntent, REQ_OPEN_RAM_IMAGE);
+    }
+
+    private void reportRamLoadStatus(String message) {
+        js("window.__ramLoaderStatus&&__ramLoaderStatus(" +
+                JSONObject.quote(message) + ",0,true,false)");
+    }
+
+    private byte[] readRamImage(java.io.InputStream source) throws IOException {
+        if (source == null) throw new IOException("Não foi possível abrir a imagem de firmware.");
+        try (java.io.InputStream input = source;
              ByteArrayOutputStream output = new ByteArrayOutputStream()) {
-            if (source == null) throw new IOException("Não foi possível abrir o arquivo escolhido.");
             byte[] buffer = new byte[8192];
             int count;
-            while ((count = source.read(buffer)) != -1) {
-                output.write(buffer, 0, count);
-                if (output.size() > PadStageRamProtocol.RAM_END_EXCLUSIVE - PadStageRamProtocol.RAM_START) {
+            while ((count = input.read(buffer)) != -1) {
+                if (output.size() + count >
+                        PadStageRamProtocol.RAM_END_EXCLUSIVE - PadStageRamProtocol.RAM_START) {
                     throw new IOException("A imagem é maior que a região SRAM segura do SMK-37 Pro.");
                 }
+                output.write(buffer, 0, count);
             }
             byte[] image = output.toByteArray();
             PadStageRamProtocol.validateImage(image);
-            if (ramLoader == null) {
-                ramLoader = new PadStageRamController(this, (message, percent, finished, success) ->
-                        js("window.__ramLoaderStatus&&__ramLoaderStatus(" +
-                                JSONObject.quote(message) + "," + percent + "," + finished + "," + success + ")"));
-            }
-            ramLoader.start(image, input);
+            return image;
+        }
+    }
+
+    private void beginBundledRamLoad() {
+        try {
+            byte[] image = readRamImage(getAssets().open("jellybean37_ram.bin"));
+            startRamLoadImage(image);
+        } catch (Exception e) {
+            String message = e.getMessage() == null
+                    ? "O firmware visual não está incluído nesta versão da APK."
+                    : e.getMessage();
+            reportRamLoadStatus("Falha ao abrir o firmware incluído: " + message);
+        }
+    }
+
+    private void beginRamLoad(Uri uri) {
+        try {
+            startRamLoadImage(readRamImage(getContentResolver().openInputStream(uri)));
         } catch (Exception e) {
             String message = e.getMessage() == null ? "Arquivo de firmware inválido." : e.getMessage();
-            js("window.__ramLoaderStatus&&__ramLoaderStatus(" +
-                    JSONObject.quote("Falha ao preparar a imagem RAM: " + message) + ",0,true,false)");
+            reportRamLoadStatus("Falha ao preparar a imagem RAM: " + message);
         }
+    }
+
+    private void startRamLoadImage(byte[] image) {
+        try {
+            PadStageRamProtocol.validateImage(image);
+        } catch (IllegalArgumentException e) {
+            reportRamLoadStatus(e.getMessage());
+            return;
+        }
+
+        MidiInputPort input = findSmkMidiInputPort();
+        if (input == null) {
+            reportRamLoadStatus("Não encontrei uma porta MIDI de saída do SMK-37 Pro. Conecte o teclado por USB e deixe apenas um controlador MIDI conectado.");
+            return;
+        }
+
+        for (Integer id : new ArrayList<>(ramSessions)) stopHeartbeat(id);
+        if (ramLoader == null) {
+            ramLoader = new PadStageRamController(this, (message, percent, finished, success) ->
+                    js("window.__ramLoaderStatus&&__ramLoaderStatus(" +
+                            JSONObject.quote(message) + "," + percent + "," + finished + "," + success + ")"));
+        }
+        ramLoader.start(image, input);
     }
 
     private void disconnectMidi(int id) {

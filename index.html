@@ -54,6 +54,7 @@
       <p><button id="recb" type="button">Gravar loop</button><button id="play" type="button">Tocar loop</button><button id="clear" type="button">Limpar loop</button></p>
       <p><button id="prev" type="button">Música anterior</button><button id="next" type="button">Próxima música</button><button id="del" type="button">Excluir música</button></p>
       <p><button id="exp" type="button">Exportar backup</button><label class="file-label" for="imp">Restaurar backup<input id="imp" type="file" accept=".json,application/json"></label></p>
+      <p class="ram-loader-control"><button id="ram-load" type="button">Carregar firmware RAM</button><span id="ram-load-status" role="status" aria-live="polite">Teclado no modo normal.</span></p>
       <button id="help" type="button">Ajuda e tutorial</button>
     </section>
   </main>
@@ -89,5 +90,6 @@
   <script src="ui.js"></script>
   <script src="extra.js"></script>
   <script src="runtime.js"></script>
+  <script src="ram-loader-ui.js"></script>
 </body>
 </html>

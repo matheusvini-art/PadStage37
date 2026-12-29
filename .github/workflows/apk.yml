@@ -16,11 +16,55 @@ env:
   KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
 
 jobs:
+  build-visual-ram:
+    name: Build screen-only Jellybean RAM image
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout PadStage37
+        uses: actions/checkout@v4
+
+      - name: Install firmware build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build python3 git curl tar
+
+      - name: Build isolated visual RAM firmware
+        run: |
+          set -euo pipefail
+          tools/build_padstage37_ram.sh "$RUNNER_TEMP/jellybean-37"
+
+      - name: Publish visual RAM image and map
+        uses: actions/upload-artifact@v4
+        with:
+          name: PadStage37-Visual-RAM-ScreenOnly
+          path: |
+            ${{ runner.temp }}/jellybean-37/build/mcu/bin/jellybean37_ram.bin
+            ${{ runner.temp }}/jellybean-37/build/mcu/bin/jellybean37_ram.elf
+            ${{ runner.temp }}/jellybean-37/build/mcu/build_stamp_ram.txt
+          if-no-files-found: error
+          retention-days: 14
+
   android:
+    needs: build-visual-ram
     runs-on: ubuntu-latest
     steps:
       - name: Baixar o repositório
         uses: actions/checkout@v4
+
+      - name: Baixar firmware visual RAM gerado nesta execução
+        uses: actions/download-artifact@v4
+        with:
+          name: PadStage37-Visual-RAM-ScreenOnly
+          path: ${{ runner.temp }}/padstage-visual-ram
+
+      - name: Conferir e preparar firmware embutido
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s "$RUNNER_TEMP/padstage-visual-ram/bin/jellybean37_ram.bin"
+          cp "$RUNNER_TEMP/padstage-visual-ram/bin/jellybean37_ram.bin" "$RUNNER_TEMP/padstage37_ram.bin"
+          sha256sum "$RUNNER_TEMP/padstage37_ram.bin"
 
       - name: Configurar JDK 17
         uses: actions/setup-java@v4
@@ -56,6 +100,13 @@ jobs:
           cp icon.svg "$RUNNER_TEMP/padstage-icon.svg"
           cp manifest.json "$RUNNER_TEMP/padstage-manifest.json"
           cp app/src/main/res/drawable/icon.xml "$RUNNER_TEMP/padstage-android-icon.xml"
+          cp app/src/main/java/com/padstage/app/MainActivity.java "$RUNNER_TEMP/padstage-mainactivity.java"
+          cp app/src/main/java/com/padstage/app/PadStageLinkProtocol.java "$RUNNER_TEMP/padstage-link-protocol.java"
+          cp app/src/main/java/com/padstage/app/PadStageRamProtocol.java "$RUNNER_TEMP/padstage-ram-protocol.java"
+          cp app/src/main/java/com/padstage/app/PadStageRamLoader.java "$RUNNER_TEMP/padstage-ram-loader.java"
+          cp app/src/main/java/com/padstage/app/PadStageRamController.java "$RUNNER_TEMP/padstage-ram-controller.java"
+          cp ram-loader-ui.js "$RUNNER_TEMP/padstage-ram-loader-ui.js"
+          cp tests/java/com/padstage/app/PadStageRamProtocolTest.java "$RUNNER_TEMP/padstage-ram-protocol-test.java"
           rsync -a "$RUNNER_TEMP/padstage-v10/padstage_v10/" ./
           cp "$RUNNER_TEMP/padstage-root-build.gradle" build.gradle
           cp "$RUNNER_TEMP/padstage-design.css" design.css
@@ -69,6 +120,60 @@ jobs:
           cp "$RUNNER_TEMP/padstage-icon.svg" icon.svg
           cp "$RUNNER_TEMP/padstage-manifest.json" manifest.json
           cp "$RUNNER_TEMP/padstage-android-icon.xml" app/src/main/res/drawable/icon.xml
+          cp "$RUNNER_TEMP/padstage-mainactivity.java" app/src/main/java/com/padstage/app/MainActivity.java
+          cp "$RUNNER_TEMP/padstage-link-protocol.java" app/src/main/java/com/padstage/app/PadStageLinkProtocol.java
+          cp "$RUNNER_TEMP/padstage-ram-protocol.java" app/src/main/java/com/padstage/app/PadStageRamProtocol.java
+          cp "$RUNNER_TEMP/padstage-ram-loader.java" app/src/main/java/com/padstage/app/PadStageRamLoader.java
+          cp "$RUNNER_TEMP/padstage-ram-controller.java" app/src/main/java/com/padstage/app/PadStageRamController.java
+          cp "$RUNNER_TEMP/padstage-ram-loader-ui.js" ram-loader-ui.js
+          cp "$RUNNER_TEMP/padstage-ram-protocol-test.java" tests/java/com/padstage/app/PadStageRamProtocolTest.java
+          mkdir -p app/src/main/assets
+          cp "$RUNNER_TEMP/padstage37_ram.bin" app/src/main/assets/jellybean37_ram.bin
+
+      - name: Testar watchdog de presença do firmware RAM
+        shell: bash
+        run: |
+          set -euo pipefail
+          cc -std=c11 -Wall -Wextra -Werror -pedantic \
+            firmware/ram-link/padstage_link.c \
+            firmware/ram-link/tests/test_padstage_link.c \
+            -o "$RUNNER_TEMP/test-padstage-link"
+          "$RUNNER_TEMP/test-padstage-link"
+
+      - name: Testar adaptador RGB565 da tela ST7789
+        shell: bash
+        run: |
+          set -euo pipefail
+          cc -std=c11 -Wall -Wextra -Werror -pedantic -DPS37_HOST_TEST \
+            -Ifirmware/ram-link/jieli/tests \
+            firmware/ram-link/jieli/pro_screen_blit_adapter.c \
+            firmware/ram-link/jieli/tests/test_pro_screen_blit_adapter.c \
+            -o "$RUNNER_TEMP/test-pro-screen-blit"
+          "$RUNNER_TEMP/test-pro-screen-blit"
+
+      - name: Testar animação pro.c em tela simulada
+        shell: bash
+        run: |
+          set -euo pipefail
+          cc -std=c11 -Wall -Wextra -Werror -pedantic \
+            -Ifirmware/ram-link/jieli \
+            firmware/ram-link/jieli/pro_animation.c \
+            firmware/ram-link/jieli/tests/test_pro_animation.c \
+            -o "$RUNNER_TEMP/test-pro-animation"
+          "$RUNNER_TEMP/test-pro-animation"
+
+      - name: Validar script de integração Jellybean RAM
+        run: python3 -m py_compile firmware/ram-link/jieli/apply_jellybean_patch.py
+
+      - name: Testar protocolo JieLi UBOOT e cifra MaskROM
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/ram-protocol-classes"
+          javac -d "$RUNNER_TEMP/ram-protocol-classes" \
+            app/src/main/java/com/padstage/app/PadStageRamProtocol.java \
+            tests/java/com/padstage/app/PadStageRamProtocolTest.java
+          java -cp "$RUNNER_TEMP/ram-protocol-classes" com.padstage.app.PadStageRamProtocolTest
 
       - name: Corrigir tipos Java para compilação Android
         run: |
@@ -154,13 +259,32 @@ jobs:
               source = source.replace(old_route, new_route)
           elif new_route not in source:
               raise SystemExit("Não encontrei o teste da rota USB Audio.")
-          midi_start = source.index("port.connect(new MidiReceiver()")
-          catch_pos = source.index("catch (IOException e)", midi_start)
-          source = source[:catch_pos] + source[catch_pos:].replace("catch (IOException e)", "catch (RuntimeException e)", 1)
+          if "port.connect(new MidiReceiver()" in source:
+              midi_start = source.index("port.connect(new MidiReceiver()")
+              catch_pos = source.index("catch (IOException e)", midi_start)
+              source = source[:catch_pos] + source[catch_pos:].replace("catch (IOException e)", "catch (RuntimeException e)", 1)
+          elif "port.connect(new DeviceMidiReceiver(" not in source:
+              raise SystemExit("Não encontrei o receptor MIDI antigo nem o novo receptor RAM.")
+          # DeviceMidiReceiver only parses received MIDI/SysEx. Its callbacks do
+          # not throw IOException; Android MIDI output-port sends are performed
+          # through MidiInputPort in the heartbeat timer and retain their own
+          # IOException handling.
           activity.write_text(source)
 
           manifest = Path("app/src/main/AndroidManifest.xml")
           manifest_source = manifest.read_text()
+          midi_feature = '<uses-feature android:name="android.software.midi" android:required="false"/>'
+          usb_host_feature = '<uses-feature android:name="android.hardware.usb.host" android:required="false"/>'
+          app_pos = manifest_source.find("<application")
+          if app_pos < 0:
+              raise SystemExit("Não encontrei a tag application no AndroidManifest reconstruído.")
+          features_to_add = []
+          if midi_feature not in manifest_source:
+              features_to_add.append(midi_feature)
+          if usb_host_feature not in manifest_source:
+              features_to_add.append(usb_host_feature)
+          if features_to_add:
+              manifest_source = manifest_source[:app_pos] + "  " + "\n  ".join(features_to_add) + "\n  " + manifest_source[app_pos:]
           old_orientation = 'android:screenOrientation="sensorLandscape"'
           new_orientation = 'android:screenOrientation="unspecified" android:resizeableActivity="true" android:windowSoftInputMode="adjustResize"'
           if old_orientation in manifest_source:
@@ -275,8 +399,17 @@ jobs:
                       }
                       openDevices.put(info.getId(), device);
                       List<MidiOutputPort> ports = new ArrayList<>();"""
+          opened_device_line = "            openDevices.put(info.getId(), device);"
+          opened_guard = """            if (!wantedDevices.contains(info.getId()) || !isMidiDevicePresent(info.getId())) {
+                          wantedDevices.remove(info.getId());
+                          close(device);
+                          return;
+                      }
+          """
           if opened_anchor in activity_source:
               activity_source = activity_source.replace(opened_anchor, opened_replacement, 1)
+          elif opened_device_line in activity_source and "inputPorts.put(info.getId(), input)" in activity_source:
+              activity_source = activity_source.replace(opened_device_line, opened_guard + opened_device_line, 1)
           elif "if (!wantedDevices.contains(info.getId()) || !isMidiDevicePresent(info.getId()))" not in activity_source:
               raise SystemExit("Não encontrei o retorno de abertura MIDI para tratar remoção concorrente.")
 
@@ -519,7 +652,7 @@ jobs:
       - name: Validar scripts JavaScript
         run: |
           set -euo pipefail
-          for file in app.js bridge.js pro.js plus.js faders.js knobs.js native-audio.js final.js ui.js extra.js runtime.js sw.js; do
+          for file in app.js bridge.js pro.js plus.js faders.js knobs.js native-audio.js final.js ui.js extra.js runtime.js ram-loader-ui.js sw.js; do
             node --check "$file"
           done
 
@@ -555,7 +688,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p app/src/main/assets
-          cp index.html style.css app.js bridge.js pro.js plus.js faders.js knobs.js native-audio.js final.js ui.js extra.js runtime.js design.css ui.css plus.css sw.js manifest.json icon.svg app/src/main/assets/
+          cp index.html style.css app.js bridge.js pro.js plus.js faders.js knobs.js native-audio.js final.js ui.js extra.js runtime.js ram-loader-ui.js design.css ui.css plus.css sw.js manifest.json icon.svg app/src/main/assets/
 
       - name: Conferir metadados e empacotar a fonte reconstruída
         shell: bash

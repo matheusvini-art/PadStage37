@@ -1,0 +1,37 @@
+name: PadStage37 Visual RAM Firmware
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-visual-ram:
+    name: Build screen-only Jellybean RAM image
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout PadStage37
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build python3 git curl tar
+
+      - name: Build isolated visual RAM firmware
+        run: |
+          set -euo pipefail
+          tools/build_padstage37_ram.sh "$RUNNER_TEMP/jellybean-37"
+
+      - name: Publish visual RAM image and map
+        uses: actions/upload-artifact@v4
+        with:
+          name: PadStage37-Visual-RAM-ScreenOnly
+          path: |
+            ${{ runner.temp }}/jellybean-37/build/mcu/bin/jellybean37_ram.bin
+            ${{ runner.temp }}/jellybean-37/build/mcu/bin/jellybean37_ram.elf
+            ${{ runner.temp }}/jellybean-37/build/mcu/build_stamp_ram.txt
+          if-no-files-found: error
+          retention-days: 14

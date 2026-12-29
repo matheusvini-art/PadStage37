@@ -1,0 +1,137 @@
+name: SMK-37 Pro V016 — targeted USB receive instruction trace
+on:
+  push:
+    branches:
+      - research/stock-v016-sysex-probe
+    paths:
+      - 'tools/v016/instrument_fm1_live_pc_trace.py'
+      - 'tools/v016/tests/test_instrument_fm1_live_pc_trace.py'
+      - '.github/workflows/smk37-v016-targeted-usb-trace.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  targeted-trace:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout PadStage analysis scripts
+        uses: actions/checkout@v4
+      - name: Fetch exact stock SMK-37 Pro V016 package
+        uses: actions/checkout@v4
+        with:
+          repository: m-vave/smk37_open
+          ref: main
+          path: upstream-open
+      - name: Fetch FM-1 / SMK-37 emulator
+        uses: actions/checkout@v4
+        with:
+          repository: joakimeriksson/fm1-emu
+          ref: master
+          path: fm1-emu
+      - name: Install emulator native dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libasound2-dev libx11-dev libxkbcommon-dev \
+            libxkbcommon-x11-dev libwayland-dev libxrandr-dev libxcursor-dev \
+            libxi-dev libxinerama-dev libgl1-mesa-dev
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+      - name: Test targeted tracer patcher
+        run: python3 tools/v016/tests/test_instrument_fm1_live_pc_trace.py
+      - name: Instrument emulator USB cable selector and TPROF instruction trace
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("fm1-emu/crates/fm1-soc/src/usb.rs")
+          src = path.read_text()
+          old = "    pub fn midi_send(&mut self, msg: &[u8]) {\n        self.out_q.extend(usb_midi_packets(msg));\n    }"
+          new = """    pub fn midi_send(&mut self, msg: &[u8]) {
+              let cable = std::env::var("PADSTAGE_USB_CABLE").ok()
+                  .and_then(|value| value.parse::<u8>().ok()).unwrap_or(0) & 0x0f;
+              let mut packets = usb_midi_packets(msg);
+              for packet in &mut packets { packet[0] = (cable << 4) | (packet[0] & 0x0f); }
+              self.out_q.extend(packets);
+          }"""
+          if src.count(old) != 1:
+              raise SystemExit("Refusing patch: expected exactly one USB MIDI sender")
+          path.write_text(src.replace(old, new))
+          print("Temporary cable selector installed in emulator source only.")
+          PY
+          python3 tools/v016/instrument_fm1_live_pc_trace.py \
+            fm1-emu/crates/fm1-live/src/main.rs
+      - name: Build instrumented FM-1 emulator
+        working-directory: fm1-emu
+        run: cargo build --release -p fm1-live
+      - name: Trace the baseline and the documented identity query on each logical MIDI cable
+        shell: bash
+        env:
+          FM1_USB_TRACE: '1'
+          FM1_SKIP_FROM: '1060'
+          FM1_NO_PLAY: '1'
+          FM1_TPROF: '$RUNNER_TEMP/v016-targeted.trace,1020,1060'
+          FM1_USB_SEND: '1000:F0003245000000407FF7'
+          PADSTAGE_TRACE_PCS: '020077AA,020078E4,02007D18,02008D0C,02008DE8,0200995A,0201190E,02036CD2,0203721E,020396BC,02039866,02039882,0203989A,020398EC,02039996,02071680,02004FEE,0201B452,0201EB4A,020244F4,0202E004,02004E20,02004FD6,0201B41C,0201B552,0201E1A0,020244E6,0202DDB6,0202DE62,020913CA'
+          PADSTAGE_TRACE_LIMIT: '2'
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts
+          for cable in baseline 0 1 2; do
+            echo "===== V016 emulator trace: $cable ====="
+            if [ "$cable" = baseline ]; then
+              (
+                cd fm1-emu
+                env -u FM1_USB_SEND -u PADSTAGE_USB_CABLE \
+                  FM1_TPROF="$RUNNER_TEMP/v016-targeted/baseline.prof,1020,1060" \
+                  ./target/release/fm1-live \
+                    --fwsc ../upstream-open/sdk/firmware/SMK37-Pro-V16.fwsc \
+                    --usb --shot 1300 --lcd-only --no-play
+              ) > "artifacts/baseline.log" 2>&1
+            else
+              (
+                cd fm1-emu
+                PADSTAGE_USB_CABLE="$cable" \
+                  FM1_TPROF="$RUNNER_TEMP/v016-targeted/cable-$cable.prof,1020,1060" \
+                  ./target/release/fm1-live \
+                    --fwsc ../upstream-open/sdk/firmware/SMK37-Pro-V16.fwsc \
+                    --usb --shot 1300 --lcd-only --no-play
+              ) > "artifacts/cable-$cable.log" 2>&1
+            fi
+          done
+          python3 - <<'PY'
+          import json, re
+          from pathlib import Path
+          result = {"firmware":"SMK-37 Pro V016","emulator_only":True,
+                    "only_host_message":"documented read-only identity query",
+                    "dangerous_update_and_boot_commands_sent":False,"sessions":{}}
+          for name in ("baseline","cable-0","cable-1","cable-2"):
+              path = Path(f"artifacts/{name}.log")
+              log = path.read_text(errors="replace")
+              traces = re.findall(r"PADSTAGE_PC_TRACE[^\\r\\n]*", log)
+              usb_out = re.findall(r"usb out:\\s+(.+)", log)
+              usb_in = re.findall(r"usb in:\\s+(.+)", log)
+              result["sessions"][name] = {
+                  "target_pc_trace_count": len(traces),
+                  "target_pc_traces": traces,
+                  "usb_out": usb_out,
+                  "usb_in": usb_in,
+                  "identity_response_observed": any("00 32 45" in x for x in usb_in),
+              }
+          Path("artifacts/targeted-usb-trace-summary.json").write_text(
+              json.dumps(result,indent=2)+"\\n")
+          print(json.dumps(result,indent=2))
+          PY
+          mkdir -p "$RUNNER_TEMP/v016-targeted"
+          for f in baseline cable-0 cable-1 cable-2; do
+            if [ -f "$RUNNER_TEMP/v016-targeted/$f.prof" ]; then
+              cp "$RUNNER_TEMP/v016-targeted/$f.prof" "artifacts/$f.prof"
+            fi
+          done
+          test -s artifacts/targeted-usb-trace-summary.json
+      - name: Upload sanitized PC trace and USB summaries
+        uses: actions/upload-artifact@v4
+        with:
+          name: smk37-v016-targeted-usb-trace
+          path: artifacts/
+          if-no-files-found: error

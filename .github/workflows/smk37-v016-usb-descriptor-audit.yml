@@ -64,7 +64,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p artifacts
+          mkdir -p artifacts "$RUNNER_TEMP/v016-usb-audit"
           cd fm1-emu
           FM1_USB_TRACE=1 ./target/release/fm1-live \
             --fwsc ../upstream-open/sdk/firmware/SMK37-Pro-V16.fwsc \
@@ -74,7 +74,7 @@ jobs:
           python3 tools/v016/analyze_stock_v016_usb_descriptors.py \
             "$RUNNER_TEMP/v016-usb-audit/emulator.log" \
             --output artifacts/v016-usb-descriptors.json
-          cat "$RUNNER_TEMP/v016-usb-audit/usb-descriptors.json"
+          cat artifacts/v016-usb-descriptors.json
       - name: Upload descriptor report
         uses: actions/upload-artifact@v4
         with:

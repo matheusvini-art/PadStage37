@@ -15,7 +15,6 @@
     const out = new Uint8Array(PIXELS * 2);
     for (let p = 0, q = 0; p < PIXELS; p++, q += 4) {
       const value = rgb888To565(rgba[q], rgba[q + 1], rgba[q + 2]);
-      // Byte order explicit: high byte first, matching the usual RGB565 SPI stream.
       out[p * 2] = value >>> 8;
       out[p * 2 + 1] = value & 0xff;
     }
@@ -38,6 +37,48 @@
     return chunks;
   }
 
+  function reassembleChunks(chunks) {
+    if (!Array.isArray(chunks) || chunks.length === 0) throw new TypeError('Lista de blocos vazia ou inválida.');
+    const out = new Uint8Array(PIXELS * 2);
+    let expectedOffset = 0;
+    for (let i = 0; i < chunks.length; i++) {
+      const chunk = chunks[i];
+      if (!chunk || chunk.index !== i) throw new Error('Índice de bloco fora de sequência em ' + i + '.');
+      if (!Number.isInteger(chunk.pixelOffset) || chunk.pixelOffset !== expectedOffset) {
+        throw new Error('Lacuna ou sobreposição na sequência de pixels em ' + i + '.');
+      }
+      if (!Number.isInteger(chunk.pixelCount) || chunk.pixelCount < 1 ||
+          !(chunk.bytes instanceof Uint8Array) || chunk.bytes.length !== chunk.pixelCount * 2) {
+        throw new Error('Tamanho de bloco inválido em ' + i + '.');
+      }
+      if (expectedOffset + chunk.pixelCount > PIXELS) throw new RangeError('Blocos excedem o quadro de 240×240.');
+      out.set(chunk.bytes, expectedOffset * 2);
+      expectedOffset += chunk.pixelCount;
+    }
+    if (expectedOffset !== PIXELS) throw new Error('Sequência incompleta: ' + expectedOffset + ' de ' + PIXELS + ' pixels.');
+    return out;
+  }
+
+  function drawRgb565(frame, canvas) {
+    if (!(frame instanceof Uint8Array) || frame.length !== PIXELS * 2) {
+      throw new RangeError('Quadro RGB565 inválido: esperado 115200 bytes.');
+    }
+    if (!canvas) throw new TypeError('Canvas obrigatório.');
+    canvas.width = WIDTH; canvas.height = HEIGHT;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    if (!ctx) throw new Error('Canvas 2D indisponível.');
+    const pixels = ctx.createImageData(WIDTH, HEIGHT);
+    for (let p = 0, q = 0; p < PIXELS; p++, q += 4) {
+      const value = (frame[p * 2] << 8) | frame[p * 2 + 1];
+      const r5 = (value >>> 11) & 31, g6 = (value >>> 5) & 63, b5 = value & 31;
+      pixels.data[q] = (r5 << 3) | (r5 >>> 2);
+      pixels.data[q + 1] = (g6 << 2) | (g6 >>> 4);
+      pixels.data[q + 2] = (b5 << 3) | (b5 >>> 2);
+      pixels.data[q + 3] = 255;
+    }
+    ctx.putImageData(pixels, 0, 0);
+  }
+
   function renderImage(image, canvas) {
     if (!image || !canvas) throw new TypeError('Imagem e canvas são obrigatórios.');
     canvas.width = WIDTH; canvas.height = HEIGHT;
@@ -50,7 +91,9 @@
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(image, (WIDTH - sw) / 2, (HEIGHT - sh) / 2, sw, sh);
     const rgba = ctx.getImageData(0, 0, WIDTH, HEIGHT).data;
-    return rgbaToRgb565(rgba);
+    const frame = rgbaToRgb565(rgba);
+    drawRgb565(frame, canvas); // Preview the actual quantized RGB565 output, not the source image.
+    return frame;
   }
 
   function stats(frame, chunkPixels = DEFAULT_CHUNK_PIXELS) {
@@ -61,6 +104,6 @@
 
   root.PadStageLCDGraphics = Object.freeze({
     WIDTH, HEIGHT, PIXELS, DEFAULT_CHUNK_PIXELS,
-    rgb888To565, rgbaToRgb565, splitFrame, renderImage, stats
+    rgb888To565, rgbaToRgb565, splitFrame, reassembleChunks, drawRgb565, renderImage, stats
   });
 })(typeof window !== 'undefined' ? window : globalThis);

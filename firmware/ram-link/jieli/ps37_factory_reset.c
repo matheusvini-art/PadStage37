@@ -42,6 +42,7 @@ void ps37_jieli_factory_reset(void)
     JL_ALNK0->CON0 = 0;
     JL_ALNK0->CON2 = 0x0F;
     JL_SPI2->CON = 0;
+    JL_TIMER4->CON = 0;
     JL_TIMER5->CON = 0;
     __asm__ volatile("ssync; csync" ::: "memory");
 

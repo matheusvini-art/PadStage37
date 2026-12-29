@@ -35,6 +35,9 @@ for (const [label, marker] of [
   ['per-channel chorus send', 'channelChorus'],
   ['custom sample memory cap', 'kMaxSampleBytes'],
   ['recording handoff synchronization', 'renderActive.load(std::memory_order_acquire)'],
+  ['repeated-note press identity', 'uint64_t pressId = 0'],
+  ['latest repeated Note Off only', 'latestPress'],
+  ['one-shot worship FX pads', 'v.device = -1; v.channel = -1; v.note = -1; v.keyDown = false;'],
 ]) assert.ok(nativeEngine.includes(marker), 'Missing native audio engine capability: ' + label);
 
 assert.ok(nativeHeader.includes('enqueueMidiNoteOn') && nativeHeader.includes('enqueueMidiNoteOff'), 'Native MIDI note API missing.');

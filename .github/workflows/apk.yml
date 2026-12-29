@@ -705,9 +705,9 @@ jobs:
           from pathlib import Path
           import re
           s = Path("app/build.gradle").read_text()
-          if not re.search(r"versionCode\s+16", s):
+          if not re.search(r"versionCode\s+17", s):
               raise SystemExit("versionCode não foi atualizado para 17")
-          if not re.search(r"versionName\s+['\"]16\.0['\"]", s):
+          if not re.search(r"versionName\s+['\"]17\.0['\"]", s):
               raise SystemExit("versionName não foi atualizado para 17.0")
           if not re.search(r"compileSdk\s+36", s) or not re.search(r"targetSdk\s+36", s):
               raise SystemExit("compileSdk/targetSdk não foram atualizados para API 36")

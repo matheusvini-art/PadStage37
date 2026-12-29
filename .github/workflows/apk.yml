@@ -84,6 +84,17 @@ jobs:
             -o "$RUNNER_TEMP/test-padstage-link"
           "$RUNNER_TEMP/test-padstage-link"
 
+      - name: Testar adaptador RGB565 da tela ST7789
+        shell: bash
+        run: |
+          set -euo pipefail
+          cc -std=c11 -Wall -Wextra -Werror -pedantic -DPS37_HOST_TEST \
+            -Ifirmware/ram-link/jieli/tests \
+            firmware/ram-link/jieli/pro_screen_blit_adapter.c \
+            firmware/ram-link/jieli/tests/test_pro_screen_blit_adapter.c \
+            -o "$RUNNER_TEMP/test-pro-screen-blit"
+          "$RUNNER_TEMP/test-pro-screen-blit"
+
       - name: Corrigir tipos Java para compilação Android
         run: |
           set -euo pipefail

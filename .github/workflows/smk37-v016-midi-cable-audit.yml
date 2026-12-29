@@ -1,0 +1,209 @@
+name: SMK-37 Pro V016 — MIDI cable mapping in emulator
+
+on:
+  push:
+    branches:
+      - research/stock-v016-sysex-probe
+    paths:
+      - '.github/workflows/smk37-v016-midi-cable-audit.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  cable-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout PadStage analysis scripts
+        uses: actions/checkout@v4
+
+      - name: Fetch exact M-VAVE stock V016 package
+        uses: actions/checkout@v4
+        with:
+          repository: m-vave/smk37_open
+          ref: main
+          path: upstream-open
+
+      - name: Fetch FM-1 / SMK-37 emulator
+        uses: actions/checkout@v4
+        with:
+          repository: joakimeriksson/fm1-emu
+          ref: master
+          path: fm1-emu
+
+      - name: Install emulator native dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libasound2-dev libx11-dev libxkbcommon-dev \
+            libxkbcommon-x11-dev libwayland-dev libxrandr-dev libxcursor-dev \
+            libxi-dev libxinerama-dev libgl1-mesa-dev
+
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Instrument temporary emulator for MIDI jack labels and cable selection
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+
+          usb = Path("fm1-emu/crates/fm1-soc/src/usb.rs")
+          src = usb.read_text()
+
+          replacements = [
+              (
+                  "    Product,\n    SetConfig,\n",
+                  "    Product,\n    JackString32,\n    JackString33,\n    JackString34,\n    SetConfig,\n",
+                  "USB enumeration Step variants"
+              ),
+              (
+                  "            Step::Product => (0x8006, 0x0300 | self.dev_desc[15] as u16, self.lang, 255),\n"
+                  "            Step::SetConfig => (0x0009, self.conf[5] as u16, 0, 0),",
+                  "            Step::Product => (0x8006, 0x0300 | self.dev_desc[15] as u16, self.lang, 255),\n"
+                  "            Step::JackString32 => (0x8006, 0x0320, self.lang, 255),\n"
+                  "            Step::JackString33 => (0x8006, 0x0321, self.lang, 255),\n"
+                  "            Step::JackString34 => (0x8006, 0x0322, self.lang, 255),\n"
+                  "            Step::SetConfig => (0x0009, self.conf[5] as u16, 0, 0),",
+                  "USB string descriptor requests"
+              ),
+              (
+                  "            Step::Product => {\n"
+                  "                self.product = got.get(2..).unwrap_or(&[]).chunks(2).map(|c| c[0] as char).collect();\n"
+                  "                Step::SetConfig\n"
+                  "            }\n"
+                  "            Step::SetConfig => {",
+                  "            Step::Product => {\n"
+                  "                self.product = got.get(2..).unwrap_or(&[]).chunks(2).map(|c| c[0] as char).collect();\n"
+                  "                Step::JackString32\n"
+                  "            }\n"
+                  "            Step::JackString32 => {\n"
+                  "                eprintln!(\"PADSTAGE_V016_STRING_32={:?}\", got);\n"
+                  "                Step::JackString33\n"
+                  "            }\n"
+                  "            Step::JackString33 => {\n"
+                  "                eprintln!(\"PADSTAGE_V016_STRING_33={:?}\", got);\n"
+                  "                Step::JackString34\n"
+                  "            }\n"
+                  "            Step::JackString34 => {\n"
+                  "                eprintln!(\"PADSTAGE_V016_STRING_34={:?}\", got);\n"
+                  "                Step::SetConfig\n"
+                  "            }\n"
+                  "            Step::SetConfig => {",
+                  "USB string descriptor handling"
+              ),
+              (
+                  "    pub fn midi_send(&mut self, msg: &[u8]) {\n"
+                  "        self.out_q.extend(usb_midi_packets(msg));\n"
+                  "    }",
+                  "    pub fn midi_send(&mut self, msg: &[u8]) {\n"
+                  "        let cable = std::env::var(\"PADSTAGE_USB_CABLE\").ok()\n"
+                  "            .and_then(|value| value.parse::<u8>().ok()).unwrap_or(0) & 0x0f;\n"
+                  "        let mut packets = usb_midi_packets(msg);\n"
+                  "        for packet in &mut packets { packet[0] = (cable << 4) | (packet[0] & 0x0f); }\n"
+                  "        self.out_q.extend(packets);\n"
+                  "    }",
+                  "temporary USB-MIDI cable selection"
+              )
+          ]
+
+          for old, new, label in replacements:
+              count = src.count(old)
+              if count != 1:
+                  raise SystemExit(f"Refusing emulator instrumentation: {label}: expected one match, got {count}")
+              src = src.replace(old, new)
+
+          usb.write_text(src)
+          print("Temporary emulator-only MIDI string and cable instrumentation installed.")
+          PY
+
+      - name: Add the cable selector to the headless emulator sender
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("fm1-emu/crates/fm1-live/src/main.rs")
+          src = path.read_text()
+          old = "        m.soc.usb.midi_send(&msg);\n"
+          new = "        m.soc.usb.midi_send(&msg);\n"
+          # The SoC's temporary midi_send instrumentation reads PADSTAGE_USB_CABLE.
+          # Keep fm1-live unchanged; the env var is scoped to each emulator process.
+          if src.count(old) < 1:
+              raise SystemExit("Cannot locate the headless MIDI send call")
+          print("Headless sender uses the temporarily instrumented SoC cable selector.")
+          PY
+
+      - name: Build instrumented FM-1 emulator
+        working-directory: fm1-emu
+        run: cargo build --release -p fm1-live
+
+      - name: Query identity on each MIDI cable and capture jack strings
+        shell: bash
+        env:
+          FM1_USB_SEND: '7000:F0003245000000407FF7'
+          FM1_USB_TRACE: '1'
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts
+          for cable in 0 1 2; do
+            echo "===== Testing USB-MIDI cable $cable in emulator only ====="
+            (
+              cd fm1-emu
+              PADSTAGE_USB_CABLE="$cable" \
+                ./target/release/fm1-live \
+                --fwsc ../upstream-open/sdk/firmware/SMK37-Pro-V16.fwsc \
+                --usb --shot 11000 --lcd-only
+            ) > "artifacts/cable-$cable.log" 2>&1
+            grep "PADSTAGE_V016_STRING_" "artifacts/cable-$cable.log" \
+              | sort -u >> artifacts/midi-jack-strings.txt
+            grep "usb out:" "artifacts/cable-$cable.log" | tail -3 \
+              > "artifacts/cable-$cable-out.txt" || true
+            grep "usb in:" "artifacts/cable-$cable.log" | tail -5 \
+              > "artifacts/cable-$cable-in.txt" || true
+          done
+          python3 - <<'PY'
+          import ast, json, re
+          from pathlib import Path
+
+          def decode_strings(log):
+              found = {}
+              for index in (32, 33, 34):
+                  marker = f"PADSTAGE_V016_STRING_{index}="
+                  matches = re.findall(re.escape(marker) + r"(\[[^\r\n]*\])", log)
+                  if not matches:
+                      found[str(index)] = None
+                      continue
+                  raw = ast.literal_eval(matches[-1])
+                  if len(raw) >= 2 and raw[1] == 3:
+                      found[str(index)] = bytes(raw[2:]).decode("utf-16le", errors="replace")
+                  else:
+                      found[str(index)] = {"raw": raw}
+              return found
+
+          result = {"firmware": "SMK-37 Pro V016", "transport_test": "documented read-only identity query only",
+                    "hardware": "not contacted; emulator only", "cables": {}}
+          for cable in (0, 1, 2):
+              log = Path(f"artifacts/cable-{cable}.log").read_text(errors="replace")
+              responses = re.findall(r"usb in:\s+(.+)", log)
+              result["cables"][str(cable)] = {
+                  "usb_out": re.findall(r"usb out:\s+(.+)", log),
+                  "usb_in": responses,
+                  "identity_response_received": any(
+                      "00 32 45" in response or "00 32 45" in response.lower()
+                      for response in responses
+                  )
+              }
+          result["midi_jack_strings"] = decode_strings(Path("artifacts/cable-0.log").read_text(errors="replace"))
+          Path("artifacts/cable-audit.json").write_text(json.dumps(result, indent=2) + "\n")
+          print(json.dumps(result, indent=2))
+          PY
+          test -s artifacts/cable-audit.json
+
+      - name: Upload read-only cable audit
+        uses: actions/upload-artifact@v4
+        with:
+          name: smk37-v016-midi-cable-audit
+          path: artifacts/
+          if-no-files-found: error

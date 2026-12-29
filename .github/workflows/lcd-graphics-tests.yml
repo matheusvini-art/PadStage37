@@ -1,0 +1,24 @@
+name: PadStage LCD graphics engine tests
+on:
+  push:
+    branches:
+      - research/stock-v016-sysex-probe
+    paths:
+      - 'lcd-graphics.js'
+      - 'scripts/lcd-graphics-tests.mjs'
+      - '.github/workflows/lcd-graphics-tests.yml'
+  pull_request:
+    paths:
+      - 'lcd-graphics.js'
+      - 'scripts/lcd-graphics-tests.mjs'
+      - '.github/workflows/lcd-graphics-tests.yml'
+jobs:
+  rgb565:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Test RGB565 conversion and frame chunking
+        run: node scripts/lcd-graphics-tests.mjs

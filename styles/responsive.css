@@ -1,1633 +1,7 @@
-/* PadStage 37 — layout profiles by available viewport, orientation and safe area.
-   This file contains only adaptive layout rules; ui.css owns the component styling. */
+/* PadStage 37 — responsive layout system v20.
+   Component appearance lives in ui.css. This file owns spacing, page composition,
+   device profiles, safe areas and responsive behaviour. */
 
-:root {
-  --ps-page-gutter: clamp(12px, 2.8vw, 34px);
-  --ps-section-gap: clamp(10px, 1.5vw, 16px);
-  --ps-nav-clearance: 116px;
-  --ps-content-width: 1540px;
-}
-
-html,
-body {
-  width: 100%;
-  min-width: 320px;
-  overflow-x: clip;
-}
-
-body {
-  min-height: 100dvh;
-}
-
-button,
-select,
-input,
-textarea {
-  min-width: 0;
-  max-width: 100%;
-}
-
-button,
-select,
-input,
-textarea {
-  font: inherit;
-}
-
-.app-header {
-  padding-left: max(12px, env(safe-area-inset-left));
-  padding-right: max(12px, env(safe-area-inset-right));
-}
-
-.brand-name {
-  min-width: 0;
-  flex-shrink: 0;
-}
-
-.header-actions {
-  min-width: 0;
-}
-
-#status,
-#audio-state,
-#out {
-  min-width: 0;
-}
-
-#main-content {
-  width: 100%;
-  max-width: var(--ps-content-width);
-  min-width: 0;
-  margin-inline: auto;
-  padding-left: max(var(--ps-page-gutter), env(safe-area-inset-left));
-  padding-right: max(var(--ps-page-gutter), env(safe-area-inset-right));
-  padding-bottom: calc(var(--ps-nav-clearance) + env(safe-area-inset-bottom));
-}
-
-#main-content > *,
-#performance-console,
-.performance-deck,
-.fader-bank,
-.knob-bank,
-.page-context {
-  min-width: 0;
-}
-
-#main-content > section,
-#performance-console {
-  width: 100%;
-  max-width: 100%;
-}
-
-#main-content > section {
-  margin-bottom: var(--ps-section-gap);
-  overflow-wrap: anywhere;
-}
-
-main h2 {
-  line-height: 1.35;
-  overflow-wrap: anywhere;
-}
-
-main h2 button,
-main h2 select {
-  max-width: 100%;
-}
-
-#drums .pad {
-  min-width: 0;
-  min-height: 76px;
-  padding: 9px 7px;
-  line-height: 1.2;
-  white-space: normal;
-  overflow-wrap: anywhere;
-  word-break: normal;
-}
-
-#keys button {
-  min-width: 0;
-  min-height: 48px;
-}
-
-#mix label {
-  min-width: 0;
-}
-
-#mix input[type="range"] {
-  width: 100%;
-}
-
-.fader-cell,
-.knob {
-  min-width: 0;
-  overflow: hidden;
-}
-
-.fader-assignment,
-.knob-assignment {
-  width: 100%;
-  min-width: 0;
-}
-
-.fader-learn,
-.knob-learn {
-  max-width: 100%;
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-
-.virtual-keyboard-section {
-  min-width: 0;
-  max-width: 100%;
-}
-
-.virtual-keyboard-viewport {
-  min-width: 0;
-  max-width: 100%;
-  overflow-x: auto;
-  overflow-y: hidden;
-  -webkit-overflow-scrolling: touch;
-  overscroll-behavior-x: contain;
-  scrollbar-width: thin;
-}
-
-.virtual-keyboard {
-  flex: 0 0 auto;
-}
-
-.page-context {
-  gap: clamp(8px, 2vw, 18px);
-}
-
-.page-context-copy {
-  min-width: 0;
-}
-
-.page-context h2,
-.page-context p {
-  overflow-wrap: anywhere;
-}
-
-nav {
-  left: 50%;
-  right: auto;
-  bottom: max(8px, env(safe-area-inset-bottom));
-  width: min(760px, calc(100% - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)));
-  max-width: 100%;
-  padding: 7px;
-  gap: clamp(2px, .8vw, 7px);
-}
-
-nav button {
-  flex: 1 1 0;
-  min-width: 0;
-  min-height: 50px;
-  padding-inline: clamp(3px, .8vw, 10px);
-  white-space: nowrap;
-}
-
-dialog {
-  max-width: calc(100vw - 24px);
-  max-height: calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
-  margin: auto;
-  overscroll-behavior: contain;
-}
-
-dialog input,
-dialog select {
-  min-width: 0;
-  max-width: 100%;
-}
-
-/* Small phones: 320–359 CSS px. Give controls room instead of squeezing them. */
-@media (max-width: 359px) {
-  :root {
-    --ps-page-gutter: 10px;
-    --ps-section-gap: 9px;
-    --ps-nav-clearance: 108px;
-  }
-
-  .app-header {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-    padding-top: 8px;
-    padding-bottom: 8px;
-  }
-
-  .brand-name {
-    font-size: 17px;
-  }
-
-  .brand-name small,
-  .status-label {
-    display: none;
-  }
-
-  .header-actions {
-    display: grid;
-    width: 100%;
-    grid-template-columns: minmax(0, 1fr) minmax(86px, auto) minmax(58px, auto);
-    gap: 6px;
-  }
-
-  #status {
-    grid-column: 1 / -1;
-    grid-row: 1;
-    width: 100%;
-    max-width: none;
-  }
-
-  #audio-state {
-    grid-column: 1;
-    grid-row: 2;
-    justify-self: start;
-  }
-
-  #out {
-    grid-column: 1;
-    grid-row: 3;
-    width: 100%;
-    max-width: none;
-  }
-
-  #start {
-    grid-column: 2;
-    grid-row: 2 / 4;
-    width: 100%;
-    min-width: 0;
-    padding-inline: 7px;
-    font-size: 11px;
-  }
-
-  #lock {
-    grid-column: 3;
-    grid-row: 2 / 4;
-    width: 100%;
-    min-width: 0;
-    padding-inline: 5px;
-    font-size: 10px;
-  }
-
-  #main-content {
-    padding-top: 10px;
-  }
-
-  #main-content > section,
-  #performance-console {
-    padding: 12px;
-    border-radius: 14px;
-  }
-
-  .page-context {
-    align-items: flex-start;
-    margin-bottom: 9px;
-    padding: 2px 1px 10px;
-  }
-
-  .page-context h2 {
-    font-size: 19px;
-  }
-
-  .page-context-right {
-    gap: 4px;
-    font-size: 9px;
-  }
-
-  #workspace-clock {
-    display: none;
-  }
-
-  .knob-bank {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 7px;
-  }
-
-  .knob {
-    grid-template-rows: auto 36px 58px 18px 40px;
-    gap: 5px;
-    padding: 8px 7px;
-  }
-
-  .knob-assignment {
-    min-height: 38px;
-    font-size: 11px;
-  }
-
-  .knob-learn {
-    min-height: 40px;
-    font-size: 11px;
-  }
-
-  .dial-face {
-    width: 58px;
-    height: 58px;
-  }
-
-  .performance-deck {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 9px;
-  }
-
-  .fader-bank {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-    padding: 10px 8px;
-  }
-
-  .fader-cell {
-    min-height: 126px;
-    padding: 9px 6px;
-  }
-
-  .vertical-fader {
-    height: 76px;
-    min-height: 72px;
-  }
-
-  #drums.grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-  }
-
-  #drums .pad {
-    aspect-ratio: 1.35;
-    min-height: 88px;
-    font-size: 12px;
-  }
-
-  #keys.grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 7px;
-  }
-
-  #mix {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  body[data-page="Músicas"] #main-content,
-  body[data-page="Ajustes"] #main-content,
-  body[data-page="Pads"] #main-content {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 9px;
-  }
-
-  body[data-page="Músicas"] #main-content > *,
-  body[data-page="Ajustes"] #main-content > *,
-  body[data-page="Pads"] #main-content > * {
-    grid-column: 1;
-  }
-
-  .repertoire-list > p {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-
-  .repertoire-list > p button {
-    display: inline-flex !important;
-    flex: 1 1 76px;
-    min-width: 0;
-    min-height: 44px;
-  }
-
-  nav {
-    padding: 5px;
-    gap: 2px;
-  }
-
-  nav button {
-    min-height: 48px;
-    padding: 5px 2px;
-    font-size: 8px;
-    letter-spacing: 0;
-  }
-
-  nav button svg {
-    width: 16px;
-    height: 16px;
-  }
-
-  dialog {
-    width: calc(100vw - 20px);
-    padding: 15px;
-  }
-
-  dialog label {
-    align-items: flex-start;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-}
-
-/* Standard and large phones: 360–599 CSS px. */
-@media (min-width: 360px) and (max-width: 599px) {
-  :root {
-    --ps-page-gutter: clamp(11px, 3vw, 17px);
-    --ps-nav-clearance: 112px;
-  }
-
-  .app-header {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    padding-top: 9px;
-    padding-bottom: 9px;
-  }
-
-  .brand-name {
-    font-size: clamp(17px, 4.4vw, 20px);
-  }
-
-  .brand-name small {
-    font-size: 8px;
-  }
-
-  .header-actions {
-    display: grid;
-    width: 100%;
-    grid-template-columns: minmax(0, 1fr) auto auto;
-    gap: 7px;
-  }
-
-  #status {
-    grid-column: 1 / -1;
-    grid-row: 1;
-    width: 100%;
-    max-width: none;
-  }
-
-  #audio-state {
-    grid-column: 1;
-    grid-row: 2;
-    justify-self: start;
-  }
-
-  #out {
-    grid-column: 1;
-    grid-row: 3;
-    width: 100%;
-    max-width: none;
-  }
-
-  #start {
-    grid-column: 2;
-    grid-row: 2 / 4;
-    min-width: 92px;
-    height: 100%;
-  }
-
-  #lock {
-    grid-column: 3;
-    grid-row: 2 / 4;
-    min-width: 60px;
-    height: 100%;
-  }
-
-  #main-content > section,
-  #performance-console {
-    padding: 13px;
-  }
-
-  .knob-bank {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 7px;
-  }
-
-  .knob {
-    grid-template-rows: auto 34px 54px 18px 36px;
-    gap: 5px;
-    padding: 8px 5px;
-  }
-
-  .knob-assignment {
-    min-height: 36px;
-    font-size: 9px;
-  }
-
-  .knob-learn {
-    min-height: 36px;
-    padding-inline: 5px;
-    font-size: 9px;
-  }
-
-  .dial-face {
-    width: 52px;
-    height: 52px;
-  }
-
-  .performance-deck {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 10px;
-  }
-
-  .fader-bank {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 6px;
-    padding: 10px 7px;
-  }
-
-  .fader-cell {
-    min-height: 116px;
-    padding: 8px 4px;
-  }
-
-  .fader-name {
-    max-width: 100%;
-    font-size: 10px;
-    overflow-wrap: anywhere;
-  }
-
-  .vertical-fader {
-    height: 68px;
-    min-height: 64px;
-  }
-
-  #drums.grid,
-  #keys.grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 7px;
-  }
-
-  #drums .pad {
-    aspect-ratio: 1.12;
-    min-height: 78px;
-    font-size: clamp(9px, 2.5vw, 12px);
-  }
-
-  #mix {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-  }
-
-  body[data-page="Músicas"] #main-content,
-  body[data-page="Ajustes"] #main-content,
-  body[data-page="Pads"] #main-content {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 10px;
-  }
-
-  body[data-page="Músicas"] #main-content > *,
-  body[data-page="Ajustes"] #main-content > *,
-  body[data-page="Pads"] #main-content > * {
-    grid-column: 1;
-  }
-
-  body[data-page="Mixer"] #mix {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .repertoire-list > p {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 7px;
-  }
-
-  .repertoire-list > p button {
-    display: inline-flex !important;
-    flex: 1 1 84px;
-    min-width: 0;
-  }
-
-  .sound-settings-card {
-    min-width: 0;
-  }
-
-  nav {
-    width: calc(100% - 16px - env(safe-area-inset-left) - env(safe-area-inset-right));
-    padding: 5px;
-    gap: 3px;
-  }
-
-  nav button {
-    min-height: 49px;
-    padding: 5px 2px;
-    font-size: 9px;
-  }
-
-  nav button svg {
-    width: 17px;
-    height: 17px;
-  }
-
-  dialog {
-    width: calc(100vw - 24px);
-    padding: 17px;
-  }
-}
-
-/* Tablet portrait and wide foldables: 600–839 CSS px. */
-@media (min-width: 600px) and (max-width: 839px) {
-  :root {
-    --ps-page-gutter: clamp(16px, 3vw, 24px);
-    --ps-nav-clearance: 112px;
-  }
-
-  .app-header {
-    flex-wrap: wrap;
-    gap: 8px 14px;
-    padding-top: 10px;
-    padding-bottom: 10px;
-  }
-
-  .brand-name {
-    font-size: 21px;
-  }
-
-  .header-actions {
-    display: flex;
-    flex: 1 1 100%;
-    flex-wrap: wrap;
-    width: 100%;
-    justify-content: space-between;
-    gap: 8px;
-  }
-
-  #status {
-    flex: 1 1 180px;
-    max-width: none;
-  }
-
-  #out {
-    flex: 1 1 170px;
-    width: auto;
-    max-width: 230px;
-  }
-
-  #start,
-  #lock {
-    flex: 0 0 auto;
-    min-width: 105px;
-  }
-
-  .knob-bank {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 9px;
-  }
-
-  .knob {
-    grid-template-rows: auto 36px 60px 18px 38px;
-  }
-
-  .dial-face {
-    width: 58px;
-    height: 58px;
-  }
-
-  .performance-deck {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
-  }
-
-  .fader-bank {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-
-  .fader-cell {
-    min-height: 124px;
-  }
-
-  #drums.grid,
-  #keys.grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-
-  #drums .pad {
-    aspect-ratio: 1.2;
-    min-height: 92px;
-    font-size: 12px;
-  }
-
-  body[data-page="Músicas"] #main-content,
-  body[data-page="Ajustes"] #main-content,
-  body[data-page="Pads"] #main-content {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-content: start;
-    gap: 12px;
-  }
-
-  body[data-page="Músicas"] .page-context,
-  body[data-page="Ajustes"] .page-context,
-  body[data-page="Pads"] .page-context,
-  body[data-page="Músicas"] .repertoire-card,
-  body[data-page="Ajustes"] .sound-settings-card,
-  body[data-page="Pads"] #performance-console {
-    grid-column: 1 / -1;
-  }
-
-  body[data-page="Músicas"] #main-content > section,
-  body[data-page="Ajustes"] #main-content > section,
-  body[data-page="Pads"] #main-content > section {
-    min-width: 0;
-  }
-
-  body[data-page="Pads"] .continuous-pad-card,
-  body[data-page="Pads"] .midi-input-settings {
-    grid-column: span 1;
-  }
-
-  body[data-page="Mixer"] #mix {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .repertoire-list > p {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 7px;
-  }
-
-  .repertoire-list > p button {
-    display: inline-flex !important;
-    flex: 1 1 88px;
-  }
-
-  nav {
-    width: min(700px, calc(100% - 28px));
-  }
-}
-
-/* Tablet landscape and desktop: 840 CSS px and above. */
-@media (min-width: 840px) {
-  :root {
-    --ps-page-gutter: clamp(22px, 3vw, 38px);
-    --ps-nav-clearance: 120px;
-  }
-
-  .app-header {
-    flex-wrap: wrap;
-    gap: 8px 14px;
-  }
-
-  .header-actions {
-    display: flex;
-    flex: 1 1 100%;
-    flex-wrap: wrap;
-    width: 100%;
-    justify-content: flex-end;
-  }
-
-  #status {
-    flex: 0 1 auto;
-    max-width: min(30vw, 360px);
-  }
-
-  #out {
-    flex: 0 1 220px;
-    width: 220px;
-  }
-
-  .knob-bank {
-    grid-template-columns: repeat(8, minmax(0, 1fr));
-  }
-
-  .performance-deck {
-    grid-template-columns: minmax(230px, .68fr) minmax(0, 1.65fr);
-  }
-
-  .fader-bank {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-
-  #drums.grid,
-  #keys.grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-
-  body[data-page="Músicas"] #main-content,
-  body[data-page="Ajustes"] #main-content,
-  body[data-page="Pads"] #main-content {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-content: start;
-    gap: 14px;
-  }
-
-  body[data-page="Músicas"] .page-context,
-  body[data-page="Ajustes"] .page-context,
-  body[data-page="Pads"] .page-context,
-  body[data-page="Músicas"] .repertoire-card,
-  body[data-page="Ajustes"] .sound-settings-card,
-  body[data-page="Pads"] #performance-console {
-    grid-column: 1 / -1;
-  }
-
-  body[data-page="Mixer"] #mix {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
-@media (min-width: 1200px) {
-  #main-content {
-    padding-inline: 34px;
-  }
-
-  #performance-console {
-    gap: 18px;
-  }
-
-  .performance-deck {
-    grid-template-columns: minmax(270px, .62fr) minmax(0, 1.75fr);
-  }
-
-  body[data-page="Mixer"] #mix {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 12px 18px;
-  }
-}
-
-@media (min-width: 1000px) {
-  .app-header {
-    flex-wrap: nowrap;
-    gap: 16px;
-  }
-
-  .header-actions {
-    flex: 1 1 auto;
-    flex-wrap: nowrap;
-    width: auto;
-  }
-}
-
-/* Very tall phones (20:9 and narrower): keep controls away from screen edges. */
-@media (orientation: portrait) and (max-aspect-ratio: 9 / 19) {
-  :root {
-    --ps-page-gutter: 10px;
-  }
-
-  .page-context-right {
-    gap: 5px;
-  }
-
-  #main-content {
-    padding-top: 9px;
-  }
-}
-
-/* Short landscape phones and compact windows: keep the working surface usable. */
-@media (orientation: landscape) and (max-height: 540px) and (max-width: 1000px) {
-  :root {
-    --ps-nav-clearance: 74px;
-  }
-
-  .app-header {
-    min-height: 48px;
-    padding-top: 5px;
-    padding-bottom: 5px;
-  }
-
-  .brand-name {
-    font-size: 17px;
-  }
-
-  .brand-name small {
-    display: none;
-  }
-
-  .header-actions {
-    width: auto;
-    flex: 1 1 auto;
-    flex-wrap: nowrap;
-    gap: 5px;
-  }
-
-  #status {
-    max-width: 24vw;
-    min-width: 72px;
-    padding: 6px 8px;
-  }
-
-  #out {
-    max-width: 150px;
-    min-width: 85px;
-  }
-
-  #start,
-  #lock {
-    min-width: 76px;
-    min-height: 40px;
-    padding-inline: 7px;
-    font-size: 10px;
-  }
-
-  #main-content {
-    padding-top: 7px;
-  }
-
-  .page-context {
-    margin-bottom: 8px;
-    padding-bottom: 8px;
-  }
-
-  .page-context h2 {
-    font-size: 18px;
-  }
-
-  #performance-console {
-    gap: 8px;
-    padding: 9px;
-  }
-
-  .knob-bank {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 5px;
-  }
-
-  .knob {
-    grid-template-rows: auto 26px 42px 14px 28px;
-    gap: 3px;
-    padding: 4px;
-  }
-
-  .dial-face {
-    width: 42px;
-    height: 42px;
-  }
-
-  .knob-assignment,
-  .knob-learn {
-    min-height: 28px;
-    font-size: 8px;
-  }
-
-  .performance-deck {
-    grid-template-columns: minmax(0, .7fr) minmax(0, 1.5fr);
-    gap: 7px;
-  }
-
-  .fader-bank {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 5px;
-    padding: 7px 5px;
-  }
-
-  .fader-cell {
-    min-height: 82px;
-    padding: 5px 3px;
-  }
-
-  .vertical-fader {
-    height: 43px;
-    min-height: 40px;
-  }
-
-  #drums .pad {
-    aspect-ratio: 1.4;
-    min-height: 62px;
-    padding: 5px 3px;
-    font-size: 9px;
-  }
-
-  .virtual-keyboard {
-    height: 104px;
-  }
-
-  nav {
-    bottom: 4px;
-    padding: 3px;
-  }
-
-  nav button {
-    min-height: 40px;
-    gap: 2px;
-    font-size: 9px;
-  }
-
-  nav button svg {
-    width: 16px;
-    height: 16px;
-  }
-}
-
-/* Landscape phones can be narrower than the breakpoint above. */
-@media (orientation: landscape) and (max-height: 540px) and (max-width: 599px) {
-  .header-actions {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-
-  #status {
-    grid-column: 1 / -1;
-    grid-row: 1;
-    max-width: 100%;
-    width: 100%;
-  }
-
-  #audio-state {
-    grid-column: 1;
-    grid-row: 2;
-  }
-
-  #out {
-    grid-column: 1;
-    grid-row: 3;
-    width: 100%;
-    max-width: none;
-  }
-
-  #start {
-    grid-column: 2;
-    grid-row: 2 / 4;
-    min-width: 76px;
-    padding-inline: 6px;
-    font-size: 9px;
-  }
-
-  #lock {
-    display: inline-flex;
-    grid-column: 3;
-    grid-row: 2 / 4;
-    min-width: 52px;
-    padding-inline: 4px;
-    font-size: 9px;
-  }
-
-  .performance-deck {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-@media (pointer: coarse) {
-  button,
-  select,
-  input[type="button"],
-  input[type="submit"] {
-    min-height: 44px;
-  }
-
-  nav button {
-    min-height: 48px;
-  }
-
-  input[type="range"] {
-    min-height: 28px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  nav,
-  button,
-  .virtual-key {
-    scroll-behavior: auto;
-    transition: none !important;
-    animation: none !important;
-  }
-}
-
-
-/* Stable navigation icons and labels: reserve space instead of shrinking SVGs. */
-nav {
-  overflow: visible;
-}
-
-nav button {
-  display: flex;
-  flex: 1 1 0;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  min-width: 0;
-  min-height: 48px;
-  gap: 4px;
-  overflow: visible;
-}
-
-nav button svg {
-  display: block;
-  flex: 0 0 18px;
-  width: 18px;
-  height: 18px;
-  max-width: 100%;
-  overflow: visible;
-}
-
-nav button span {
-  display: block;
-  width: 100%;
-  min-width: 0;
-  max-width: 100%;
-  overflow: hidden;
-  text-align: center;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  line-height: 1.15;
-}
-
-/* Vertical portrait: keep the navigation bar compact and evenly spaced. */
-@media (orientation: portrait) {
-  nav {
-    width: min(760px, calc(100% - 20px - env(safe-area-inset-left) - env(safe-area-inset-right)));
-  }
-
-  nav button {
-    padding-inline: 2px;
-  }
-}
-
-/* Landscape: use a lower profile without hiding navigation labels or icons. */
-@media (orientation: landscape) and (max-height: 600px) {
-  :root {
-    --ps-nav-clearance: 86px;
-  }
-
-  nav {
-    padding: 4px;
-  }
-
-  nav button {
-    min-height: 42px;
-    gap: 2px;
-    padding: 3px 2px;
-    font-size: 9px;
-  }
-
-  nav button svg {
-    flex-basis: 16px;
-    width: 16px;
-    height: 16px;
-  }
-
-  .play-tools {
-    grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr);
-  }
-}
-
-/* Narrow landscape: reserve three explicit columns so lock/start never overflow. */
-@media (orientation: landscape) and (max-height: 540px) and (max-width: 599px) {
-  .header-actions {
-    grid-template-columns: minmax(0, 1fr) minmax(76px, auto) minmax(52px, auto);
-  }
-
-  #status {
-    grid-column: 1 / -1;
-    grid-row: 1;
-  }
-
-  #audio-state,
-  #out {
-    grid-column: 1;
-    width: 100%;
-  }
-
-  #audio-state {
-    grid-row: 2;
-  }
-
-  #out {
-    grid-row: 3;
-  }
-
-  #start {
-    grid-column: 2;
-    grid-row: 2 / 4;
-  }
-
-  #lock {
-    display: inline-flex;
-    grid-column: 3;
-    grid-row: 2 / 4;
-  }
-
-  .play-tools {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-
-
-/* Focused Pads workspace: keep the page about pads, not the whole performance deck. */
-body[data-page="Pads"] #performance-console .track-bar,
-body[data-page="Pads"] #performance-console .virtual-keyboard-section,
-body[data-page="Pads"] #performance-console .knob-bank,
-body[data-page="Pads"] #performance-console .fader-bank,
-body[data-page="Pads"] #performance-console .play-tools {
-  display: none !important;
-}
-
-body[data-page="Pads"] #performance-console .performance-deck {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-}
-
-body[data-page="Pads"] #performance-console .drum-pad-card {
-  width: 100%;
-  min-width: 0;
-}
-
-body[data-page="Pads"] #main-content > .continuous-pad-card,
-body[data-page="Pads"] #main-content > .midi-input-settings {
-  min-width: 0;
-}
-
-/* Keep pad-bank actions readable on compact screens without pushing labels off-canvas. */
-.drum-pad-card h2 {
-  flex-wrap: wrap;
-  row-gap: 8px;
-}
-
-.drum-pad-card h2 button {
-  flex: 0 0 auto;
-  min-width: 0;
-  margin-left: 0;
-}
-
-.drum-pad-card h2 button:first-of-type {
-  margin-left: auto;
-}
-
-@media (max-width: 420px) {
-  .drum-pad-card h2 button {
-    padding-inline: 8px;
-    font-size: 10px;
-  }
-}
-
-/* Commercial layout: all repertoire actions remain visible at every width. */
-.repertoire-list > p {
-  display: flex !important;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 7px;
-  min-width: 0;
-}
-
-.repertoire-list > p button:first-child {
-  flex: 1 1 100%;
-  min-width: 0;
-}
-
-.repertoire-list > p button:not(:first-child) {
-  display: inline-flex !important;
-  flex: 1 1 58px;
-  min-width: 42px;
-  justify-content: center;
-}
-
-@media (min-width: 600px) {
-  body[data-page="Mixer"] #mix {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  body[data-page="Mixer"] #mix label input[type="range"] {
-    height: 112px;
-  }
-}
-
-@media (max-width: 599px) {
-  body[data-page="Mixer"] #mix {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 9px;
-  }
-
-  body[data-page="Mixer"] #mix label {
-    min-height: 150px;
-    padding: 12px 8px;
-  }
-
-  body[data-page="Mixer"] #mix label input[type="range"] {
-    height: 88px;
-    min-height: 82px;
-  }
-
-  .sound-settings-card {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .sound-settings-card h2,
-  .sound-settings-card > button {
-    grid-column: 1;
-  }
-
-  .sound-settings-card label {
-    grid-template-columns: minmax(0, 1fr);
-    justify-items: stretch;
-    gap: 7px;
-  }
-
-  .orientation-settings-card {
-    width: 100%;
-  }
-}
-
-@media (max-width: 359px) {
-  #drums.grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 9px;
-  }
-
-  #drums .pad {
-    min-height: 92px;
-    aspect-ratio: 1.12;
-  }
-
-  body[data-page="Mixer"] #mix label {
-    min-height: 138px;
-  }
-
-  body[data-page="Mixer"] #mix label input[type="range"] {
-    height: 78px;
-    min-height: 74px;
-  }
-
-  .repertoire-list > p button:not(:first-child) {
-    flex: 1 1 54px;
-    min-width: 40px;
-    padding-inline: 5px;
-  }
-}
-
-/* v17 — proporção dos diálogos e cartões visuais em telas compactas. */
-#tut,
-#dlg {
-  max-width: calc(100vw - 28px);
-}
-@media (max-width: 600px) {
-  #tut,
-  #dlg {
-    width: calc(100% - 24px);
-    max-height: calc(100dvh - 24px);
-    padding: 18px;
-    border-radius: 18px;
-  }
-  #tut ol {
-    gap: 8px;
-  }
-  #tut li {
-    min-height: 54px;
-    padding: 10px 11px 10px 54px;
-    font-size: 12px;
-  }
-  #tut li::before {
-    left: 11px;
-    width: 30px;
-    height: 30px;
-  }
-}
-@media (max-width: 359px) {
-  #tut,
-  #dlg {
-    width: calc(100% - 16px);
-    padding: 15px;
-  }
-  #tut li {
-    padding-left: 48px;
-    font-size: 11px;
-  }
-}
-@media (orientation: landscape) and (max-height: 600px) {
-  #tut,
-  #dlg {
-    max-height: calc(100dvh - 16px);
-    padding: 14px 18px;
-  }
-  #tut ol {
-    gap: 6px;
-  }
-  #tut li {
-    min-height: 44px;
-    padding-block: 7px;
-  }
-  #tut form {
-    margin-top: 12px;
-    padding-top: 10px;
-  }
-}
-@media (min-width: 840px) {
-  #tut {
-    padding: 30px;
-  }
-  #tut ol {
-    gap: 12px;
-  }
-  #tut li {
-    min-height: 62px;
-    padding-inline: 16px 18px;
-  }
-}
-
-/* v18 — perfis visuais automáticos por dispositivo, sem controles ou lógica novos. */
-
-/* Perfil Estúdio: mais respiro e módulos bem definidos em telas amplas. */
-@media (min-width: 1180px) and (pointer: fine) {
-  main {
-    padding-inline: clamp(28px, 3vw, 52px);
-  }
-  .page-context {
-    margin-bottom: 19px;
-    padding-bottom: 18px;
-  }
-  body[data-page="Tocar"] #performance-console {
-    gap: 19px;
-    padding: 20px;
-  }
-  body[data-page="Tocar"] #performance-console .performance-deck {
-    grid-template-columns: minmax(270px, .58fr) minmax(0, 1.42fr);
-    gap: 16px;
-  }
-  body[data-page="Tocar"] #performance-console .fader-bank {
-    padding: 16px 12px;
-  }
-  body[data-page="Tocar"] #performance-console .drum-pad-card {
-    padding: 17px;
-  }
-  body[data-page="Tocar"] #drums .pad {
-    min-height: 94px;
-  }
-}
-
-/* Perfil Compacto: densidade controlada sem comprimir os alvos de toque. */
-@media (max-width: 599px) {
-  .page-context {
-    gap: 8px;
-    padding-bottom: 11px;
-  }
-  .page-context h2 {
-    letter-spacing: -.04em;
-  }
-  main > section,
-  #performance-console,
-  .repertoire-card,
-  .sound-settings-card {
-    border-radius: 15px;
-  }
-  body[data-page="Tocar"] #performance-console {
-    gap: 12px;
-  }
-  body[data-page="Tocar"] #performance-console .knob-bank {
-    gap: 7px;
-  }
-  body[data-page="Tocar"] #performance-console .drum-pad-card {
-    padding: 11px;
-  }
-  nav {
-    box-shadow: 0 12px 34px rgba(0, 0, 0, .52), inset 0 1px rgba(255,255,255,.06);
-  }
-}
-
-/* Perfil Palco: pads com área ampliada, sem retirar qualquer controle. */
-body.stage #performance-console .drum-pad-card {
-  border-color: rgba(255, 207, 132, .32);
-}
-@media (min-width: 840px) {
-  body.stage #performance-console .drum-pad-card {
-    padding: 18px;
-  }
-  body.stage #drums .pad {
-    min-height: 102px;
-  }
-}
-@media (max-width: 599px) {
-  body.stage #drums .pad {
-    min-height: 88px;
-    aspect-ratio: 1.12;
-  }
-  body.stage nav button {
-    min-height: 50px;
-  }
-}
-
-
-/* Audit fixes — predictable sizing and device-specific performance composition. */
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-}
-
-html,
-body {
-  width: 100%;
-  max-width: 100%;
-  margin: 0;
-}
-
-body {
-  min-width: 320px;
-  overflow-x: clip;
-}
-
-#main-content {
-  width: 100%;
-  max-width: 1540px;
-  box-sizing: border-box;
-  margin-inline: auto;
-}
-
-#main-content > *,
-#performance-console,
-#performance-console .performance-deck,
-#performance-console .fader-bank,
-#performance-console .drum-pad-card,
-#mix,
-.repertoire-card,
-.sound-settings-card {
-  min-width: 0;
-  max-width: 100%;
-}
-
-/* Phones: stack the channel bank and pads instead of squeezing either panel. */
-@media (max-width: 599px) {
-  body[data-page="Tocar"] #performance-console .performance-deck {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 10px;
-  }
-
-  body[data-page="Tocar"] #performance-console .fader-bank,
-  body[data-page="Tocar"] #performance-console .drum-pad-card {
-    width: 100%;
-    min-width: 0;
-  }
-
-  body[data-page="Tocar"] #performance-console .fader-bank {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-
-  body[data-page="Tocar"] #performance-console .fader-cell {
-    min-width: 0;
-  }
-
-  body[data-page="Tocar"] #performance-console .fader-name,
-  body[data-page="Tocar"] #performance-console .fader-assignment,
-  body[data-page="Tocar"] #performance-console .fader-learn {
-    max-width: 100%;
-    overflow-wrap: anywhere;
-  }
-
-  body[data-page="Tocar"] #performance-console .drum-pad-card h2 {
-    align-items: center;
-  }
-
-  body[data-page="Mixer"] #mix {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  body[data-page="Mixer"] #mix label {
-    min-width: 0;
-    overflow-wrap: anywhere;
-  }
-
-  .knob-assignment,
-  .knob-learn {
-    font-size: 10px;
-  }
-
-  #drums .pad {
-    font-size: clamp(10px, 2.8vw, 13px);
-  }
-
-  nav button {
-    min-height: 52px;
-    padding: 6px 3px;
-    font-size: 10px;
-    letter-spacing: 0;
-  }
-
-  nav button span {
-    max-width: 100%;
-    white-space: nowrap;
-  }
-
-  nav button svg {
-    flex: 0 0 18px;
-    width: 18px;
-    height: 18px;
-  }
-}
-
-@media (max-width: 359px) {
-  body[data-page="Tocar"] #performance-console .fader-bank {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 5px;
-    padding-inline: 7px;
-  }
-
-  body[data-page="Tocar"] #performance-console .fader-cell {
-    padding-inline: 3px;
-  }
-
-  body[data-page="Mixer"] #mix {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  nav {
-    width: calc(100% - 12px - env(safe-area-inset-left) - env(safe-area-inset-right));
-    gap: 2px;
-    padding: 5px;
-  }
-
-  nav button {
-    min-width: 0;
-    padding-inline: 1px;
-    font-size: 9px;
-  }
-}
-
-
-/* DESIGN SYSTEM V20 — hierarchy and spacing. Existing controls, new grouping only. */
 :root {
   --ui-space-1: 6px;
   --ui-space-2: 10px;
@@ -1642,30 +16,147 @@ body {
   --ui-stroke-strong: rgba(174, 190, 208, .25);
   --ui-font-body: 14px;
   --ui-font-small: 12px;
+  --ps-content-width: 1480px;
+  --ps-nav-clearance: 126px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
 }
 
 html,
 body {
   width: 100%;
   max-width: 100%;
+  min-width: 320px;
   margin: 0;
+  overflow-x: clip;
 }
 
 body {
+  min-height: 100dvh;
   color: #edf2f7;
   font-size: var(--ui-font-body);
   line-height: 1.5;
   letter-spacing: 0;
 }
 
+button,
+select,
+input,
+textarea {
+  min-width: 0;
+  max-width: 100%;
+  font: inherit;
+}
+
+button,
+select,
+input,
+textarea {
+  font-feature-settings: inherit;
+}
+
+button {
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: 11px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+button:focus-visible,
+select:focus-visible,
+input:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid #ffd58a;
+  outline-offset: 3px;
+}
+
+select,
+input:not([type="checkbox"]):not([type="color"]):not([type="range"]):not([type="file"]),
+textarea {
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--ui-stroke-strong);
+  border-radius: 11px;
+  background: #0e1620;
+  color: #f3f6fa;
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+input[type="number"] {
+  min-height: 46px;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+input[type="range"] {
+  width: 100%;
+  min-width: 0;
+  accent-color: var(--ps-accent, #f2b451);
+}
+
+input[type="checkbox"] {
+  width: 19px;
+  height: 19px;
+  margin: 0;
+  accent-color: var(--ps-accent, #f2b451);
+}
+
+input[type="color"] {
+  width: 64px;
+  height: 46px;
+  padding: 4px;
+  border: 1px solid var(--ui-stroke-strong);
+  border-radius: 11px;
+  background: #0e1620;
+}
+
+input[type="file"] {
+  width: 100%;
+  min-height: 44px;
+  padding: 9px;
+  border: 1px dashed var(--ui-stroke-strong);
+  border-radius: 11px;
+  background: rgba(8, 13, 20, .55);
+  color: #aebdce;
+  font-size: 12px;
+}
+
+input[type="file"]::file-selector-button {
+  min-height: 34px;
+  margin-right: 10px;
+  padding: 6px 11px;
+  border: 1px solid rgba(242, 180, 81, .25);
+  border-radius: 8px;
+  background: rgba(242, 180, 81, .12);
+  color: #ffe0a0;
+  font: inherit;
+  font-weight: 700;
+}
+
+/* Application shell */
 .app-header {
-  min-height: 66px;
-  padding: 12px max(20px, env(safe-area-inset-left)) 12px max(20px, env(safe-area-inset-right));
+  position: sticky;
+  z-index: 40;
+  top: 0;
+  display: flex;
+  align-items: center;
   gap: 16px;
+  min-height: 66px;
+  padding: 12px max(20px, env(safe-area-inset-left));
   border-bottom: 1px solid var(--ui-stroke);
 }
 
 .app-header .brand-name {
+  min-width: 0;
   margin: 0;
   font-size: 22px;
   letter-spacing: -.045em;
@@ -1678,25 +169,35 @@ body {
 }
 
 #main-content {
-  box-sizing: border-box;
-  width: 100%;
-  max-width: 1480px;
-  margin-inline: auto;
-  padding: 22px clamp(16px, 3vw, 38px) 138px;
   display: block;
+  width: 100%;
+  max-width: var(--ps-content-width);
   min-width: 0;
+  margin-inline: auto;
+  padding: 22px clamp(16px, 3vw, 38px) var(--ps-nav-clearance);
+}
+
+#main-content > *,
+#performance-console,
+#performance-console .performance-deck,
+#performance-console .fader-bank,
+#performance-console .drum-pad-card,
+#mix,
+.repertoire-card,
+.sound-settings-card {
+  min-width: 0;
+  max-width: 100%;
 }
 
 #main-content > section {
-  box-sizing: border-box;
-  min-width: 0;
+  display: block;
   width: 100%;
   margin: 0 0 20px;
   padding: clamp(18px, 2vw, 26px);
   border: 1px solid var(--ui-stroke);
   border-radius: 20px;
   background: linear-gradient(150deg, #16212d 0%, #111923 68%, #0f1720 100%);
-  box-shadow: 0 14px 38px rgba(0,0,0,.19);
+  box-shadow: 0 14px 38px rgba(0, 0, 0, .19);
 }
 
 #main-content > section[hidden] {
@@ -1719,6 +220,7 @@ body {
 }
 
 #main-content > section > h2::before {
+  flex: 0 0 4px;
   width: 4px;
   height: 22px;
   border-radius: 6px;
@@ -1742,98 +244,81 @@ body {
   line-height: 1.45;
 }
 
-#main-content label input:not([type="checkbox"]):not([type="color"]),
-#main-content label select,
-#main-content > section > select {
-  box-sizing: border-box;
-  width: 100%;
-  min-width: 0;
-  min-height: 44px;
-  padding: 10px 12px;
-  border: 1px solid var(--ui-stroke-strong);
-  border-radius: 11px;
-  background: #0e1620;
-  color: #f3f6fa;
-  font-size: 13px;
-  line-height: 1.35;
-}
-
-#main-content input[type="number"] {
-  min-height: 46px;
-  padding-inline: 13px;
-  font-size: 16px;
-  font-variant-numeric: tabular-nums;
-}
-
-#main-content input[type="range"] {
-  width: 100%;
-  min-width: 0;
-  accent-color: var(--ps-accent, #f2b451);
-}
-
-#main-content input[type="checkbox"] {
-  width: 19px;
-  height: 19px;
-  margin: 0;
-  accent-color: var(--ps-accent, #f2b451);
-}
-
-#main-content input[type="color"] {
-  width: 64px;
-  height: 46px;
-  padding: 4px;
-  border: 1px solid var(--ui-stroke-strong);
-  border-radius: 11px;
-  background: #0e1620;
-}
-
-#main-content input[type="file"] {
-  width: 100%;
-  min-width: 0;
-  padding: 9px;
-  border: 1px dashed var(--ui-stroke-strong);
-  border-radius: 11px;
-  background: rgba(8, 13, 20, .55);
-  color: #aebdce;
+.field-caption,
+.settings-field > span,
+.settings-field > output {
+  color: #9dafc2;
   font-size: 12px;
+  line-height: 1.4;
 }
 
-#main-content input[type="file"]::file-selector-button {
-  min-height: 34px;
-  margin-right: 10px;
-  padding: 6px 11px;
-  border: 1px solid rgba(242,180,81,.25);
-  border-radius: 8px;
-  background: rgba(242,180,81,.12);
-  color: #ffe0a0;
-  font: inherit;
-  font-weight: 700;
+.field-label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(180px, 260px);
+  align-items: center !important;
+  gap: 12px !important;
+  max-width: 540px;
+  padding: 11px 13px;
+  border: 1px solid var(--ui-stroke);
+  border-radius: 12px;
+  background: rgba(7, 13, 20, .28);
 }
 
-#main-content button,
-dialog button {
-  min-height: 44px;
-  padding: 10px 14px;
+.settings-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 8px;
+  width: 100%;
+  padding: 11px 12px;
+  border: 1px solid rgba(170, 190, 212, .12);
   border-radius: 11px;
-  font-size: 13px;
-  font-weight: 700;
-  line-height: 1.25;
-  white-space: normal;
+  background: rgba(18, 29, 41, .66);
+  color: #dce5ef;
+}
+
+.settings-field > span {
+  font-weight: 650;
+}
+
+.settings-field input[type="range"] {
+  min-height: 28px;
+}
+
+.settings-field input[type="checkbox"],
+.settings-field input[type="color"] {
+  justify-self: start;
+}
+
+.settings-field select,
+.settings-field input[type="file"] {
+  width: 100%;
+}
+
+.diagnostic-card pre {
+  box-sizing: border-box;
+  max-width: 100%;
+  overflow: auto;
+  padding: 14px;
+  border: 1px solid var(--ui-stroke);
+  border-radius: 12px;
+  background: rgba(5, 10, 16, .5);
+  color: #a9bed1;
+  font-size: 11px;
+  line-height: 1.55;
+}
+
+.audio-metrics {
+  color: #9aadc1;
+  font-size: 11px;
+  line-height: 1.5;
   overflow-wrap: anywhere;
 }
 
-#main-content button:focus-visible,
-#main-content select:focus-visible,
-#main-content input:focus-visible,
-#main-content textarea:focus-visible {
-  outline: 2px solid #ffd58a;
-  outline-offset: 3px;
-}
-
-/* Persistent routing area: MIDI input and audio output are never mixed together. */
+/* Connection routing — MIDI input and audio output are different signal paths. */
 .connection-panel {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 180px;
   align-items: stretch;
   gap: 12px;
   min-width: 0;
@@ -1841,8 +326,8 @@ dialog button {
   padding: 14px;
   border: 1px solid var(--ui-stroke);
   border-radius: 18px;
-  background: linear-gradient(145deg, rgba(22,32,44,.97), rgba(13,20,29,.98));
-  box-shadow: 0 10px 28px rgba(0,0,0,.17);
+  background: linear-gradient(145deg, rgba(22, 32, 44, .97), rgba(13, 20, 29, .98));
+  box-shadow: 0 10px 28px rgba(0, 0, 0, .17);
 }
 
 .connection-card {
@@ -1851,9 +336,9 @@ dialog button {
   gap: 8px;
   min-width: 0;
   padding: 13px 15px;
-  border: 1px solid rgba(163,181,201,.14);
+  border: 1px solid rgba(163, 181, 201, .14);
   border-radius: 13px;
-  background: rgba(7,12,19,.35);
+  background: rgba(7, 12, 19, .35);
 }
 
 .connection-card-heading {
@@ -1887,7 +372,6 @@ dialog button {
   width: 100%;
   max-width: 100%;
   min-height: 38px;
-  box-sizing: border-box;
   padding: 9px 11px;
   border-radius: 9px;
   white-space: normal;
@@ -1916,12 +400,12 @@ dialog button {
   flex-direction: column;
   justify-content: center;
   gap: 9px;
-  min-width: 150px;
+  min-width: 0;
 }
 
 .connection-actions #start {
   width: 100%;
-  min-width: 150px;
+  min-width: 0;
   min-height: 48px;
   font-size: 13px;
 }
@@ -1935,7 +419,7 @@ dialog button {
   color: #cbd6e2;
 }
 
-/* Page context: strong title, one readable explanation, no crowded meta. */
+/* Page identity and task hierarchy */
 .page-context {
   display: flex;
   align-items: center;
@@ -1987,23 +471,22 @@ dialog button {
   letter-spacing: .1em;
 }
 
-/* Common subpanels and section headings. */
 .task-panel {
   display: flex;
   flex-direction: column;
   gap: 15px;
   min-width: 0;
   padding: 17px;
-  border: 1px solid rgba(160,180,202,.15);
+  border: 1px solid rgba(160, 180, 202, .15);
   border-radius: 15px;
-  background: linear-gradient(150deg, rgba(24,36,50,.84), rgba(13,21,31,.84));
+  background: linear-gradient(150deg, rgba(24, 36, 50, .84), rgba(13, 21, 31, .84));
 }
 
 .task-panel-heading {
   display: grid;
   gap: 4px;
   padding-bottom: 11px;
-  border-bottom: 1px solid rgba(176,194,214,.11);
+  border-bottom: 1px solid rgba(176, 194, 214, .11);
 }
 
 .task-panel-kicker {
@@ -2023,13 +506,13 @@ dialog button {
   width: 100%;
 }
 
-/* Performance surface: a readable hierarchy from session to input and controls. */
+/* Performance — session, virtual keyboard, controls and pads. */
 #performance-console {
   display: flex;
   flex-direction: column;
   gap: 20px;
   padding: clamp(17px, 2.1vw, 28px);
-  border: 1px solid rgba(242,180,81,.22);
+  border: 1px solid rgba(242, 180, 81, .22);
   border-radius: 21px;
   background: linear-gradient(145deg, #172330, #101923 75%);
 }
@@ -2073,10 +556,12 @@ dialog button {
 }
 
 .virtual-keyboard-section {
+  min-width: 0;
+  max-width: 100%;
   padding: 17px;
   border: 1px solid var(--ui-stroke);
   border-radius: 16px;
-  background: rgba(8,14,22,.34);
+  background: rgba(8, 14, 22, .34);
 }
 
 .virtual-keyboard-heading {
@@ -2107,10 +592,22 @@ dialog button {
 }
 
 .virtual-keyboard-viewport {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
   border-radius: 11px;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+}
+
+.virtual-keyboard {
+  flex: 0 0 auto;
 }
 
 .knob-bank {
+  display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
 }
@@ -2125,6 +622,7 @@ dialog button {
 .knob {
   grid-template-rows: auto auto 70px auto auto;
   gap: 10px;
+  min-width: 0;
   padding: 14px 12px;
   border: 1px solid var(--ui-stroke);
   border-radius: 15px;
@@ -2162,12 +660,18 @@ dialog button {
 }
 
 .performance-deck {
+  display: grid;
   grid-template-columns: minmax(250px, .68fr) minmax(0, 1.32fr);
   gap: 16px;
+  align-items: stretch;
 }
 
 .fader-bank {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: auto minmax(0, 1fr);
   gap: 11px;
+  min-width: 0;
   padding: 16px 12px;
   border: 1px solid var(--ui-stroke);
   border-radius: 16px;
@@ -2175,9 +679,11 @@ dialog button {
 }
 
 .fader-bank-heading {
+  grid-column: 1 / -1;
   align-items: flex-start;
   gap: 6px;
   padding: 2px 4px 11px;
+  border-bottom: 1px solid rgba(176, 194, 214, .11);
 }
 
 .fader-bank-heading span {
@@ -2191,22 +697,30 @@ dialog button {
 }
 
 .fader-cell {
-  min-height: 166px;
+  display: grid;
+  grid-template-rows: auto auto auto minmax(72px, 1fr) auto;
+  justify-items: center;
+  align-items: center;
   gap: 9px;
+  min-width: 0;
+  min-height: 166px;
   padding: 12px 8px;
-  border: 1px solid rgba(170,190,212,.10);
+  border: 1px solid rgba(170, 190, 212, .10);
   border-radius: 12px;
   background: #172330;
 }
 
 .fader-name {
+  max-width: 100%;
+  color: #dce5ef;
   font-size: 12px;
-  white-space: normal;
-  overflow-wrap: anywhere;
+  font-weight: 750;
   text-align: center;
+  overflow-wrap: anywhere;
 }
 
 .fader-assignment {
+  width: 100%;
   min-height: 40px;
   height: auto;
   padding: 7px 22px 7px 8px;
@@ -2218,6 +732,10 @@ dialog button {
   width: 28px;
   min-height: 96px;
   max-height: 112px;
+  margin: 0;
+  writing-mode: vertical-lr;
+  direction: rtl;
+  touch-action: pan-y;
 }
 
 .fader-value {
@@ -2225,6 +743,7 @@ dialog button {
 }
 
 .fader-learn {
+  width: 100%;
   min-height: 40px;
   padding: 8px 6px;
   font-size: 11px;
@@ -2241,6 +760,7 @@ dialog button {
   border: 1px solid var(--ui-stroke);
   border-radius: 16px;
   background: #101923;
+  box-shadow: none;
 }
 
 .performance-deck > .drum-pad-card h2 {
@@ -2251,8 +771,8 @@ dialog button {
 .pad-management-toolbar {
   display: flex;
   flex-wrap: wrap;
-  gap: 9px;
   align-items: center;
+  gap: 9px;
   margin: -7px 0 2px;
 }
 
@@ -2288,18 +808,6 @@ dialog button {
   margin-bottom: 0 !important;
 }
 
-.field-label {
-  display: grid;
-  grid-template-columns: 1fr minmax(180px, 260px);
-  align-items: center !important;
-  gap: 12px !important;
-  max-width: 540px;
-  padding: 11px 13px;
-  border: 1px solid var(--ui-stroke);
-  border-radius: 12px;
-  background: rgba(7,13,20,.28);
-}
-
 #keys.grid {
   grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 10px;
@@ -2310,7 +818,7 @@ dialog button {
   font-size: 13px;
 }
 
-/* Mixer hierarchy: levels first, channel actions second, output meter last. */
+/* Mixer — levels, Mute/Solo actions and output monitor are separate. */
 .mixer-workspace {
   display: grid;
   grid-template-columns: minmax(0, 1.5fr) minmax(220px, .8fr);
@@ -2336,7 +844,7 @@ dialog button {
   min-width: 0;
   min-height: 174px;
   padding: 13px 9px;
-  border: 1px solid rgba(168,188,210,.15);
+  border: 1px solid rgba(168, 188, 210, .15);
   border-radius: 13px;
   background: #152230;
   text-align: center;
@@ -2367,10 +875,10 @@ dialog button {
   touch-action: pan-y;
 }
 
-#mixer-actions-panel .mixer-action-pair {
+.mixer-actions-panel .mixer-action-pair {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 8px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
 }
 
 .mixer-actions-panel,
@@ -2398,10 +906,10 @@ dialog button {
   transition: width .08s linear;
 }
 
-/* Music workspace: repertoire is first, session actions grouped by task. */
+/* Repertoire, session and stage tools. */
 body[data-page="Músicas"] #main-content {
   display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(0, .75fr);
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr);
   align-content: start;
   gap: 16px;
 }
@@ -2424,31 +932,31 @@ body[data-page="Músicas"] .stage-tools-card {
   gap: 13px;
 }
 
-.session-panel {
+.session-panel,
+.stage-subpanel {
   display: grid;
   align-content: start;
   gap: 12px;
   min-width: 0;
   padding: 14px;
-  border: 1px solid rgba(170,190,212,.13);
+  border: 1px solid rgba(170, 190, 212, .13);
   border-radius: 13px;
-  background: rgba(7,13,20,.28);
+  background: rgba(7, 13, 20, .28);
 }
 
-.session-panel .task-panel-heading {
+.session-panel .task-panel-heading,
+.stage-subpanel .task-panel-heading {
   padding-bottom: 8px;
 }
 
-.session-panel .task-panel-kicker {
+.session-panel .task-panel-kicker,
+.stage-subpanel .task-panel-kicker {
   font-size: 11px;
 }
 
-.session-panel .task-panel-description {
+.session-panel .task-panel-description,
+.stage-subpanel .task-panel-description {
   font-size: 11px;
-}
-
-.session-panel > label {
-  max-width: 100%;
 }
 
 .session-inline-actions,
@@ -2468,8 +976,8 @@ body[data-page="Músicas"] .stage-tools-card {
 }
 
 .stop-panel {
-  border-color: rgba(239,125,114,.2);
-  background: rgba(80,30,34,.13);
+  border-color: rgba(239, 125, 114, .2);
+  background: rgba(80, 30, 34, .13);
 }
 
 .stop-panel .danger-action {
@@ -2477,7 +985,6 @@ body[data-page="Músicas"] .stage-tools-card {
   min-height: 46px;
 }
 
-/* Stage tools: no long row of unrelated actions. */
 .stage-workspace {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2487,21 +994,6 @@ body[data-page="Músicas"] .stage-tools-card {
 .stage-subpanel {
   display: flex;
   flex-direction: column;
-  align-content: start;
-  gap: 12px;
-  min-width: 0;
-  padding: 14px;
-  border: 1px solid rgba(170,190,212,.13);
-  border-radius: 13px;
-  background: rgba(7,13,20,.28);
-}
-
-.stage-subpanel .task-panel-heading {
-  padding-bottom: 8px;
-}
-
-.stage-subpanel .task-panel-kicker {
-  font-size: 11px;
 }
 
 .stage-inline-actions,
@@ -2527,7 +1019,7 @@ body[data-page="Músicas"] .stage-tools-card {
   width: 100%;
 }
 
-/* Settings are grouped by purpose; controls get labels above, not beside. */
+/* Settings — controls are grouped by task and labels sit above fields. */
 body[data-page="Ajustes"] #main-content {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -2558,57 +1050,13 @@ body[data-page="Ajustes"] #main-content > section {
   gap: 13px;
   min-width: 0;
   padding: 16px;
-  border: 1px solid rgba(170,190,212,.13);
+  border: 1px solid rgba(170, 190, 212, .13);
   border-radius: 14px;
-  background: rgba(7,13,20,.28);
+  background: rgba(7, 13, 20, .28);
 }
 
 .settings-group .task-panel-heading {
   padding-bottom: 9px;
-}
-
-.settings-field {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-items: start;
-  gap: 8px;
-  width: 100%;
-  padding: 11px 12px;
-  border: 1px solid rgba(170,190,212,.12);
-  border-radius: 11px;
-  background: rgba(18,29,41,.66);
-  color: #dce5ef;
-}
-
-.settings-field > span,
-.settings-field > output {
-  color: #9dafc2;
-  font-size: 12px;
-  line-height: 1.4;
-}
-
-.settings-field input[type="range"] {
-  min-height: 28px;
-}
-
-.settings-field input[type="checkbox"] {
-  justify-self: start;
-}
-
-.settings-field input[type="file"] {
-  width: 100%;
-}
-
-.settings-field input[type="color"] {
-  justify-self: start;
-}
-
-.settings-field select {
-  width: 100%;
-}
-
-.sound-settings-card > h2 {
-  margin-bottom: 19px;
 }
 
 .sound-settings-card .settings-workspace {
@@ -2621,8 +1069,8 @@ body[data-page="Ajustes"] #main-content > section {
 
 .settings-reset-action {
   margin-top: 14px;
-  border-color: rgba(239,125,114,.35);
-  background: rgba(87,38,42,.24);
+  border-color: rgba(239, 125, 114, .35);
+  background: rgba(87, 38, 42, .24);
   color: #ffd7d1;
 }
 
@@ -2633,9 +1081,9 @@ body[data-page="Ajustes"] #main-content > section {
   gap: 10px;
   width: 100%;
   padding: 13px;
-  border: 1px solid rgba(170,190,212,.12);
+  border: 1px solid rgba(170, 190, 212, .12);
   border-radius: 11px;
-  background: rgba(18,29,41,.66);
+  background: rgba(18, 29, 41, .66);
 }
 
 .orientation-settings-copy h3 {
@@ -2659,7 +1107,12 @@ body[data-page="Ajustes"] #main-content > section {
   width: 100%;
 }
 
-/* Repertoire and diagnostics should feel like clear work areas. */
+/* Repertoire and diagnostics */
+body[data-page="Músicas"] .repertoire-card {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
 .repertoire-card .repertoire-search {
   width: 100%;
   min-height: 46px;
@@ -2670,8 +1123,11 @@ body[data-page="Ajustes"] #main-content > section {
 }
 
 .repertoire-list {
-  max-height: 460px;
+  display: flex;
+  flex-direction: column;
   gap: 9px;
+  max-height: 460px;
+  overflow: auto;
   padding-right: 2px;
 }
 
@@ -2682,6 +1138,7 @@ body[data-page="Ajustes"] #main-content > section {
   gap: 8px;
   min-width: 0;
   padding: 10px;
+  border: 1px solid var(--ui-stroke);
   border-radius: 12px;
   background: #101a25;
 }
@@ -2692,7 +1149,16 @@ body[data-page="Ajustes"] #main-content > section {
   font-size: 11px;
 }
 
+.repertoire-list > p button:first-child {
+  justify-self: stretch;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .repertoire-card textarea {
+  width: 100%;
   min-height: 88px;
   margin-top: 13px;
   padding: 12px;
@@ -2701,27 +1167,7 @@ body[data-page="Ajustes"] #main-content > section {
   line-height: 1.5;
 }
 
-.diagnostic-card pre {
-  box-sizing: border-box;
-  max-width: 100%;
-  overflow: auto;
-  padding: 14px;
-  border: 1px solid var(--ui-stroke);
-  border-radius: 12px;
-  background: rgba(5,10,16,.5);
-  color: #a9bed1;
-  font-size: 11px;
-  line-height: 1.55;
-}
-
-.audio-metrics {
-  color: #9aadc1;
-  font-size: 11px;
-  line-height: 1.5;
-  overflow-wrap: anywhere;
-}
-
-/* Continuous pads and MIDI input are presented as independent work areas. */
+/* Pads page: pads, continuous timbres and MIDI input. */
 body[data-page="Pads"] #main-content {
   display: grid;
   grid-template-columns: minmax(0, 1.35fr) minmax(220px, .65fr);
@@ -2740,19 +1186,55 @@ body[data-page="Pads"] .midi-input-settings {
   margin: 0;
 }
 
-/* Bottom navigation: stable labels, larger hit areas and no tiny text. */
+body[data-page="Pads"] #performance-console .track-bar,
+body[data-page="Pads"] #performance-console .virtual-keyboard-section,
+body[data-page="Pads"] #performance-console .knob-bank,
+body[data-page="Pads"] #performance-console .fader-bank,
+body[data-page="Pads"] #performance-console .play-tools {
+  display: none !important;
+}
+
+body[data-page="Pads"] #performance-console {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+body[data-page="Pads"] #performance-console .performance-deck {
+  display: block;
+}
+
+body[data-page="Pads"] #performance-console .drum-pad-card {
+  margin-bottom: 12px;
+}
+
+/* Navigation is stable, labeled and comfortably tappable. */
 nav {
+  position: fixed;
+  z-index: 60;
+  left: 50%;
+  bottom: max(8px, env(safe-area-inset-bottom));
+  display: flex;
   width: min(760px, calc(100% - 28px - env(safe-area-inset-left) - env(safe-area-inset-right)));
+  max-width: 100%;
   gap: 7px;
   padding: 8px;
-  border: 1px solid rgba(178,196,216,.2);
+  transform: translateX(-50%);
+  border: 1px solid rgba(178, 196, 216, .2);
   border-radius: 17px;
-  background: rgba(13,20,29,.97);
-  box-shadow: 0 14px 38px rgba(0,0,0,.5);
+  background: rgba(13, 20, 29, .97);
+  box-shadow: 0 14px 38px rgba(0, 0, 0, .5);
+  backdrop-filter: blur(18px);
 }
 
 nav button {
+  display: flex;
   flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
   min-width: 0;
   min-height: 54px;
   padding: 7px 8px;
@@ -2771,28 +1253,33 @@ nav button svg {
 }
 
 nav button span {
+  max-width: 100%;
   line-height: 1.2;
+  white-space: nowrap;
 }
 
-/* Dialogs and file workflows use the same field spacing as the rest of the app. */
+/* Dialogs */
 dialog {
   width: min(560px, calc(100vw - 28px));
   max-width: calc(100vw - 24px);
-  max-height: calc(100dvh - 28px);
+  max-height: calc(100dvh - 28px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  margin: auto;
   padding: 24px;
+  overflow: auto;
+  overscroll-behavior: contain;
   border-radius: 18px;
 }
 
 dialog h2 {
   margin-bottom: 19px;
   font-size: 19px;
-  text-transform: none;
   letter-spacing: -.02em;
+  text-transform: none;
 }
 
 dialog label {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
   margin: 0 0 13px;
   line-height: 1.45;
@@ -2804,7 +1291,7 @@ dialog label select {
   min-height: 44px;
 }
 
-/* Tablet and touch layouts. */
+/* Tablet / split-screen workspace */
 @media (max-width: 959px) {
   .connection-panel {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2813,7 +1300,6 @@ dialog label select {
   .connection-actions {
     grid-column: 1 / -1;
     flex-direction: row;
-    min-width: 0;
   }
 
   .connection-actions #start,
@@ -2828,10 +1314,6 @@ dialog label select {
 
   .mixer-channels-panel {
     grid-row: auto;
-  }
-
-  #mix {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   body[data-page="Músicas"] #main-content {
@@ -2851,35 +1333,36 @@ dialog label select {
   body[data-page="Pads"] .midi-input-settings {
     grid-column: 1 / -1;
   }
+}
 
-  body[data-page="Ajustes"] .settings-workspace {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+@media (min-width: 600px) and (max-width: 959px) {
+  .knob-bank {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
+  .fader-bank {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  #drums.grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  #mix {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .settings-workspace,
+  .session-workspace,
   .stage-workspace {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .session-workspace {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
+/* Standard mobile phones */
 @media (max-width: 599px) {
-  #main-content {
-    padding: 14px 13px 150px;
-  }
-
-  #main-content > section {
-    margin-bottom: 15px;
-    padding: 17px 15px;
-    border-radius: 16px;
-  }
-
-  #main-content > section > h2 {
-    gap: 10px;
-    margin-bottom: 17px;
-    font-size: 17px;
+  :root {
+    --ps-nav-clearance: 148px;
   }
 
   .app-header {
@@ -2893,6 +1376,22 @@ dialog label select {
 
   .app-header .brand-name small {
     font-size: 9px;
+  }
+
+  #main-content {
+    padding: 14px 13px var(--ps-nav-clearance);
+  }
+
+  #main-content > section {
+    margin-bottom: 15px;
+    padding: 17px 15px;
+    border-radius: 16px;
+  }
+
+  #main-content > section > h2 {
+    gap: 10px;
+    margin-bottom: 17px;
+    font-size: 17px;
   }
 
   .connection-panel {
@@ -2937,7 +1436,7 @@ dialog label select {
 
   .connection-actions #start,
   .connection-actions #lock {
-    min-height: 44px;
+    min-height: 46px;
     font-size: 11px;
   }
 
@@ -2989,9 +1488,9 @@ dialog label select {
   }
 
   .icon-action {
+    width: 36px;
     min-width: 36px;
     min-height: 36px;
-    width: 36px;
     height: 36px;
   }
 
@@ -3041,9 +1540,15 @@ dialog label select {
     font-size: 11px;
   }
 
-  .performance-deck {
+  body[data-page="Tocar"] #performance-console .performance-deck {
     grid-template-columns: minmax(0, 1fr);
     gap: 12px;
+  }
+
+  body[data-page="Tocar"] #performance-console .fader-bank,
+  body[data-page="Tocar"] #performance-console .drum-pad-card {
+    width: 100%;
+    min-width: 0;
   }
 
   .fader-bank {
@@ -3110,7 +1615,6 @@ dialog label select {
   .field-label {
     grid-template-columns: minmax(0, 1fr);
     max-width: none;
-    gap: 8px !important;
   }
 
   #keys.grid {
@@ -3157,10 +1661,7 @@ dialog label select {
   }
 
   .session-inline-actions,
-  .session-field-row {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
+  .session-field-row,
   .stage-inline-actions {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -3184,6 +1685,7 @@ dialog label select {
 
   .repertoire-list {
     max-height: 420px;
+    gap: 8px;
   }
 
   .repertoire-list > p {
@@ -3198,6 +1700,7 @@ dialog label select {
   }
 
   .repertoire-list > p button:not(:first-child) {
+    display: inline-flex !important;
     min-height: 40px;
     font-size: 10px;
   }
@@ -3230,6 +1733,7 @@ dialog label select {
   }
 }
 
+/* Very narrow phones: protect labels and action targets. */
 @media (max-width: 359px) {
   .connection-panel {
     grid-template-columns: minmax(0, 1fr);
@@ -3241,7 +1745,7 @@ dialog label select {
 
   .connection-actions #start,
   .connection-actions #lock {
-    font-size: 10px;
+    font-size: 11px;
   }
 
   .page-context-right {
@@ -3251,44 +1755,29 @@ dialog label select {
   .pad-management-toolbar button {
     font-size: 9px;
   }
-}
 
-@media (min-width: 600px) and (max-width: 959px) {
-  .connection-panel {
+  body[data-page="Tocar"] #performance-console .fader-bank {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .connection-actions {
-    grid-column: 1 / -1;
-    flex-direction: row;
+  body[data-page="Mixer"] #mix {
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .knob-bank {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+  nav {
+    width: calc(100% - 12px - env(safe-area-inset-left) - env(safe-area-inset-right));
+    gap: 2px;
+    padding: 5px;
   }
 
-  .fader-bank {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-
-  #drums.grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-
-  #mix {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .settings-workspace {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  body[data-page="Músicas"] .session-workspace,
-  body[data-page="Músicas"] .stage-workspace {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  nav button {
+    min-width: 0;
+    padding-inline: 1px;
+    font-size: 9px;
   }
 }
 
+/* Wide touch tablets and desktop workspaces. */
 @media (min-width: 960px) {
   .connection-panel {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 180px;
@@ -3304,17 +1793,164 @@ dialog label select {
   }
 }
 
-@media (min-width: 1180px) {
-  body[data-page="Músicas"] #main-content {
-    grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr);
+@media (min-width: 1180px) and (pointer: fine) {
+  #main-content {
+    padding-inline: clamp(28px, 3vw, 52px);
   }
 
-  body[data-page="Ajustes"] .settings-workspace {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  body[data-page="Tocar"] #performance-console {
+    gap: 19px;
+    padding: 20px;
+  }
+
+  body[data-page="Tocar"] #performance-console .performance-deck {
+    grid-template-columns: minmax(270px, .58fr) minmax(0, 1.42fr);
+    gap: 16px;
+  }
+
+  body[data-page="Tocar"] #performance-console .fader-bank {
+    padding: 16px 12px;
+  }
+
+  body[data-page="Tocar"] #performance-console .drum-pad-card {
+    padding: 17px;
+  }
+
+  body[data-page="Tocar"] #drums .pad {
+    min-height: 94px;
+  }
+
+  body.stage #performance-console .drum-pad-card {
+    padding: 18px;
+  }
+}
+
+/* Stage mode enlarges the existing pads; no controls are hidden. */
+body.stage #performance-console .drum-pad-card {
+  border-color: rgba(255, 207, 132, .32);
+}
+
+body.stage #drums .pad {
+  min-height: 102px;
+}
+
+@media (max-width: 599px) {
+  body.stage #drums .pad {
+    min-height: 88px;
+    aspect-ratio: 1.12;
+  }
+
+  body.stage nav button {
+    min-height: 52px;
+  }
+}
+
+/* Short landscape windows have less height, not less width. */
+@media (max-height: 600px) and (orientation: landscape) {
+  :root {
+    --ps-nav-clearance: 88px;
+  }
+
+  .app-header {
+    min-height: 48px;
+    padding-block: 5px;
+  }
+
+  #main-content {
+    padding-top: 8px;
+    padding-bottom: var(--ps-nav-clearance);
+  }
+
+  #performance-console {
+    gap: 10px;
+    padding: 10px;
+  }
+
+  .knob-bank {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .knob {
+    grid-template-rows: auto 30px 44px auto auto;
+    gap: 4px;
+    padding: 5px 4px;
+  }
+
+  .dial-face {
+    width: 44px;
+    height: 44px;
+  }
+
+  .knob-assignment,
+  .knob-learn {
+    min-height: 30px;
+    font-size: 9px;
+  }
+
+  .performance-deck {
+    grid-template-columns: minmax(220px, .7fr) minmax(0, 1.5fr);
+    gap: 8px;
+  }
+
+  .fader-cell {
+    min-height: 110px;
+    padding: 6px 4px;
+    gap: 4px;
+  }
+
+  .vertical-fader {
+    min-height: 46px;
+    height: 48px;
+  }
+
+  #drums .pad {
+    min-height: 64px;
+    aspect-ratio: 1.45;
+  }
+
+  nav {
+    bottom: 3px;
+    padding: 4px;
+  }
+
+  nav button {
+    min-height: 34px;
+  }
+}
+
+/* Respect the user's contrast and motion preferences. */
+@media (prefers-contrast: more) {
+  :root {
+    --ui-stroke: rgba(220, 232, 246, .34);
+    --ui-stroke-strong: rgba(220, 232, 246, .52);
+  }
+
+  .connection-card,
+  .task-panel,
+  .session-panel,
+  .stage-subpanel,
+  .settings-group {
+    border-color: var(--ui-stroke-strong);
+  }
+
+  .connection-card-hint,
+  .task-panel-description,
+  .page-context p,
+  .field-caption {
+    color: #d0d9e4;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition: none !important;
+    animation: none !important;
+  }
+
   .connection-card,
   .task-panel,
   .session-panel,
@@ -3323,12 +1959,4 @@ dialog label select {
     transition: none !important;
     animation: none !important;
   }
-}
-
-
-/* Align Mute/Solo action cards with their intended responsive grid. */
-.mixer-actions-panel .mixer-action-pair {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 9px;
 }

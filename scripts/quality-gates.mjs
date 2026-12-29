@@ -127,8 +127,7 @@ for (const asset of ['ui.css','styles/responsive.css','manifest.json','icon.svg'
   assert.ok(existsSync(asset), `Asset comercial ausente no pacote compilado: ${asset}`);
 }
 
-console.log('Quality gates estáticos aprovados: pacote, ordem dos scripts, áudio, MIDI, interface e configuração Android.');
-console.log('Atenção: estes testes não substituem testes de execução, latência ou homologação com SMK37 físico.');
+
 
 /* v18 visual-design regression gates. These assert styling assets only. */
 assert.ok(css.includes('--ps-motion-surface'), 'Tokens de microinteração visual ausentes.');
@@ -177,10 +176,21 @@ assert.ok(ui.includes("setMix = (key, value) => { setMixBaseForReadout(key, valu
 
 /* V20: field clarity and preservation of original control handlers. */
 assert.ok(ui.includes('normalizeFieldLabel'), 'Campos precisam de rótulos visíveis e separados dos controles.');
+const fieldLabelHelperIndex = ui.indexOf('const normalizeFieldLabel = label => {');
+const firstFieldLabelCallIndex = ui.indexOf('normalizeFieldLabel(bpmLabel)');
+assert.ok(
+  fieldLabelHelperIndex >= 0 && firstFieldLabelCallIndex > fieldLabelHelperIndex,
+  'O helper de rótulos deve ser inicializado antes de qualquer chamada para evitar falha por temporal dead zone.'
+);
 assert.ok(ui.includes('connection-midi') && ui.includes('connection-audio'), 'Entradas MIDI e saídas de áudio precisam de áreas próprias.');
 assert.ok(!ui.includes("$('lock').onclick ="), 'O redesign não deve sobrescrever a ação original de bloqueio.');
 assert.ok(responsive.includes('min-width: 360px') && responsive.includes('min-width: 600px') && responsive.includes('min-width: 840px'), 'Os perfis de largura precisam cobrir telefone, tablet e desktop.');
 assert.ok(responsive.includes('max-aspect-ratio') && responsive.includes('orientation: landscape'), 'Os perfis por proporção e orientação estão incompletos.');
+assert.match(
+  responsive,
+  /@media \(max-width: 599px\)[\s\S]*?\.connection-actions\s*\{[^}]*grid-column:\s*1\s*\/\s*-1;[^}]*flex-direction:\s*row;/,
+  'No celular, as ações de conexão devem ocupar toda a largura e ficar alinhadas lado a lado.'
+);
 
 
 /* Signal-path separation: the MIDI input status must never absorb audio state. */
@@ -196,3 +206,6 @@ assert.ok(app.includes("Nenhum controlador MIDI conectado"), 'A ausência de tec
 assert.ok(app.includes("MIDI indisponível neste navegador"), 'Falha de acesso MIDI deve permanecer na área de entrada.');
 assert.ok(!app.includes("áudio ok, sem teclado") && !app.includes("áudio ok, MIDI indisponível"), 'Mensagens de áudio não devem aparecer no cartão MIDI.');
 assert.ok(ui.includes("midiStatusMessage"), 'A mensagem de entrada MIDI precisa ser preservada quando houver falha de áudio.');
+
+console.log('Quality gates aprovados: estrutura, UX, responsividade, offline e preservação dos fluxos.');
+console.log('A homologação visual e musical ainda requer WebView Android e SMK37 físicos.');

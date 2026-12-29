@@ -30,13 +30,15 @@ A separação preserva a ordem dos scripts clássicos que o pipeline Android esp
 ## Regras de UX
 
 1. Uma tela por vez, com título e descrição no contexto de navegação.
-2. Ações e controles não podem desaparecer em celulares; os comandos de repertório são reorganizados em linhas flexíveis, não ocultados.
+2. Nenhuma função pode desaparecer do produto: controles podem ficar fora de uma página quando não pertencem àquela tarefa, desde que continuem disponíveis na página de contexto correta.
 3. Os controles precisam ter espaço para toque, texto legível, foco visível e largura mínima previsível.
 4. Nenhum painel pode impor largura fixa maior que a área disponível, exceto o teclado musical horizontal, que permanece em uma área de rolagem própria para preservar o tamanho físico das teclas.
 5. Cabeçalho, conteúdo, diálogos e navegação respeitam as áreas seguras do Android.
 6. Girar ou redimensionar o aparelho reaplica automaticamente as regras CSS, sem reiniciar o áudio ou a conexão MIDI.
 7. A preferência de orientação fica em Ajustes: Automática, Vertical ou Horizontal. A escolha fica salva localmente e a ponte Android aplica o bloqueio sem reiniciar a Activity.
 8. Os atalhos de performance são divididos em grupos de Execução e Controles de palco. Ícones da navegação têm dimensões reservadas e seus rótulos permanecem legíveis; nenhuma função depende apenas do desenho do ícone.
+9. A página Pads prioriza pads de disparo, pads contínuos e entrada MIDI. Teclado virtual, knobs, faders e atalhos gerais ficam na página Tocar, sem remoção de recursos do produto.
+10. O cache offline inclui o manifesto PWA e somente intercepta requisições GET da própria origem; ao atualizar, remove apenas caches com prefixo `padstage-`.
 
 ## Verificação antes de homologar
 
@@ -54,3 +56,8 @@ A alteração de CSS deve ser considerada aprovada apenas após o workflow compi
 O modo Automático respeita a rotação permitida pelo aparelho. Os modos Vertical e Horizontal aplicam uma preferência nativa do Android, armazenada nas preferências locais do app. Alterar a orientação não altera configurações de áudio, MIDI ou repertório. O modo automático deve ser restaurado ao selecionar novamente Automática.
 
 Os layouts vertical e horizontal mantêm os mesmos grupos e páginas; apenas a disposição, o número de colunas, a altura da navegação e o espaço reservado aos controles mudam. Ícones SVG têm largura/altura fixas e não encolhem para ceder lugar aos rótulos.
+
+
+## Organização por tarefa
+
+A página **Tocar** concentra a superfície de performance: teclado virtual, oito controles K, faders de camadas, pads de disparo e atalhos de execução. A página **Pads** apresenta somente os controles diretamente relacionados à edição e disparo de pads, timbres contínuos e entrada MIDI. Os mesmos componentes continuam no aplicativo; a navegação apenas evita repetir controles que pertencem a outra tarefa.

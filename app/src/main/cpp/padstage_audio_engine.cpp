@@ -153,7 +153,8 @@ struct ChannelState {
     float volume = 1.0f, expression = 1.0f, pan = 0.0f, bend = 0.0f;
     float pressure = 1.0f, modulation = 0.0f, brightness = 1.0f;
     float reverbSend = 1.0f, chorusSend = 1.0f;
-    int bendRange = 2;
+    int bendRange = 2, bendCents = 0;
+    int rpnMsb = 127, rpnLsb = 127;
     bool used = false;
 };
 
@@ -364,6 +365,18 @@ struct AudioEngine::Impl {
         else if (cc == 10) cs.pan = value / 63.5f - 1.0f;
         else if (cc == 1) cs.modulation = value / 127.0f;
         else if (cc == 74) cs.brightness = value / 127.0f;
+        else if (cc == 91) cs.reverbSend = value / 127.0f;
+        else if (cc == 93) cs.chorusSend = value / 127.0f;
+        else if (cc == 101) cs.rpnMsb = value;
+        else if (cc == 100) cs.rpnLsb = value;
+        else if (cc == 6 && cs.rpnMsb == 0 && cs.rpnLsb == 0)
+            cs.bendRange = clampi(value, 0, 24);
+        else if (cc == 38 && cs.rpnMsb == 0 && cs.rpnLsb == 0)
+            cs.bendCents = clampi(value, 0, 99);
+        else if (cc == 96 && cs.rpnMsb == 0 && cs.rpnLsb == 0)
+            cs.bendRange = clampi(cs.bendRange + 1, 0, 24);
+        else if (cc == 97 && cs.rpnMsb == 0 && cs.rpnLsb == 0)
+            cs.bendRange = clampi(cs.bendRange - 1, 0, 24);
         if (activeSampler) {
             if (activeSampler->kind == SamplerKind::Sfz) sfizz_send_cc(activeSampler->sfz, 0, cc, value);
             else if (activeSampler->kind == SamplerKind::Sf2) fluid_synth_cc(activeSampler->fluid, e.channel, cc, value);
@@ -375,6 +388,8 @@ struct AudioEngine::Impl {
         if (cc == 121) {
             cs.sustain = false; cs.volume = cs.expression = cs.brightness = 1.0f;
             cs.pan = cs.modulation = cs.bend = 0.0f;
+            cs.pressure = cs.reverbSend = cs.chorusSend = 1.0f;
+            cs.bendRange = 2; cs.bendCents = 0; cs.rpnMsb = cs.rpnLsb = 127;
             for (auto& v : voices)
                 if (v.active && v.device == e.device && v.channel == e.channel && !v.keyDown) releaseVoice(v, .03f);
         }
@@ -382,7 +397,7 @@ struct AudioEngine::Impl {
 
     void midiPitch(const Event& e) noexcept {
         ChannelState& cs = channelState(e.device, e.channel);
-        cs.bend = e.f0 * static_cast<float>(cs.bendRange);
+        cs.bend = e.f0 * (static_cast<float>(cs.bendRange) + static_cast<float>(cs.bendCents) / 100.0f);
         if (activeSampler) {
             int value = clampi(static_cast<int>(e.f0 * 8192.0f) + 8192, 0, 16383);
             if (activeSampler->kind == SamplerKind::Sfz) sfizz_send_pitch_wheel(activeSampler->sfz, 0, value - 8192);
@@ -429,9 +444,14 @@ struct AudioEngine::Impl {
         return .5f * ((2*p1) + (-p0+p2)*t + (2*p0-5*p1+4*p2-p3)*t2 + (-p0+3*p1-3*p2+p3)*t3);
     }
 
-    float voiceSample(Voice& v) noexcept {
+    float voiceSample(Voice& v, const ChannelState* channel) noexcept {
         if (v.delayFrames > 0) { --v.delayFrames; return 0.0f; }
         const float t = v.age;
+        const float bend = channel ? channel->bend : 0.0f;
+        const float modulation = channel ? channel->modulation : 0.0f;
+        const float vibrato = modulation * 0.22f * std::sin(2.0f * kPi * 5.2f * t);
+        const float pitchRatio = std::pow(2.0f, (bend + vibrato) / 12.0f);
+        const float channelBrightness = channel ? channel->brightness : 1.0f;
         float sample = 0.0f;
         if (v.type == VoiceType::Sample && v.sample && !v.sample->mono.empty()) {
             int index = static_cast<int>(v.samplePosition);
@@ -441,28 +461,28 @@ struct AudioEngine::Impl {
             if (v.sampleLoop && v.loopEnd > v.loopStart && v.samplePosition >= v.loopEnd) {
                 v.samplePosition = v.loopStart + std::fmod(v.samplePosition - v.loopEnd, std::max(1, v.loopEnd - v.loopStart));
             }
-            v.samplePosition += static_cast<double>(v.sampleRate) / kSampleRate * (v.frequency / 440.0f);
+            v.samplePosition += static_cast<double>(v.sampleRate) / kSampleRate * (v.frequency / 440.0f) * pitchRatio;
         } else if (v.type == VoiceType::Pad) {
             float osc = 0.0f, env = 0.0f;
             switch (v.sound) {
                 case 0: case 7:
                     v.frequency = (v.sound == 7 ? 62.0f : 145.0f) *
                             (1.0f + 4.5f * std::exp(-t * 18.0f));
-                    v.phase += 2*kPi*v.frequency/kSampleRate;
+                    v.phase += 2*kPi*v.frequency*pitchRatio/kSampleRate;
                     env = std::exp(-t * (v.sound == 7 ? 2.6f : 7.8f));
                     osc = std::sin(v.phase); break;
                 case 1: case 2:
-                    v.phase += 2*kPi*185.0f/kSampleRate;
+                    v.phase += 2*kPi*185.0f*pitchRatio/kSampleRate;
                     env = std::exp(-t * (v.sound == 1 ? 10.0f : 16.0f));
                     osc = noise() * (v.sound == 1 ? .72f : 1.0f) + std::sin(v.phase)*.3f; break;
                 case 3: case 4: case 6: {
                     float n = noise(), hp = n - v.previousNoise; v.previousNoise = n;
                     env = std::exp(-t * (v.sound == 3 ? 38.0f : (v.sound == 4 ? 5.5f : 2.3f)));
-                    float metal = v.sound == 6 ? std::sin(v.phase += 2*kPi*6300.0f/kSampleRate)*.15f : 0.0f;
+                    float metal = v.sound == 6 ? std::sin(v.phase += 2*kPi*6300.0f*pitchRatio/kSampleRate)*.15f : 0.0f;
                     osc = hp*.72f + metal; break;
                 }
                 case 5:
-                    v.phase += 2*kPi*190.0f/kSampleRate;
+                    v.phase += 2*kPi*190.0f*pitchRatio/kSampleRate;
                     env = std::exp(-t*5.3f); osc = std::sin(v.phase); break;
                 default: break;
             }
@@ -477,7 +497,7 @@ struct AudioEngine::Impl {
                 float progress = std::min(1.0f, t / v.duration);
                 hz += (v.endFrequency - v.frequency) * progress;
             }
-            v.phase += 2*kPi*hz/kSampleRate;
+            v.phase += 2*kPi*hz*pitchRatio/kSampleRate;
             float wave = std::sin(v.phase);
             if (v.type == VoiceType::Instrument) {
                 switch (v.timbre) {
@@ -492,7 +512,7 @@ struct AudioEngine::Impl {
             } else if (v.type == VoiceType::Tone && v.timbre == 1) wave = std::tanh(wave*3.5f);
             float env = std::min(1.0f, t / std::max(.001f, v.attack));
             env *= (1.0f - (1.0f-v.sustain) * std::min(1.0f, std::max(0.0f,(t-v.attack)/std::max(.005f,v.decay))));
-            sample = wave * v.amplitude * env * (.45f + .55f*clampf(v.brightness,0,1));
+            sample = wave * v.amplitude * env * (.45f + .55f*clampf(v.brightness * channelBrightness,0,1));
         }
         if (v.releaseAt >= 0.0f) {
             float release = std::max(0.0f, 1.0f - (t - v.releaseAt) / std::max(.01f, v.releaseSeconds));
@@ -850,11 +870,11 @@ void AudioEngine::render(float* out,int frames) noexcept {
         float drumL=0,drumR=0,keyL=left[frame],keyR=right[frame];
         for(auto& v:impl_->voices){
             if(!v.active)continue;
-            float s=impl_->voiceSample(v);
-            if(!v.active||s==0)continue;
             ChannelState* cs=nullptr;
             for(auto& c:impl_->channels)if(c.used&&c.device==v.device&&c.channel==v.channel){cs=&c;break;}
-            float chGain=cs?cs->volume*cs->expression:1.0f;
+            float s=impl_->voiceSample(v,cs);
+            if(!v.active||s==0)continue;
+            float chGain=cs?cs->volume*cs->expression*cs->pressure:1.0f;
             float pan=clampf(v.pan+(cs?cs->pan:0),-1,1);
             float lg=std::sqrt((1-pan)*.5f),rg=std::sqrt((1+pan)*.5f);
             if(v.pad){drumL+=s*lg*chGain;drumR+=s*rg*chGain;}

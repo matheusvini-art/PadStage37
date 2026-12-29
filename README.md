@@ -36,7 +36,7 @@ Não adicionar a keystore ao repositório. O APK debug não é o pacote recomend
 
 - Oboe/AAudio chama diretamente o renderizador C++; AudioTrack permanece como fallback e solicita PCM do mesmo motor nativo.
 - Síntese e DSP em C++ com fila MIDI limitada, pool de 96 vozes, mixer estéreo, ADSR, velocity, DC blocker, EQ, compressor, limiter, delay, reverb e chorus.
-- sfizz para SFZ com streaming sob demanda e FluidSynth para SF2/SF3. Ambos têm versões upstream fixadas no CMake. FluidSynth é construído dinamicamente por sua licença LGPL-2.1.
+- sfizz para SFZ com streaming sob demanda e FluidSynth para SF2. Ambos têm versões upstream fixadas no CMake. FluidSynth é construído dinamicamente por sua licença LGPL-2.1.
 - Uma segunda stream Oboe consome o mesmo áudio por ring buffer separado e controle de deriva, quando Android identifica um sink USB Audio M-VAVE/SMK-37.
 - O carregador de SFZ/SF2 só acessa arquivos no diretório privado `files/PadStageInstruments`. O gestor/importador de pacotes ainda precisa ser entregue.
 - Salamander Grand Piano V3 é apenas um candidato externo CC-BY-3.0; o banco estéreo de 16 camadas não está incluído no APK. Não anunciar instrumento acústico premium até integrar o pacote completo e suas atribuições.

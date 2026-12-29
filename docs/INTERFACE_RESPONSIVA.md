@@ -35,6 +35,8 @@ A separação preserva a ordem dos scripts clássicos que o pipeline Android esp
 4. Nenhum painel pode impor largura fixa maior que a área disponível, exceto o teclado musical horizontal, que permanece em uma área de rolagem própria para preservar o tamanho físico das teclas.
 5. Cabeçalho, conteúdo, diálogos e navegação respeitam as áreas seguras do Android.
 6. Girar ou redimensionar o aparelho reaplica automaticamente as regras CSS, sem reiniciar o áudio ou a conexão MIDI.
+7. A preferência de orientação fica em Ajustes: Automática, Vertical ou Horizontal. A escolha fica salva localmente e a ponte Android aplica o bloqueio sem reiniciar a Activity.
+8. Os atalhos de performance são divididos em grupos de Execução e Controles de palco. Ícones da navegação têm dimensões reservadas e seus rótulos permanecem legíveis; nenhuma função depende apenas do desenho do ícone.
 
 ## Verificação antes de homologar
 
@@ -45,3 +47,10 @@ A separação preserva a ordem dos scripts clássicos que o pipeline Android esp
 - Repetir a inspeção no WebView Android real. Visualização em navegador desktop não comprova comportamento de inset/teclado nem dimensionamento do WebView no dispositivo.
 
 A alteração de CSS deve ser considerada aprovada apenas após o workflow compilar o APK e os testes físicos de cada aparelho de referência serem registrados.
+
+
+## Orientação da tela
+
+O modo Automático respeita a rotação permitida pelo aparelho. Os modos Vertical e Horizontal aplicam uma preferência nativa do Android, armazenada nas preferências locais do app. Alterar a orientação não altera configurações de áudio, MIDI ou repertório. O modo automático deve ser restaurado ao selecionar novamente Automática.
+
+Os layouts vertical e horizontal mantêm os mesmos grupos e páginas; apenas a disposição, o número de colunas, a altura da navegação e o espaço reservado aos controles mudam. Ícones SVG têm largura/altura fixas e não encolhem para ceder lugar aos rótulos.

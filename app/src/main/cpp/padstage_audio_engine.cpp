@@ -939,16 +939,17 @@ void AudioEngine::render(float* out,int frames) noexcept {
     if(impl_->mirrorOn.load(std::memory_order_relaxed)){
         uint64_t write=impl_->mirror.writeFrame.load(std::memory_order_relaxed);
         uint64_t read=impl_->mirror.readFrame.load(std::memory_order_acquire);
+        // Never advance the consumer's read pointer from the producer: drop this
+        // block on overrun instead of risking a concurrent read/write data race.
         if(write-read+static_cast<uint64_t>(frames)>kMirrorCapacity){
-            uint64_t advance=write+frames-kMirrorCapacity;
-            impl_->mirror.readFrame.store(advance,std::memory_order_release);
             impl_->mirror.overruns.fetch_add(1,std::memory_order_relaxed);
+        } else {
+            for(int i=0;i<frames;i++){
+                size_t slot=(write+static_cast<uint64_t>(i))%kMirrorCapacity;
+                impl_->mirror.data[slot*2]=out[i*2];impl_->mirror.data[slot*2+1]=out[i*2+1];
+            }
+            impl_->mirror.writeFrame.store(write+frames,std::memory_order_release);
         }
-        for(int i=0;i<frames;i++){
-            size_t slot=(write+static_cast<uint64_t>(i))%kMirrorCapacity;
-            impl_->mirror.data[slot*2]=out[i*2];impl_->mirror.data[slot*2+1]=out[i*2+1];
-        }
-        impl_->mirror.writeFrame.store(write+frames,std::memory_order_release);
     }
     impl_->renderActive.fetch_sub(1,std::memory_order_acq_rel);
 }

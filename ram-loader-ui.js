@@ -14,7 +14,8 @@
   window.__ramLoaderStatus = (message, percent, finished, success) => {
     status.textContent = String(message || 'Carregador RAM');
     status.dataset.state = success ? 'success' : (finished ? 'error' : 'busy');
-    button.disabled = !finished && Number(percent) < 100;
+    // Keep the control disabled through the final jump; 100% bytes is not RAM_READY.
+    button.disabled = !finished;
     button.textContent = button.disabled ? 'Carregando firmware RAM…' : 'Carregar firmware RAM';
   };
 })();

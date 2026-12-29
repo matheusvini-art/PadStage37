@@ -1,6 +1,7 @@
 package com.padstage.app;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -49,6 +50,7 @@ public class MainActivity extends Activity implements PadAudioEngine.Listener {
     private static final int REQ_SAVE_BACKUP = 2;
     private static final int REQ_SAVE_FILE = 3;
     private static final int REQ_SAVE_RECORDING = 4;
+    private static final int REQ_OPEN_RAM_IMAGE = 5;
     private static final String PREFS = "padstage37";
     private static final String PREF_OUTPUT_ID = "audio_output_id";
     private static final String PREF_SELECTED_USB = "audio_selected_usb";
@@ -100,13 +102,16 @@ public class MainActivity extends Activity implements PadAudioEngine.Listener {
     private String pendingMime;
     private boolean pageReady;
     private AudioDeviceCallback audioCallback;
+    private PadStageRamController ramLoader;
 
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setVolumeControlStream(AudioManager.STREAM_MUSIC);
         audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
         audioEngine = new PadAudioEngine(this);
-
+        ramLoader = new PadStageRamController(this, (message, percent, finished, success) ->
+                js("window.__ramLoaderStatus&&__ramLoaderStatus(" +
+                        JSONObject.quote(message) + "," + percent + "," + finished + "," + success + ")"));
 
         web = new WebView(this);
         web.setBackgroundColor(0xFF101114);
@@ -289,6 +294,84 @@ public class MainActivity extends Activity implements PadAudioEngine.Listener {
         }, ui);
     }
 
+    private MidiInputPort findSmkMidiInputPort() {
+        MidiInputPort onlyCandidate = null;
+        int candidates = 0;
+        MidiInputPort namedCandidate = null;
+        for (Map.Entry<Integer, MidiInputPort> entry : inputPorts.entrySet()) {
+            MidiInputPort port = entry.getValue();
+            if (port == null) continue;
+            candidates++;
+            onlyCandidate = port;
+            MidiDevice device = openDevices.get(entry.getKey());
+            if (device == null) continue;
+            MidiDeviceInfo info = device.getInfo();
+            android.os.Bundle properties = info.getProperties();
+            String identity = (
+                    properties.getString(MidiDeviceInfo.PROPERTY_NAME, "") + " " +
+                    properties.getString(MidiDeviceInfo.PROPERTY_MANUFACTURER, "") + " " +
+                    properties.getString(MidiDeviceInfo.PROPERTY_PRODUCT, "")
+            ).toLowerCase(java.util.Locale.ROOT);
+            if (identity.contains("smk") || identity.contains("m-vave") ||
+                    identity.contains("m vave") || identity.contains("jieli")) {
+                if (namedCandidate != null && namedCandidate != port) return null;
+                namedCandidate = port;
+            }
+        }
+        if (namedCandidate != null) return namedCandidate;
+        return candidates == 1 ? onlyCandidate : null;
+    }
+
+    private void askRamLoadConfirmation() {
+        new AlertDialog.Builder(this)
+                .setTitle("Carregar firmware visual temporário")
+                .setMessage("O PadStage37 vai reiniciar o SMK-37 Pro no modo UBOOT, enviar a imagem .bin para a SRAM e executá-la sem gravar a memória Flash. Use somente a imagem RAM criada para o SMK-37 Pro. Para voltar ao firmware original, desconecte o cabo USB e aguarde o watchdog reiniciar o teclado.")
+                .setNegativeButton("Cancelar", (dialog, which) ->
+                        js("window.__ramLoaderStatus&&__ramLoaderStatus('Operação cancelada.',0,true,false)"))
+                .setPositiveButton("Selecionar imagem .bin", (dialog, which) -> {
+                    Intent pickerIntent = new Intent(Intent.ACTION_OPEN_DOCUMENT)
+                            .addCategory(Intent.CATEGORY_OPENABLE)
+                            .setType("*/*");
+                    startActivityForResult(pickerIntent, REQ_OPEN_RAM_IMAGE);
+                })
+                .show();
+    }
+
+    private void beginRamLoad(Uri uri) {
+        MidiInputPort input = findSmkMidiInputPort();
+        if (input == null) {
+            js("window.__ramLoaderStatus&&__ramLoaderStatus(" +
+                    JSONObject.quote("Não encontrei uma porta MIDI de saída do SMK-37 Pro. Conecte o teclado por USB e deixe apenas um controlador MIDI conectado.") +
+                    ",0,true,false)");
+            return;
+        }
+        for (Integer id : new ArrayList<>(ramSessions)) stopHeartbeat(id);
+        try (java.io.InputStream source = getContentResolver().openInputStream(uri);
+             ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+            if (source == null) throw new IOException("Não foi possível abrir o arquivo escolhido.");
+            byte[] buffer = new byte[8192];
+            int count;
+            while ((count = source.read(buffer)) != -1) {
+                output.write(buffer, 0, count);
+                if (output.size() > PadStageRamProtocol.RAM_END_EXCLUSIVE - PadStageRamProtocol.RAM_START) {
+                    throw new IOException("A imagem é maior que a região SRAM segura do SMK-37 Pro.");
+                }
+            }
+            byte[] image = output.toByteArray();
+            PadStageRamProtocol.validateImage(image);
+            if (ramLoader == null) {
+                ramLoader = new PadStageRamController(this, (message, percent, finished, success) ->
+                        js("window.__ramLoaderStatus&&__ramLoaderStatus(" +
+                                JSONObject.quote(message) + "," + percent + "," + finished + "," + success + ")"));
+            }
+            ramLoader.start(image, input);
+        } catch (Exception e) {
+            String message = e.getMessage() == null ? "Arquivo de firmware inválido." : e.getMessage();
+            js("window.__ramLoaderStatus&&__ramLoaderStatus(" +
+                    JSONObject.quote("Falha ao preparar a imagem RAM: " + message) + ",0,true,false)");
+        }
+    }
+
     private void disconnectMidi(int id) {
         wantedDevices.remove(id);
         stopHeartbeat(id);
@@ -457,6 +540,9 @@ public class MainActivity extends Activity implements PadAudioEngine.Listener {
     }
 
     class Bridge {
+        @JavascriptInterface public void requestRamLoad() {
+            ui.post(MainActivity.this::askRamLoadConfirmation);
+        }
         @JavascriptInterface public int volume() {
             return audioManager == null ? 0 : audioManager.getStreamVolume(AudioManager.STREAM_MUSIC);
         }
@@ -570,6 +656,14 @@ public class MainActivity extends Activity implements PadAudioEngine.Listener {
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         Uri uri = resultCode == RESULT_OK && data != null ? data.getData() : null;
+        if (requestCode == REQ_OPEN_RAM_IMAGE) {
+            if (uri == null) {
+                js("window.__ramLoaderStatus&&__ramLoaderStatus('Seleção da imagem RAM cancelada.',0,true,false)");
+            } else {
+                beginRamLoad(uri);
+            }
+            return;
+        }
         if (requestCode == REQ_OPEN_FILE && picker != null) {
             picker.onReceiveValue(uri == null ? null : new Uri[]{uri});
             picker = null;
@@ -605,6 +699,7 @@ public class MainActivity extends Activity implements PadAudioEngine.Listener {
     }
 
     @Override protected void onDestroy() {
+        if (ramLoader != null) ramLoader.close();
         if (midi != null && midiCallback != null) midi.unregisterDeviceCallback(midiCallback);
         if (audioManager != null && audioCallback != null) audioManager.unregisterAudioDeviceCallback(audioCallback);
         for (int id : new ArrayList<>(openDevices.keySet())) disconnectMidi(id);

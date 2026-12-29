@@ -36,9 +36,9 @@ int ps37_link_receive_sysex(struct ps37_link *link,
                             uint32_t now_ms);
 
 /* Call from the RAM application's main/control task, never from an ISR.
- * The reset callback must stop/wait for LCD and audio DMA, restore the stock
- * SMK-37 Pro V016 clock configuration, then perform a normal P33 soft reset
- * WITHOUT writing usb_update_mode. */
+ * The reset callback must stop/wait for active DMA, then perform a normal
+ * P33 soft reset WITHOUT writing the retained usb_update_mode tag. The exact
+ * return to the stock V016 screen remains a required hardware validation. */
 void ps37_link_poll(struct ps37_link *link,
                     uint32_t now_ms,
                     ps37_sysex_send_fn send_sysex,

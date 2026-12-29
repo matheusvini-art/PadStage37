@@ -29,9 +29,9 @@ Call ps37_link_init() once at RAM-app startup with a per-boot 14-bit nonce. Call
 Provide two platform callbacks:
 
 1. send_sysex: transmit the complete raw SysEx frame to the host over USB MIDI.
-2. factory_reset: stop/wait for LCD SPI DMA (and any other active DMA), restore the SMK-37 Pro V016-compatible clock configuration, then execute a normal P33 software reset.
+2. factory_reset: stop/wait for LCD SPI DMA (and any other active DMA), perform the documented normal P33 software reset after DMA shutdown. The current reset adapter does not manually restore clocks; factory-screen return still requires a hardware test.
 
-The reset callback must NOT write usb_update_mode to retained RAM. That tag requests MaskROM download mode; it is not the factory-return operation. The normal P33 reset is documented separately from the ROM-download handoff in the community boot-chain reference.
+The reset callback must NOT write `usb_update_mode` to retained RAM. That tag requests MaskROM download mode; it is not the factory-return operation. The normal P33 reset is documented separately from the ROM-download handoff in the community boot-chain reference.
 
 The RAM program must be linked to the correct SRAM address and its startup must initialize stacks, vectors, and peripherals safely. The heartbeat module alone is not a complete display firmware and must not be loaded onto the physical keyboard before that integration and the P33 reset path have been validated on a test unit.
 
@@ -41,7 +41,17 @@ PadStageLinkProtocol.java builds and validates the wire messages. MainActivity o
 
 ## JieLi / Jellybean integration
 
-See [JELLYBEAN_INTEGRATION.md](jieli/JELLYBEAN_INTEGRATION.md) for the exact receive hook, HELLO start, 10 ms control-task poll, screen-only constraints, and normal P33 factory-reset integration. The adapter source files are in this directory; they are not yet a compiled RAM image.
+See [JELLYBEAN_INTEGRATION.md](jieli/JELLYBEAN_INTEGRATION.md) for the exact receive hook, HELLO start, 10 ms control-task poll, screen-only constraints, and normal P33 factory-reset integration. The source overlay and build script are now provided. Run `tools/build_padstage37_ram.sh` on Linux (or use the RAM-firmware CI workflow) to produce the dedicated screen-only `.bin` and `.elf`; compilation and hardware behaviour must still be verified before loading it.
+
+## Build the isolated Jellybean target
+
+The integration helper clones a pinned Jellybean-37 revision, applies the overlay only to `jellybean37_ram.elf`, installs the JieLi Linux toolchain, and builds the 512-byte-padded image:
+
+```sh
+tools/build_padstage37_ram.sh /path/to/jellybean-37
+```
+
+The script does not change `jellybean37_flash.elf`, the SPI-NOR package, or any V016 image. The RAM image output is `build/mcu/bin/jellybean37_ram.bin` in the Jellybean checkout. A successful compile is not proof of stock-screen restoration; that still needs a physical test.
 
 ## Tests
 

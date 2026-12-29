@@ -58,6 +58,11 @@ jobs:
           cp app/src/main/res/drawable/icon.xml "$RUNNER_TEMP/padstage-android-icon.xml"
           cp app/src/main/java/com/padstage/app/MainActivity.java "$RUNNER_TEMP/padstage-mainactivity.java"
           cp app/src/main/java/com/padstage/app/PadStageLinkProtocol.java "$RUNNER_TEMP/padstage-link-protocol.java"
+          cp app/src/main/java/com/padstage/app/PadStageRamProtocol.java "$RUNNER_TEMP/padstage-ram-protocol.java"
+          cp app/src/main/java/com/padstage/app/PadStageRamLoader.java "$RUNNER_TEMP/padstage-ram-loader.java"
+          cp app/src/main/java/com/padstage/app/PadStageRamController.java "$RUNNER_TEMP/padstage-ram-controller.java"
+          cp ram-loader-ui.js "$RUNNER_TEMP/padstage-ram-loader-ui.js"
+          cp tests/java/com/padstage/app/PadStageRamProtocolTest.java "$RUNNER_TEMP/padstage-ram-protocol-test.java"
           rsync -a "$RUNNER_TEMP/padstage-v10/padstage_v10/" ./
           cp "$RUNNER_TEMP/padstage-root-build.gradle" build.gradle
           cp "$RUNNER_TEMP/padstage-design.css" design.css
@@ -73,6 +78,11 @@ jobs:
           cp "$RUNNER_TEMP/padstage-android-icon.xml" app/src/main/res/drawable/icon.xml
           cp "$RUNNER_TEMP/padstage-mainactivity.java" app/src/main/java/com/padstage/app/MainActivity.java
           cp "$RUNNER_TEMP/padstage-link-protocol.java" app/src/main/java/com/padstage/app/PadStageLinkProtocol.java
+          cp "$RUNNER_TEMP/padstage-ram-protocol.java" app/src/main/java/com/padstage/app/PadStageRamProtocol.java
+          cp "$RUNNER_TEMP/padstage-ram-loader.java" app/src/main/java/com/padstage/app/PadStageRamLoader.java
+          cp "$RUNNER_TEMP/padstage-ram-controller.java" app/src/main/java/com/padstage/app/PadStageRamController.java
+          cp "$RUNNER_TEMP/padstage-ram-loader-ui.js" ram-loader-ui.js
+          cp "$RUNNER_TEMP/padstage-ram-protocol-test.java" tests/java/com/padstage/app/PadStageRamProtocolTest.java
 
       - name: Testar watchdog de presença do firmware RAM
         shell: bash
@@ -105,6 +115,19 @@ jobs:
             firmware/ram-link/jieli/tests/test_pro_animation.c \
             -o "$RUNNER_TEMP/test-pro-animation"
           "$RUNNER_TEMP/test-pro-animation"
+
+      - name: Validar script de integração Jellybean RAM
+        run: python3 -m py_compile firmware/ram-link/jieli/apply_jellybean_patch.py
+
+      - name: Testar protocolo JieLi UBOOT e cifra MaskROM
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/ram-protocol-classes"
+          javac -d "$RUNNER_TEMP/ram-protocol-classes" \
+            app/src/main/java/com/padstage/app/PadStageRamProtocol.java \
+            tests/java/com/padstage/app/PadStageRamProtocolTest.java
+          java -cp "$RUNNER_TEMP/ram-protocol-classes" com.padstage.app.PadStageRamProtocolTest
 
       - name: Corrigir tipos Java para compilação Android
         run: |
@@ -204,6 +227,13 @@ jobs:
 
           manifest = Path("app/src/main/AndroidManifest.xml")
           manifest_source = manifest.read_text()
+          usb_host_feature = '<uses-feature android:name="android.hardware.usb.host" android:required="false"/>'
+          if usb_host_feature not in manifest_source:
+              midi_feature = '<uses-feature android:name="android.software.midi" android:required="false"/>'
+              if midi_feature in manifest_source:
+                  manifest_source = manifest_source.replace(midi_feature, midi_feature + "\\n  " + usb_host_feature, 1)
+              else:
+                  raise SystemExit("Não encontrei a declaração da funcionalidade MIDI para adicionar USB Host.")
           old_orientation = 'android:screenOrientation="sensorLandscape"'
           new_orientation = 'android:screenOrientation="unspecified" android:resizeableActivity="true" android:windowSoftInputMode="adjustResize"'
           if old_orientation in manifest_source:
@@ -607,7 +637,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p app/src/main/assets
-          cp index.html style.css app.js bridge.js pro.js plus.js faders.js knobs.js native-audio.js final.js ui.js extra.js runtime.js design.css ui.css plus.css sw.js manifest.json icon.svg app/src/main/assets/
+          cp index.html style.css app.js bridge.js pro.js plus.js faders.js knobs.js native-audio.js final.js ui.js extra.js runtime.js ram-loader-ui.js design.css ui.css plus.css sw.js manifest.json icon.svg app/src/main/assets/
 
       - name: Conferir metadados e empacotar a fonte reconstruída
         shell: bash

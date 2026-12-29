@@ -1,10 +1,16 @@
 # Integrating the RAM heartbeat into a screen-only JieLi target
 
-This is the integration contract for a **screen-only** RAM image. It is not a replacement firmware for daily use. The RAM image must keep audio generation on Android and must not start a local synth/DAC engine.
+This is the integration and build contract for a **screen-only** RAM image. It is not a replacement firmware for daily use. The RAM image must keep audio generation on Android and must not start a local synth/DAC engine.
+
+## Apply and build the RAM-only overlay
+
+The repository now includes `apply_jellybean_patch.py` and `tools/build_padstage37_ram.sh`. The patch helper copies the required C files into `src/mcu/padstage37`, then changes only the `jellybean37_ram.elf` target, `mcu_main.c` screen-only startup branch, and USB-MIDI receive hook. It is idempotent and fails closed when expected Jellybean source anchors are absent. The flash/XIP target is not patched.
+
+Run `tools/build_padstage37_ram.sh /path/to/jellybean-37` on Linux. CI runs the same helper and publishes a `PadStage37-Visual-RAM-ScreenOnly` artifact when the toolchain build succeeds.
 
 ## Copy the RAM-link files
 
-Copy this directory into the JieLi/Jellybean SMK-37 Pro target, retaining the three source files:
+Copy this directory into the JieLi/Jellybean SMK-37 Pro target, retaining the platform source and headers:
 
 - `padstage_link.h`
 - `padstage_link.c`
@@ -104,7 +110,7 @@ Android also stops its local timer when MidiManager reports that the SMK MIDI de
 3. Request the documented P33 software reset by setting POWER-register bit 4 at `0x10000`.
 5. Do not write `usb_update_mode` to retained SRAM. That string is the separate handoff used to enter MaskROM/UBOOT download mode.
 
-The P33 reset bit and the retained `usb_update_mode` handoff are separate mechanisms in the published AC791N boot-chain specification. The reset routine uses the P33 bit-4 operation directly and leaves the rest of retained RAM alone. The stock-return outcome still requires a physical Pro V016 test: the spec confirms the reset primitive, but it does not provide an end-to-end test of this exact PadStage37 RAM image returning to the unchanged stock screen.
+The P33 reset bit and the retained `usb_update_mode` handoff are separate mechanisms in the published AC791N boot-chain specification. The reset routine uses the P33 bit-4 operation directly and does not write the MaskROM handoff tag. It currently does not manually restore clocks. The stock-return outcome still requires a physical Pro V016 test: the spec confirms the reset primitive, but it does not provide an end-to-end test of this exact PadStage37 RAM image returning to the unchanged stock screen.
 
 ## Mandatory host and hardware checks
 

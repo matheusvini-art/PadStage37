@@ -107,3 +107,12 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#cbd3df;background:#0d1219
  nav{bottom:3px;padding:3px}
  nav button{min-height:34px}
 }
+
+
+/* Direct-to-SRAM loader status, kept legible on both phone and tablet. */
+.ram-loader-control{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.ram-loader-control #ram-load{background:linear-gradient(135deg,#f3b75d,#dd8b25);border-color:#ffd28a;color:#21170b;font-weight:800}
+.ram-loader-control #ram-load:disabled{opacity:.7}
+.ram-loader-control #ram-load-status{min-width:0;flex:1;color:var(--muted);font-size:12px;overflow-wrap:anywhere}
+.ram-loader-control #ram-load-status[data-state="success"]{color:#68d6a2}
+.ram-loader-control #ram-load-status[data-state="error"]{color:#ff8c7a}

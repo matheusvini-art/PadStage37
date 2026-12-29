@@ -886,7 +886,7 @@ void AudioEngine::render(float* out,int frames) noexcept {
             bandL = bandL * (1.0f - wet) + cL * wet;
             bandR = bandR * (1.0f - wet) + cR * wet;
             impl_->chorusPhase += static_cast<float>(2.0 * kPi * .23 / kSampleRate);
-            if (impl_->chorusPhase >= static_cast<float>(2.0 * kPi)) impl_->chorusPhase -= static_cast<float>(2.0 * M_PI);
+            if (impl_->chorusPhase >= static_cast<float>(2.0 * kPi)) impl_->chorusPhase -= static_cast<float>(2.0 * kPi);
             impl_->chorusIndex = (impl_->chorusIndex + 1) % 4096;
         }
         int read=(impl_->delayIndex-delaySamples);

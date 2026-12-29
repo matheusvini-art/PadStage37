@@ -95,6 +95,17 @@ jobs:
             -o "$RUNNER_TEMP/test-pro-screen-blit"
           "$RUNNER_TEMP/test-pro-screen-blit"
 
+      - name: Testar animação pro.c em tela simulada
+        shell: bash
+        run: |
+          set -euo pipefail
+          cc -std=c11 -Wall -Wextra -Werror -pedantic \
+            -Ifirmware/ram-link/jieli \
+            firmware/ram-link/jieli/pro_animation.c \
+            firmware/ram-link/jieli/tests/test_pro_animation.c \
+            -o "$RUNNER_TEMP/test-pro-animation"
+          "$RUNNER_TEMP/test-pro-animation"
+
       - name: Corrigir tipos Java para compilação Android
         run: |
           set -euo pipefail

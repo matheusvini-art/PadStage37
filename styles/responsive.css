@@ -1431,7 +1431,14 @@ dialog label select {
   }
 
   .connection-actions {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    align-items: stretch;
     gap: 8px;
+  }
+
+  .connection-actions > button {
+    flex: 1 1 0;
   }
 
   .connection-actions #start,

@@ -22,4 +22,5 @@ jobs:
           node-version: 20
       - name: Test RGB565 conversion and frame chunking
         run: node scripts/lcd-graphics-tests.mjs
-\n# Re-run after correcting the exact final chunk expectation.\n
+
+# Re-run after correcting the exact final chunk expectation.

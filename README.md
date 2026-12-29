@@ -4,7 +4,7 @@ Aplicativo Android para usar o M-Vave SMK37 como controlador MIDI USB, com instr
 
 ## Estado do produto
 
-- Linha de desenvolvimento: **v19**.
+- Linha de desenvolvimento: **v20**.
 - Artefato do CI: APK debug para avaliação interna.
 - Requisitos e critérios de homologação: [docs/REQUISITOS_PROFISSIONAIS.md](docs/REQUISITOS_PROFISSIONAIS.md).
 - A compilação confirma a construção do pacote, não comprova latência, resposta física do SMK37 nem estabilidade no aparelho final.
@@ -22,7 +22,7 @@ Aplicativo Android para usar o M-Vave SMK37 como controlador MIDI USB, com instr
 
 O workflow usa JDK 17, Gradle 8.11.1 e Android Gradle Plugin 8.10.1. O app compila e direciona para Android 16 / API 36. Cada push na branch main executa a reconstrução do pacote-fonte versionado, valida hashes, aplica correções, valida scripts e compila APK debug. A fonte que efetivamente foi reconstruída/compilada também é publicada como artefato separado para auditoria.
 
-Artefato de teste: `PadStage37-Android-v19-debug`.
+Artefato de teste: `PadStage37-Android-v20-debug`.
 
 A distribuição comercial deve utilizar APK release assinado com uma keystore privada configurada nos GitHub Actions Secrets:
 - `KEYSTORE_BASE64`
@@ -32,7 +32,20 @@ A distribuição comercial deve utilizar APK release assinado com uma keystore p
 
 Não adicionar a keystore ao repositório. O APK debug não é o pacote recomendado para distribuição.
 
-## Evolução do motor de áudio v19
+## Motor de áudio nativo v20
+
+- Oboe/AAudio chama diretamente o renderizador C++; AudioTrack permanece como fallback e solicita PCM do mesmo motor nativo.
+- Síntese e DSP em C++ com fila MIDI limitada, pool de 96 vozes, mixer estéreo, ADSR, velocity, DC blocker, EQ, compressor, limiter, delay, reverb e chorus.
+- sfizz para SFZ com streaming sob demanda e FluidSynth para SF2/SF3. Ambos têm versões upstream fixadas no CMake. FluidSynth é construído dinamicamente por sua licença LGPL-2.1.
+- Uma segunda stream Oboe consome o mesmo áudio por ring buffer separado e controle de deriva, quando Android identifica um sink USB Audio M-VAVE/SMK-37.
+- O carregador de SFZ/SF2 só acessa arquivos no diretório privado `files/PadStageInstruments`. O gestor/importador de pacotes ainda precisa ser entregue.
+- Salamander Grand Piano V3 é apenas um candidato externo CC-BY-3.0; o banco estéreo de 16 camadas não está incluído no APK. Não anunciar instrumento acústico premium até integrar o pacote completo e suas atribuições.
+- Ferramenta de loopback para latência física: `tools/analyze_audio_loopback.py`. O sensor de tecla e a saída de áudio devem ser capturados com o mesmo clock.
+- CI não comprova P50/P95/P99 tecla física→som. A homologação no Samsung M34 e SMK-37, offset entre os dois sinks, estabilidade de 64 vozes e teste prolongado ainda são obrigatórios.
+- Detalhes e limitações: [Motor nativo v20](docs/ENGINE_AUDIO_MIDI_V20.md) e [avisos de terceiros](docs/THIRD_PARTY_NOTICES_V20.md).
+
+Esta revisão é uma etapa de engenharia nativa. Não declarar latência zero nem nota 10 sem medições físicas e QA auditivo nos aparelhos-alvo.
+## Evolução do motor de áudio v20
 
 - Estado MIDI separado por dispositivo e canal, com pitch bend por RPN, aftertouch polifônico, mod wheel, volume, expressão, pan, brilho e envios de efeitos.
 - CC120 All Sound Off, CC121 Reset All Controllers e CC123 All Notes Off foram ligados ao mecanismo de liberação de voz.

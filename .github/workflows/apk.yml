@@ -74,6 +74,16 @@ jobs:
           cp "$RUNNER_TEMP/padstage-mainactivity.java" app/src/main/java/com/padstage/app/MainActivity.java
           cp "$RUNNER_TEMP/padstage-link-protocol.java" app/src/main/java/com/padstage/app/PadStageLinkProtocol.java
 
+      - name: Testar watchdog de presença do firmware RAM
+        shell: bash
+        run: |
+          set -euo pipefail
+          cc -std=c11 -Wall -Wextra -Werror -pedantic \
+            firmware/ram-link/padstage_link.c \
+            firmware/ram-link/tests/test_padstage_link.c \
+            -o "$RUNNER_TEMP/test-padstage-link"
+          "$RUNNER_TEMP/test-padstage-link"
+
       - name: Corrigir tipos Java para compilação Android
         run: |
           set -euo pipefail

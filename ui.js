@@ -86,12 +86,24 @@ const midiHeading=box.querySelector('h2');if(midiHeading)midiHeading.textContent
 });
 const deck=div('performance-deck',faderPanel,padsSection);
 quick.hidden=true;lb.hidden=true;st.hidden=true;
-const tools=div('play-tools',
-  action('Tap tempo',()=>tap.click()),
-  action('Metrônomo',()=>$('metro').click()),
-  action('Gravar loop',()=>$('recb').click()),
-  action('Parar tudo',()=>$('panic').click(),'danger-action')
+const executionActions=div('play-tools-group',
+  div('play-tools-heading',el('span',{className:'eyebrow',textContent:'EXECUÇÃO'})),
+  div('play-tools-actions',
+    action('Tap tempo',()=>tap.click()),
+    action('Metrônomo',()=>$('metro').click()),
+    action('Gravar loop',()=>$('recb').click()),
+    action('Parar tudo',()=>$('panic').click(),'danger-action')
+  )
 );
+const stageActions=div('play-tools-group',
+  div('play-tools-heading',el('span',{className:'eyebrow',textContent:'CONTROLES DE PALCO'})),
+  div('play-tools-actions',
+    action('Modo palco',()=>$('stage').click(),'stage-action'),
+    action('Editar pads',()=>$('edit').click(),'utility-action'),
+    action('MIDI Learn',()=>$('learn').click(),'utility-action')
+  )
+);
+const tools=div('play-tools',executionActions,stageActions);
 const virtualKeyboardSection=div('virtual-keyboard-section',
   div('virtual-keyboard-heading',
     div('virtual-keyboard-title',el('span',{className:'eyebrow',textContent:'PERFORMANCE INPUT'}),el('strong',{textContent:'Teclado virtual'})),
@@ -184,12 +196,50 @@ const PAGES={
   Ajustes:[cfg,diag]
 };
 const pageMeta={
-  Tocar:['Performance','Controle principal · camadas, K1–K8 e pads.'],
-  Pads:['Pads e disparos','Bancos, timbres contínuos e mapeamento MIDI.'],
-  Mixer:['Mixer de palco','Níveis, efeitos e monitoramento do sinal.'],
-  Músicas:['Repertório','Músicas, sets, anotações e cópias de segurança.'],
-  Ajustes:['Configurações','Som, teclado, diagnóstico e preferências.']
+  Tocar:['Performance','Instrumentos, camadas e controles de palco em um só lugar.'],
+  Pads:['Pads de performance','Dispare sons, organize bancos e configure seus controles MIDI.'],
+  Mixer:['Mixer de palco','Ajuste níveis, monitore o sinal e controle Mute e Solo.'],
+  Músicas:['Repertório','Organize músicas, sets, anotações e cópias de segurança.'],
+  Ajustes:['Preferências','Configure áudio, MIDI, aparência e comportamento do aplicativo.']
 };
+const UI_PREFERENCES_KEY='padstage-ui-preferences';
+const uiPreferences=load(UI_PREFERENCES_KEY)||{};
+const validOrientations=new Set(['auto','portrait','landscape']);
+const orientationSelect=el('select',{id:'orientation-mode','aria-label':'Orientação da tela'});
+orientationSelect.append(
+  new Option('Automática','auto'),
+  new Option('Vertical','portrait'),
+  new Option('Horizontal','landscape')
+);
+const orientationDescription=el('p',{className:'orientation-description',textContent:'Automática acompanha a rotação permitida pelo aparelho. Vertical e Horizontal fixam a posição até você alterar esta opção.'});
+const orientationCard=div('orientation-settings-card',
+  div('orientation-settings-copy',
+    el('span',{className:'eyebrow',textContent:'EXIBIÇÃO'}),
+    el('h3',{textContent:'Orientação da tela'}),
+    orientationDescription
+  ),
+  orientationSelect
+);
+cfg.append(orientationCard);
+const applyOrientationMode=mode=>{
+  const selected=validOrientations.has(mode)?mode:'auto';
+  orientationSelect.value=selected;
+  document.body.dataset.orientationPreference=selected;
+  try{
+    if(window.Android&&typeof window.Android.setOrientation==='function'){
+      window.Android.setOrientation(selected);
+    }
+  }catch(error){
+    console.warn('Não foi possível aplicar a orientação da tela',error);
+  }
+};
+applyOrientationMode(uiPreferences.orientation||'auto');
+orientationSelect.addEventListener('change',()=>{
+  uiPreferences.orientation=validOrientations.has(orientationSelect.value)?orientationSelect.value:'auto';
+  store(UI_PREFERENCES_KEY,uiPreferences);
+  applyOrientationMode(uiPreferences.orientation);
+});
+
 const pageContext=div('page-context',
   div('page-context-copy',el('span',{className:'eyebrow',textContent:'PADSTAGE 37  /  STAGE WORKSPACE'}),
     el('h2',{id:'page-title',textContent:'Performance'}),
@@ -219,6 +269,7 @@ nav.setAttribute('aria-label','Navegação principal');
 const headerActions=document.querySelector('.header-actions');
 const audioChip=el('span',{id:'audio-state',className:'audio-state','aria-live':'polite'},el('i'),el('span',{textContent:'ÁUDIO OFF'}));
 const midiLabel=el('span',{className:'status-label',textContent:'MIDI'});
+let audioErrorMessage='';
 headerActions.insertBefore(midiLabel,$('status'));
 headerActions.insertBefore(audioChip,$('out'));
 const refreshAudioState=()=>{
@@ -228,8 +279,18 @@ const refreshAudioState=()=>{
     if(window.Android&&Android.routedOutputName)route=Android.routedOutputName()||'';
     if(!window.Android)ready=!!(ac&&ac.state==='running');
   }catch(_){}
+  if (ready) audioErrorMessage='';
+  if (audioErrorMessage) {
+    audioChip.dataset.state='error';
+    audioChip.querySelector('span').textContent='FALHA DE ÁUDIO';
+    audioChip.title=audioErrorMessage;
+    audioChip.setAttribute('aria-label','Falha de áudio: '+audioErrorMessage);
+    return;
+  }
   audioChip.dataset.state=ready?'ready':'off';
   audioChip.querySelector('span').textContent=ready?(route&&/usb|smk/i.test(route)?'USB AUDIO':'ÁUDIO ON'):'ÁUDIO OFF';
+  audioChip.title=route?'Saída de áudio ativa: '+route:(ready?'Motor de áudio ativo':'Motor de áudio desligado');
+  audioChip.setAttribute('aria-label',audioChip.title);
 };
 setInterval(()=>{
   const now=new Date();$('workspace-clock').textContent=now.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
@@ -268,27 +329,264 @@ open=i=>{
 };
 decoratePads();refreshKnobs();
 
+let midiStatusMessage='Aguardando controlador MIDI';
+$('status').textContent=midiStatusMessage;
 $('status').dataset.state='info';
 const midiStatusBase=window.__midiStatus;
 window.__midiStatus=message=>{
   midiStatusBase?.(message);
-  const audio=window.Android?(Android.audioReady()?'Áudio ativo':'Áudio aguardando'):(ac?'Áudio local ativo':'Áudio não iniciado');
-  $('status').textContent=message+' · '+audio;
-  $('status').dataset.state=/conectado/i.test(message)?'connected':/falha|erro|não foi possível/i.test(message)?'error':'info';
+  midiStatusMessage=String(message||'Aguardando controlador MIDI');
+  $('status').textContent=midiStatusMessage;
+  $('status').dataset.state=/conectado/i.test(midiStatusMessage)?'connected':/falha|erro|não foi possível|indisponível/i.test(midiStatusMessage)?'error':'info';
 };
 const audioErrorBase=window.__audioError;
 window.__audioError=message=>{
   audioErrorBase?.(message);
-  $('status').textContent='Falha de áudio · '+message;
-  $('status').dataset.state='error';
+  audioErrorMessage=String(message||'Não foi possível iniciar o áudio.');
+  $('status').textContent=midiStatusMessage;
+  $('status').dataset.state=/conectado/i.test(midiStatusMessage)?'connected':/indisponível/i.test(midiStatusMessage)?'error':'info';
+  refreshAudioState();
 };
-// Stage shortcuts and explicit live controls.
-tools.append(action('Modo palco',()=>$('stage').click(),'stage-action'));
-tools.append(action('Editar pads',()=>$('edit').click(),'utility-action'));
-tools.append(action('Aprender MIDI',()=>$('learn').click(),'utility-action'));
+// Performance actions are grouped by task in the console.
 $('status').setAttribute('aria-label','Estado da conexão MIDI');
 $('status').dataset.state='info';
 $('start').textContent='Iniciar áudio';
 $('lock').setAttribute('aria-label','Bloquear controles de edição');
 $('lock').title='Bloqueio de controles para uso ao vivo';
 window.__padStageNavigate=go2;
+
+
+/* PadStage 37 — hierarchy-first workspace. Reorganizes existing controls only. */
+setTimeout(() => {
+  try {
+    const main = document.querySelector('#main-content');
+    const section = (className, title, description, ...children) => {
+      const header = div('task-panel-heading',
+        el('span', { className: 'task-panel-kicker', textContent: title }),
+        description ? el('p', { className: 'task-panel-description', textContent: description }) : null
+      );
+      return div('task-panel ' + (className || ''), header, ...children.filter(Boolean));
+    };
+
+    const normalizeFieldLabel = label => {
+      if (!label) return;
+      const captionNode = [...label.childNodes].find(node =>
+        node.nodeType === Node.TEXT_NODE && node.textContent.trim()
+      );
+      if (captionNode) {
+        const caption = el('span', {
+          className: 'field-caption',
+          textContent: captionNode.textContent.trim()
+        });
+        label.replaceChild(caption, captionNode);
+      }
+      label.classList.add('settings-field');
+    };
+
+    /* Separate the two signal directions and their actions. */
+    const headerActionsNode = document.querySelector('.header-actions');
+    const lockButton = $('lock');
+    const statusNode = $('status');
+    const outputNode = $('out');
+    const startButton = $('start');
+    const audioNode = $('audio-state');
+    const oldMidiLabel = headerActionsNode?.querySelector('.status-label');
+    oldMidiLabel?.remove();
+
+    const inputCard = div('connection-card connection-midi',
+      div('connection-card-heading',
+        el('span', { className: 'connection-card-kicker', textContent: 'ENTRADA' }),
+        el('strong', { textContent: 'MIDI · controlador' })
+      ),
+      statusNode,
+      el('p', { className: 'connection-card-hint', textContent: 'Sinal recebido do teclado conectado por USB.' })
+    );
+    const outputCard = div('connection-card connection-audio',
+      div('connection-card-heading',
+        el('span', { className: 'connection-card-kicker', textContent: 'SAÍDA' }),
+        el('strong', { textContent: 'Áudio do dispositivo' })
+      ),
+      audioNode,
+      outputNode,
+      el('p', { className: 'connection-card-hint', textContent: 'A seleção de outras saídas aparece quando o sistema as disponibiliza.' })
+    );
+    const connectionActions = div('connection-actions', startButton, lockButton);
+    const connectionPanel = div('connection-panel', inputCard, outputCard, connectionActions);
+    headerActionsNode?.remove();
+    /* lockButton is already attached to connectionActions above; keep it visible. */
+    main.insertBefore(connectionPanel, pageContext.nextSibling);
+
+    /* Give pad-bank actions a dedicated toolbar instead of squeezing them into the title. */
+    const padHeading = secs[0].querySelector('h2');
+    const padToolbar = div('pad-management-toolbar', $('bank'), $('learn'), $('edit'));
+    $('learn').textContent = 'Aprender MIDI';
+    $('edit').textContent = 'Editar pads';
+    padHeading.after(padToolbar);
+
+    /* Move the continuous-pad timbre selector into a properly labeled field. */
+    const continuousHeading = secs[1].querySelector('h2');
+    const timbreField = el('label', { className: 'field-label', htmlFor: 'timbre' },
+      el('span', { textContent: 'Timbre' }), $('timbre')
+    );
+    continuousHeading.after(timbreField);
+
+    /* Mixer: channels, performance actions and output monitoring are separate groups. */
+    const mixerTitle = secs[2].querySelector('h2');
+    const channelNames = [...$('mix').querySelectorAll('label')];
+    const updateMixerReadouts = () => {
+      channelNames.forEach(label => {
+        const input = label.querySelector('input[type="range"]');
+        const value = label.querySelector('output');
+        if (input && value) value.textContent = Math.round((Number(input.value) || 0) * 100) + '%';
+      });
+    };
+    channelNames.forEach(label => {
+      const input = label.querySelector('input[type="range"]');
+      if (!input) return;
+      const key = input.id.replace(/^m_/, '');
+      const name = MIX_LABELS[key] || label.textContent.trim();
+      const title = el('span', { className: 'mixer-channel-name', textContent: name });
+      const readout = el('output', { className: 'mixer-channel-value', textContent: '0%' });
+      label.className = 'mixer-channel';
+      label.replaceChildren(title, input, readout);
+      input.setAttribute('aria-label', name);
+      input.addEventListener('input', updateMixerReadouts);
+    });
+    const mixerChannels = section('mixer-channels-panel', 'CANAIS DE VOLUME', 'Ajuste cada parte da mixagem.',
+      $('mix')
+    );
+    const channelButtons = [...chan.querySelectorAll('button')];
+    if (channelButtons.length >= 4) {
+      channelButtons[0].textContent = 'Silenciar bateria';
+      channelButtons[1].textContent = 'Solo bateria';
+      channelButtons[2].textContent = 'Silenciar teclado';
+      channelButtons[3].textContent = 'Solo teclado';
+      chan.replaceChildren(
+        div('mixer-action-pair', channelButtons[0], channelButtons[1]),
+        div('mixer-action-pair', channelButtons[2], channelButtons[3])
+      );
+    }
+    const mixerActions = section('mixer-actions-panel', 'MUTE E SOLO', 'Controles rápidos por grupo.',
+      chan
+    );
+    const mixerOutput = section('mixer-output-panel', 'MONITOR DE SAÍDA', 'Acompanhe o nível geral e evite distorção.',
+      warn, meter
+    );
+    secs[2].replaceChildren(mixerTitle, div('mixer-workspace', mixerChannels, mixerActions, mixerOutput));
+    updateMixerReadouts();
+    const setMixBaseForReadout = setMix;
+    setMix = (key, value) => { setMixBaseForReadout(key, value); updateMixerReadouts(); };
+    const drawBaseForReadout = draw;
+    draw = (...args) => { const result = drawBaseForReadout(...args); updateMixerReadouts(); return result; };
+
+    /* Session page: tempo, set selection, recording and emergency stop are explicit groups. */
+    secs[3].classList.add('session-management-card');
+    const sessionTitle = secs[3].querySelector('h2');
+    const bpmLabel = $('bpm').closest('label');
+    bpmLabel.classList.add('field-label');
+    normalizeFieldLabel(bpmLabel);
+    const tempoPanel = section('session-panel tempo-panel', 'ANDAMENTO', 'Defina o BPM da música.',
+      bpmLabel,
+      div('session-inline-actions', $('metro'), tap)
+    );
+    const setPanel = section('session-panel set-panel', 'MÚSICA ATUAL', 'Carregue uma música salva ou registre as alterações.',
+      div('session-field-row', $('set'), $('save'))
+    );
+    const recordPanel = section('session-panel capture-panel', 'GRAVAÇÃO', 'Registre a execução quando necessário.',
+      rb
+    );
+    const stopPanel = section('session-panel stop-panel', 'AÇÃO DE EMERGÊNCIA', 'Interrompe as notas e os processos de execução.',
+      $('panic')
+    );
+    secs[3].replaceChildren(sessionTitle, div('session-workspace', tempoPanel, setPanel, recordPanel, stopPanel));
+
+    /* Stage tools are grouped by intent rather than presented as one long button list. */
+    secs[4].classList.add('stage-tools-card');
+    const stageTitle = secs[4].querySelector('h2');
+    const backupLabel = $('imp').closest('label');
+    backupLabel.classList.add('file-action');
+    const stageSelectPanel = section('stage-subpanel', 'MODO DE PALCO', 'Escolha o banco e entre na visualização de apresentação.',
+      div('stage-inline-actions', $('kit'), $('stage'))
+    );
+    const loopPanel = section('stage-subpanel', 'LOOP', 'Grave, reproduza ou limpe a sequência.',
+      div('stage-action-grid', $('recb'), $('play'), $('clear'))
+    );
+    const repertoirePanel = section('stage-subpanel', 'NAVEGAÇÃO DO REPERTÓRIO', 'Avance entre as músicas do set.',
+      div('stage-action-grid', $('prev'), $('next'), $('del'))
+    );
+    const backupPanel = section('stage-subpanel backup-panel', 'BACKUP', 'Exporte ou restaure seus dados locais.',
+      div('stage-action-grid', $('exp'), backupLabel)
+    );
+    secs[4].replaceChildren(stageTitle, div('stage-workspace', stageSelectPanel, loopPanel, repertoirePanel, backupPanel));
+
+    /* Field labels are normalized before they are grouped into settings panels. */
+
+    /* Add readable value names and space to every sound-setting field. */
+    const soundHeading = soundCard.querySelector(':scope > h2');
+    const soundFields = [...soundCard.querySelectorAll(':scope > label')];
+    const resetSound = soundCard.querySelector(':scope > button');
+    soundFields.forEach(normalizeFieldLabel);
+    const keyboardSettings = section('settings-group keyboard-settings', 'TECLADO',
+      'Resposta, transposição e divisão de notas.', ...soundFields.slice(0, 5));
+    const outputSettings = section('settings-group output-settings', 'SAÍDA E EQUALIZAÇÃO',
+      'Formato de saída e equilíbrio tonal.', ...soundFields.slice(5, 9));
+    const effectSettings = section('settings-group effect-settings', 'EFEITOS',
+      'Ajuste o tempo e a intensidade dos efeitos.', ...soundFields.slice(9, 12));
+    const loopSettings = section('settings-group loop-settings', 'LOOP',
+      'Escolha o tamanho padrão da gravação.', ...soundFields.slice(12));
+    if (resetSound) resetSound.classList.add('settings-reset-action');
+    soundCard.replaceChildren(soundHeading, div('settings-workspace',
+      keyboardSettings, outputSettings, effectSettings, loopSettings
+    ), ...(resetSound ? [resetSound] : []));
+
+    /* Appearance, display orientation and help become separate settings groups. */
+    const cfgTitle = cfg.querySelector(':scope > h2');
+    const colorField = cfg.querySelector(':scope > label input[type="color"]')?.closest('label');
+    const logoField = cfg.querySelector(':scope > label input[type="file"]')?.closest('label');
+    const orientationCard = cfg.querySelector(':scope > .orientation-settings-card');
+    const helpButton = $('help');
+    const supportLinks = [...cfg.querySelectorAll(':scope > p')].find(node => node.querySelector('button'));
+    const assistantButton = [...cfg.querySelectorAll(':scope > button')].find(node => node !== helpButton);
+    normalizeFieldLabel(colorField);
+    normalizeFieldLabel(logoField);
+    const appearanceGroup = section('settings-group appearance-group', 'APARÊNCIA',
+      'Personalize a identidade visual do aplicativo.', colorField, logoField);
+    const displayGroup = section('settings-group display-group', 'TELA',
+      'Ajuste a orientação conforme seu dispositivo.', orientationCard);
+    const supportGroup = section('settings-group support-group', 'AJUDA E SUPORTE',
+      'Acesse as instruções e os recursos de assistência.', helpButton, assistantButton, supportLinks);
+    cfg.replaceChildren(cfgTitle, div('settings-workspace', appearanceGroup, displayGroup, supportGroup));
+
+    /* Put the repertoire first and keep diagnostic information in its own page area. */
+    main.insertBefore(setCard, secs[3]);
+    main.insertBefore(soundCard, cfg);
+    cfg.after(diag);
+    diag.classList.add('diagnostic-card');
+
+    /* The small octave/note utilities added by the existing runtime get their own panel. */
+    const utilityChildren = [...tools.children].slice(2);
+    if (utilityChildren.length) {
+      const utilityPanel = section('play-tools-group play-tools-utility', 'AJUSTES RÁPIDOS',
+        'Recursos auxiliares de execução.', ...utilityChildren);
+      tools.replaceChildren(executionActions, stageActions, utilityPanel);
+    }
+
+    /* Consistent titles and labels on the continuous MIDI input page. */
+    box.classList.add('midi-input-settings');
+    const midiHeading = box.querySelector('h2');
+    if (midiHeading) midiHeading.textContent = 'Entrada MIDI';
+    const midiChannelLabel = box.querySelector('label');
+    normalizeFieldLabel(midiChannelLabel);
+
+    /* Better helper text and affordances for controls that already exist. */
+    rows.forEach((row, index) => {
+      row.learn.textContent = 'Aprender';
+      row.learn.title = 'Associar o fader ' + (index + 1) + ' a uma mensagem MIDI CC';
+    });
+    $('out').setAttribute('aria-label', 'Selecionar saída de áudio');
+    $('lock').setAttribute('aria-label', 'Bloquear ou desbloquear controles de edição');
+    $('lock').title = 'Bloqueio de edição para uso ao vivo';
+  } catch (error) {
+    console.error('Falha ao organizar a interface PadStage 37:', error);
+  }
+}, 0);

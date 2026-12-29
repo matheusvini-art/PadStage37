@@ -52,9 +52,12 @@ jobs:
           cp pro.js "$RUNNER_TEMP/padstage-pro.js"
           cp ui.js "$RUNNER_TEMP/padstage-ui.js"
           cp ui.css "$RUNNER_TEMP/padstage-ui.css"
+          cp styles/responsive.css "$RUNNER_TEMP/padstage-responsive.css"
           cp index.html "$RUNNER_TEMP/padstage-index.html"
           cp icon.svg "$RUNNER_TEMP/padstage-icon.svg"
           cp manifest.json "$RUNNER_TEMP/padstage-manifest.json"
+          cp sw.js "$RUNNER_TEMP/padstage-sw.js"
+          cp scripts/quality-gates.mjs "$RUNNER_TEMP/padstage-quality-gates.mjs"
           cp app/src/main/res/drawable/icon.xml "$RUNNER_TEMP/padstage-android-icon.xml"
           rsync -a "$RUNNER_TEMP/padstage-v10/padstage_v10/" ./
           cp "$RUNNER_TEMP/padstage-root-build.gradle" build.gradle
@@ -65,9 +68,14 @@ jobs:
           cp "$RUNNER_TEMP/padstage-pro.js" pro.js
           cp "$RUNNER_TEMP/padstage-ui.js" ui.js
           cp "$RUNNER_TEMP/padstage-ui.css" ui.css
+          mkdir -p styles
+          cp "$RUNNER_TEMP/padstage-responsive.css" styles/responsive.css
           cp "$RUNNER_TEMP/padstage-index.html" index.html
           cp "$RUNNER_TEMP/padstage-icon.svg" icon.svg
           cp "$RUNNER_TEMP/padstage-manifest.json" manifest.json
+          cp "$RUNNER_TEMP/padstage-sw.js" sw.js
+          mkdir -p scripts
+          cp "$RUNNER_TEMP/padstage-quality-gates.mjs" scripts/quality-gates.mjs
           cp "$RUNNER_TEMP/padstage-android-icon.xml" app/src/main/res/drawable/icon.xml
 
       - name: Corrigir tipos Java para compilação Android
@@ -173,7 +181,8 @@ jobs:
           # packaged HTTPS asset origin; file/content URLs and mixed content are disabled.
           activity_source = activity.read_text()
           import_anchor = "import androidx.webkit.WebViewAssetLoader;"
-          import_replacement = """import android.widget.FrameLayout;
+          import_replacement = """import android.content.pm.ActivityInfo;
+          import android.widget.FrameLayout;
           import androidx.core.graphics.Insets;
           import androidx.core.view.ViewCompat;
           import androidx.core.view.WindowCompat;
@@ -499,6 +508,22 @@ jobs:
               activity_source = activity_source.replace(poly_bridge_anchor, poly_bridge, 1)
           elif "@JavascriptInterface public void polyAftertouch(int note, float pressure)" not in activity_source:
               raise SystemExit("Não encontrei a ponte de aftertouch polifônico.")
+          orientation_anchor = "        @JavascriptInterface public void polyAftertouch(int note, float pressure) { if (audioEngine != null) audioEngine.polyAftertouch(note, pressure); }"
+          orientation_bridge = orientation_anchor + """\n        @JavascriptInterface public void setOrientation(String mode) {
+                  final int orientation;
+                  if ("portrait".equals(mode)) {
+                      orientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT;
+                  } else if ("landscape".equals(mode)) {
+                      orientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE;
+                  } else {
+                      orientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
+                  }
+                  ui.post(() -> setRequestedOrientation(orientation));
+              }"""
+          if orientation_anchor in activity_source:
+              activity_source = activity_source.replace(orientation_anchor, orientation_bridge, 1)
+          elif "@JavascriptInterface public void setOrientation(String mode)" not in activity_source:
+              raise SystemExit("Não encontrei a ponte MIDI para incluir preferência de orientação.")
           activity.write_text(activity_source)
 
           # Surface metrics only inside the diagnostics panel, not during performance.
@@ -523,8 +548,37 @@ jobs:
             node --check "$file"
           done
 
-      - name: Executar quality gates comerciais estáticos
+      - name: Executar quality gates de UX profissional v20
         run: node scripts/quality-gates.mjs
+
+      - name: Validar perfis de tela e organização dos assets
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          html = Path("index.html").read_text()
+          css = Path("styles/responsive.css").read_text()
+          worker = Path("sw.js").read_text()
+          if 'name="viewport"' not in html or 'viewport-fit=cover' not in html:
+              raise SystemExit("O viewport deve respeitar a escala e as áreas seguras do Android.")
+          if 'href="styles/responsive.css"' not in html or 'href="ui.css"' not in html:
+              raise SystemExit("A interface precisa carregar o CSS de componentes e os perfis responsivos.")
+          for obsolete in ('href="style.css"', 'href="plus.css"', 'href="design.css"'):
+              if obsolete in html:
+                  raise SystemExit("Folha de estilo legada ainda ativa: " + obsolete)
+          for marker in ('max-width: 359px', 'min-width: 360px', 'min-width: 600px', 'min-width: 840px',
+                         'orientation: landscape', 'max-aspect-ratio', 'safe-area-inset-bottom'):
+              if marker not in css:
+                  raise SystemExit("Perfil responsivo ausente: " + marker)
+          for asset in ("ui.css", "ui.js", "styles/responsive.css", "extra.js", "runtime.js"):
+              if asset not in worker:
+                  raise SystemExit("Asset essencial ausente do cache offline: " + asset)
+          if "orientation" not in css or "max-height: 600px" not in css:
+              raise SystemExit("Regras de orientação vertical/horizontal incompletas.")
+          if "nav button svg" not in css or "play-tools-group" not in Path("ui.js").read_text():
+              raise SystemExit("Ícones ou grupos de ações da interface sem regras próprias.")
+          print("Perfis responsivos, orientação, viewport, CSS modular e cache offline verificados.")
+          PY
 
       - name: Testar decodificação do protocolo MIDI
         run: node scripts/midi-protocol-tests.mjs
@@ -554,8 +608,9 @@ jobs:
       - name: Preparar assets locais do WebView
         run: |
           set -euo pipefail
-          mkdir -p app/src/main/assets
+          mkdir -p app/src/main/assets/styles
           cp index.html style.css app.js bridge.js pro.js plus.js faders.js knobs.js native-audio.js final.js ui.js extra.js runtime.js design.css ui.css plus.css sw.js manifest.json icon.svg app/src/main/assets/
+          cp styles/responsive.css app/src/main/assets/styles/responsive.css
 
       - name: Conferir metadados e empacotar a fonte reconstruída
         shell: bash
@@ -573,7 +628,7 @@ jobs:
               raise SystemExit("compileSdk/targetSdk não foram atualizados para API 36")
           print("Metadados v16 conferidos.")
           PY
-          zip -qr "$RUNNER_TEMP/PadStage37-source-v16.zip" app index.html *.js *.css manifest.json icon.svg
+          zip -qr "$RUNNER_TEMP/PadStage37-source-v16.zip" app index.html styles *.js *.css manifest.json icon.svg
 
       - name: Compilar APK de teste
         run: gradle --no-daemon :app:assembleDebug

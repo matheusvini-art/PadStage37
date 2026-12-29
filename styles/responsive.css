@@ -1338,3 +1338,72 @@ body[data-page="Pads"] #main-content > .midi-input-settings {
     padding-inline: 5px;
   }
 }
+
+/* v17 — proporção dos diálogos e cartões visuais em telas compactas. */
+#tut,
+#dlg {
+  max-width: calc(100vw - 28px);
+}
+@media (max-width: 600px) {
+  #tut,
+  #dlg {
+    width: calc(100% - 24px);
+    max-height: calc(100dvh - 24px);
+    padding: 18px;
+    border-radius: 18px;
+  }
+  #tut ol {
+    gap: 8px;
+  }
+  #tut li {
+    min-height: 54px;
+    padding: 10px 11px 10px 54px;
+    font-size: 12px;
+  }
+  #tut li::before {
+    left: 11px;
+    width: 30px;
+    height: 30px;
+  }
+}
+@media (max-width: 359px) {
+  #tut,
+  #dlg {
+    width: calc(100% - 16px);
+    padding: 15px;
+  }
+  #tut li {
+    padding-left: 48px;
+    font-size: 11px;
+  }
+}
+@media (orientation: landscape) and (max-height: 600px) {
+  #tut,
+  #dlg {
+    max-height: calc(100dvh - 16px);
+    padding: 14px 18px;
+  }
+  #tut ol {
+    gap: 6px;
+  }
+  #tut li {
+    min-height: 44px;
+    padding-block: 7px;
+  }
+  #tut form {
+    margin-top: 12px;
+    padding-top: 10px;
+  }
+}
+@media (min-width: 840px) {
+  #tut {
+    padding: 30px;
+  }
+  #tut ol {
+    gap: 12px;
+  }
+  #tut li {
+    min-height: 62px;
+    padding-inline: 16px 18px;
+  }
+}

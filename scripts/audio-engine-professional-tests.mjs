@@ -63,7 +63,7 @@ const callbackStart = nativeOutput.indexOf('oboe::DataCallbackResult onAudioRead
 const callbackEnd = nativeOutput.indexOf('void onErrorBeforeClose', callbackStart);
 assert.ok(callbackStart >= 0 && callbackEnd > callbackStart, 'Oboe realtime callback missing.');
 const callback = nativeOutput.slice(callbackStart, callbackEnd);
-assert.doesNotMatch(callback, /std::mutex|lock_guard|GetFloatArrayElements|\\bnew\\s|\\bmalloc\\s|\\blog\\s*\(/,
+assert.doesNotMatch(callback, /std::mutex|lock_guard|GetFloatArrayElements|\bnew\s|\bmalloc\s|\blog\s*\(/,
   'Oboe callback contains a blocking, JNI, allocating, or logging operation.');
 
 console.log(`Professional audio-engine gates passed (${required.length} engine capabilities + Android/Oboe realtime checks).`);

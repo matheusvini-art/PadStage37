@@ -162,6 +162,7 @@ struct ChannelState {
 struct Voice {
     bool active = false, keyDown = true, pad = false, sampleLoop = false, samplerProxy = false;
     int layer = -1;
+    uint64_t pressId = 0;
     VoiceType type = VoiceType::Instrument;
     int id = 0, timbre = 0, sound = -1, note = -1, device = -1, channel = 0, delayFrames = 0;
     int noiseFilter = 0, loopStart = -1, loopEnd = -1, sampleRate = AudioEngine::kSampleRate;
@@ -211,6 +212,7 @@ struct AudioEngine::Impl {
     MixConfig mix{};
     ChannelState channels[64]{};
     Voice voices[kMaxVoices]{};
+    uint64_t nextPressId = 0;
     uint32_t noiseState = 0x1234567u;
     float focusGain = 1.0f, modulationDepth = 0.0f, modulationTarget = 0.0f;
     float dcInputL = 0, dcInputR = 0, dcOutputL = 0, dcOutputR = 0;
@@ -283,7 +285,8 @@ struct AudioEngine::Impl {
                 if (p.note != note || p.sound < 0) continue;
                 Voice v{};
                 v.active = true; v.type = VoiceType::Pad; v.pad = true;
-                v.device = e.device; v.channel = e.channel; v.note = note;
+                // Worship FX pads are one-shots; the keyboard's Note Off must not cut the tail.
+                v.device = -1; v.channel = -1; v.note = -1; v.keyDown = false;
                 v.sound = p.sound; v.frequency = (p.sound == 7 ? 62.0f : 145.0f) * p.pitch;
                 v.amplitude = clampf(p.volume * (performance.fixedPads ? 1.0f : velocity / 127.0f), 0.0f, 1.5f) * .28f;
                 v.pan = p.pan; v.duration = p.sound == 6 ? 1.8f : (p.sound == 4 ? .75f : 1.0f);
@@ -302,6 +305,7 @@ struct AudioEngine::Impl {
                 fluid_synth_noteon(activeSampler->fluid, e.channel, transposed, velocity);
             return;
         }
+        const uint64_t pressId = ++nextPressId;
         float shapedVelocity = std::pow(velocity / 127.0f, performance.velocityCurve);
         float brightness = clampf(performance.brightness * (.58f + .42f * std::sqrt(shapedVelocity)), 0.0f, 1.0f);
         for (int layer = 0; layer < 4; ++layer) {
@@ -325,6 +329,7 @@ struct AudioEngine::Impl {
             v.active = true; v.type = zone ? VoiceType::Sample : VoiceType::Instrument;
             v.id = static_cast<int>((midiProcessed.fetch_add(1, std::memory_order_relaxed) & 0x3fffffff) + 1);
             v.device = e.device; v.channel = e.channel; v.note = note; v.timbre = timbre; v.layer = layer;
+            v.pressId = pressId;
             v.frequency = 440.0f * std::pow(2.0f, (transposed - 69) / 12.0f);
             v.amplitude = shapedVelocity * .24f; v.brightness = brightness;
             v.attack = attack; v.pan = cs.pan; v.layerGain = splitBass ? std::max(performance.volumes[0], .75f) : performance.volumes[layer];
@@ -342,13 +347,29 @@ struct AudioEngine::Impl {
 
     void midiOff(const Event& e) noexcept {
         const int note = clampi(e.a, 0, 127);
-        if (activeSampler) {
-            if (activeSampler->kind == SamplerKind::Sfz) sfizz_send_note_off(activeSampler->sfz, 0, note, clampi(e.b, 0, 127));
-            else if (activeSampler->kind == SamplerKind::Sf2) fluid_synth_noteoff(activeSampler->fluid, e.channel, note);
-        }
         ChannelState& cs = channelState(e.device, e.channel);
+        const int transpose = performance.transpose + 12 * performance.octave;
+        const int transposed = clampi(note + transpose, 0, 127);
+        bool hasNativePress = false;
+        uint64_t latestPress = 0;
+        for (const auto& voice : voices) {
+            if (!voice.active || !voice.keyDown || voice.device != e.device
+                    || voice.channel != e.channel || voice.note != note || voice.pressId == 0) continue;
+            hasNativePress = true;
+            latestPress = std::max(latestPress, voice.pressId);
+        }
+        if (!hasNativePress && activeSampler) {
+            if (activeSampler->kind == SamplerKind::Sfz)
+                sfizz_send_note_off(activeSampler->sfz, 0, transposed, clampi(e.b, 0, 127));
+            else if (activeSampler->kind == SamplerKind::Sf2)
+                fluid_synth_noteoff(activeSampler->fluid, e.channel, transposed);
+        }
+        if (latestPress == 0) return;
+        // Repeated Note Ons of one key are separate presses. Release only the
+        // latest press group (all layers share the same pressId).
         for (auto& voice : voices) {
-            if (!voice.active || voice.device != e.device || voice.channel != e.channel || voice.note != note) continue;
+            if (!voice.active || !voice.keyDown || voice.pressId != latestPress
+                    || voice.device != e.device || voice.channel != e.channel || voice.note != note) continue;
             voice.keyDown = false;
             if (!cs.sustain) releaseVoice(voice, .4f);
         }

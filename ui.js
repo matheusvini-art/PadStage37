@@ -269,6 +269,7 @@ nav.setAttribute('aria-label','Navegação principal');
 const headerActions=document.querySelector('.header-actions');
 const audioChip=el('span',{id:'audio-state',className:'audio-state','aria-live':'polite'},el('i'),el('span',{textContent:'ÁUDIO OFF'}));
 const midiLabel=el('span',{className:'status-label',textContent:'MIDI'});
+let audioErrorMessage='';
 headerActions.insertBefore(midiLabel,$('status'));
 headerActions.insertBefore(audioChip,$('out'));
 const refreshAudioState=()=>{
@@ -278,8 +279,18 @@ const refreshAudioState=()=>{
     if(window.Android&&Android.routedOutputName)route=Android.routedOutputName()||'';
     if(!window.Android)ready=!!(ac&&ac.state==='running');
   }catch(_){}
+  if (ready) audioErrorMessage='';
+  if (audioErrorMessage) {
+    audioChip.dataset.state='error';
+    audioChip.querySelector('span').textContent='FALHA DE ÁUDIO';
+    audioChip.title=audioErrorMessage;
+    audioChip.setAttribute('aria-label','Falha de áudio: '+audioErrorMessage);
+    return;
+  }
   audioChip.dataset.state=ready?'ready':'off';
   audioChip.querySelector('span').textContent=ready?(route&&/usb|smk/i.test(route)?'USB AUDIO':'ÁUDIO ON'):'ÁUDIO OFF';
+  audioChip.title=route?'Saída de áudio ativa: '+route:(ready?'Motor de áudio ativo':'Motor de áudio desligado');
+  audioChip.setAttribute('aria-label',audioChip.title);
 };
 setInterval(()=>{
   const now=new Date();$('workspace-clock').textContent=now.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
@@ -322,15 +333,14 @@ $('status').dataset.state='info';
 const midiStatusBase=window.__midiStatus;
 window.__midiStatus=message=>{
   midiStatusBase?.(message);
-  const audio=window.Android?(Android.audioReady()?'Áudio ativo':'Áudio aguardando'):(ac?'Áudio local ativo':'Áudio não iniciado');
-  $('status').textContent=message+' · '+audio;
+  $('status').textContent=message;
   $('status').dataset.state=/conectado/i.test(message)?'connected':/falha|erro|não foi possível/i.test(message)?'error':'info';
 };
 const audioErrorBase=window.__audioError;
 window.__audioError=message=>{
   audioErrorBase?.(message);
-  $('status').textContent='Falha de áudio · '+message;
-  $('status').dataset.state='error';
+  audioErrorMessage=String(message||'Não foi possível iniciar o áudio.');
+  refreshAudioState();
 };
 // Performance actions are grouped by task in the console.
 $('status').setAttribute('aria-label','Estado da conexão MIDI');

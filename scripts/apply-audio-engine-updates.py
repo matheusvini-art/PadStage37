@@ -19,6 +19,12 @@ def insert_before(path, anchor, value, label):
     if value.strip() in s:
         return
     if s.count(anchor) != 1:
+        # The reconstructed v10 Activity uses its RAM-aware DeviceMidiReceiver,
+        # not the older handleDeviceSysEx insertion point. The v20 Activity is
+        # restored after legacy patches and contains its own native MIDI path.
+        if label == "native MIDI dispatch helper" and "DeviceMidiReceiver" in s:
+            print("Skipped obsolete v17 MIDI dispatcher: DeviceMidiReceiver is already the active input path.")
+            return
         raise SystemExit(f"{label}: expected one insertion anchor, found {s.count(anchor)}")
     p.write_text(s.replace(anchor, value + "\n" + anchor, 1), encoding="utf-8")
 

@@ -6,6 +6,8 @@
  * mode rather than booting the installed application.
  */
 #include "asm/WL82.h"
+#include "asm/cpu.h"
+#include "asm/p33.h"
 
 #include <stdint.h>
 

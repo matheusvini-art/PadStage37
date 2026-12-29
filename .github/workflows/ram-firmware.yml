@@ -42,8 +42,8 @@ jobs:
         with:
           name: PadStage37-Visual-RAM-ScreenOnly
           path: |
-            \${{ runner.temp }}/jellybean-37/build/mcu/bin/jellybean37_ram.bin
-            \${{ runner.temp }}/jellybean-37/build/mcu/bin/jellybean37_ram.elf
-            \${{ runner.temp }}/jellybean-37/build/mcu/build_stamp_ram.txt
+            ${{ runner.temp }}/jellybean-37/build/mcu/bin/jellybean37_ram.bin
+            ${{ runner.temp }}/jellybean-37/build/mcu/bin/jellybean37_ram.elf
+            ${{ runner.temp }}/jellybean-37/build/mcu/build_stamp_ram.txt
           if-no-files-found: error
           retention-days: 14

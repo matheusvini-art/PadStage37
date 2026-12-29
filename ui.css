@@ -911,3 +911,253 @@ nav button.on {
     transition: none !important;
   }
 }
+
+/* v17 — camada final de UX visual. Apenas apresentação; nenhuma ação ou fluxo é alterado. */
+
+/* Tutorial de primeira utilização: instruções existentes com hierarquia de passos. */
+#tut {
+  width: min(640px, calc(100% - 28px));
+  padding: clamp(20px, 3vw, 30px);
+  border-color: rgba(242, 180, 81, .28);
+  background:
+    radial-gradient(ellipse at 100% 0, rgba(242, 180, 81, .11), transparent 44%),
+    linear-gradient(150deg, #1b2836, #101821 76%);
+}
+#tut h2 {
+  margin: 0 0 20px;
+  color: var(--ps-text);
+  font-size: clamp(20px, 2.5vw, 25px);
+  font-weight: 900;
+  letter-spacing: -.045em;
+}
+#tut ol {
+  display: grid;
+  gap: 11px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: ps-guide;
+}
+#tut li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 58px;
+  padding: 12px 14px 12px 62px;
+  border: 1px solid var(--ps-line);
+  border-radius: 14px;
+  background: rgba(8, 14, 21, .48);
+  color: #dbe3ed;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.5;
+  counter-increment: ps-guide;
+}
+#tut li::before {
+  content: counter(ps-guide, decimal-leading-zero);
+  position: absolute;
+  left: 15px;
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border: 1px solid rgba(242, 180, 81, .32);
+  border-radius: 10px;
+  background: rgba(242, 180, 81, .1);
+  color: var(--ps-accent-soft);
+  font-size: 11px;
+  font-weight: 950;
+  font-variant-numeric: tabular-nums;
+}
+#tut form {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 22px;
+  padding-top: 16px;
+  border-top: 1px solid var(--ps-line);
+}
+#tut form button {
+  min-width: 132px;
+  min-height: 46px;
+}
+
+/* Estado visual dos indicadores existentes de áudio e MIDI. */
+#status[data-state="connected"],
+#status[data-state="ready"] {
+  border-color: rgba(103, 213, 167, .34);
+  background: rgba(31, 67, 54, .32);
+  color: #c8f4df;
+}
+#status[data-state="connected"]::before,
+#status[data-state="ready"]::before {
+  background: var(--ps-green);
+  box-shadow: 0 0 0 4px rgba(103, 213, 167, .13);
+}
+#status[data-state="error"],
+#status[data-state="warning"] {
+  border-color: rgba(239, 125, 114, .38);
+  background: rgba(75, 37, 40, .36);
+  color: #ffd2cd;
+}
+#status[data-state="error"]::before,
+#status[data-state="warning"]::before {
+  background: var(--ui-red);
+  box-shadow: 0 0 0 4px rgba(239, 125, 114, .14);
+}
+#audio-state[data-state="off"] {
+  border-color: rgba(164, 181, 202, .13);
+  background: rgba(17, 24, 33, .72);
+  color: #a7b2c0;
+}
+#audio-state[data-state="ready"] {
+  border-color: rgba(103, 213, 167, .36);
+  background: linear-gradient(120deg, rgba(27, 76, 58, .4), rgba(17, 40, 34, .55));
+  color: #c8f4df;
+}
+#audio-state[data-state="error"] {
+  border-color: rgba(239, 125, 114, .4);
+  background: rgba(75, 37, 40, .38);
+  color: #ffd2cd;
+}
+.status-label {
+  color: #a5b2c2;
+}
+
+/* Modo palco: enfatiza a superfície de execução sem esconder ferramentas. */
+body.stage .app-header {
+  border-bottom-color: rgba(242, 180, 81, .28);
+  box-shadow: 0 10px 34px rgba(0, 0, 0, .2), 0 1px rgba(242, 180, 81, .07);
+}
+body.stage .page-context {
+  border-bottom-color: rgba(242, 180, 81, .22);
+}
+body.stage #performance-console {
+  border-color: rgba(242, 180, 81, .36);
+  box-shadow: 0 18px 52px rgba(0, 0, 0, .36), 0 0 0 1px rgba(242, 180, 81, .05);
+}
+body.stage #drums .pad {
+  min-height: 94px;
+  border-radius: 17px;
+  box-shadow: inset 0 1px rgba(255, 255, 255, .14), 0 10px 22px rgba(0, 0, 0, .26);
+}
+body.stage #stage,
+body.stage .stage-action {
+  border-color: rgba(242, 180, 81, .58);
+  background: linear-gradient(135deg, #ffda91, #e4a03f);
+  color: #24190c;
+  box-shadow: 0 0 0 3px rgba(242, 180, 81, .1), 0 8px 22px rgba(0, 0, 0, .2);
+}
+body.locked #lock {
+  border-color: rgba(103, 213, 167, .38);
+  background: linear-gradient(135deg, #245842, #183a2d);
+  color: #d2f8e5;
+  box-shadow: 0 0 0 3px rgba(103, 213, 167, .09);
+}
+body.locked #performance-console .knob-assignment,
+body.locked #performance-console .fader-assignment {
+  border-style: dashed;
+  color: #b7c5d4;
+}
+
+/* Ergonomia visual e acessibilidade: foco evidente, contraste e alvos coerentes. */
+:where(button, select, input, textarea):focus-visible {
+  outline: 3px solid var(--ps-accent-soft);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 5px rgba(242, 180, 81, .12);
+}
+:where(button, select, input, textarea):disabled {
+  cursor: not-allowed;
+  filter: saturate(.55);
+}
+input[type="range"] {
+  accent-color: var(--ps-accent);
+}
+input[type="range"]::-webkit-slider-thumb {
+  border: 2px solid #fff0d0;
+  box-shadow: 0 2px 7px rgba(0, 0, 0, .42), 0 0 0 3px rgba(242, 180, 81, .13);
+}
+input[type="range"]::-moz-range-thumb {
+  border: 2px solid #fff0d0;
+  box-shadow: 0 2px 7px rgba(0, 0, 0, .42), 0 0 0 3px rgba(242, 180, 81, .13);
+}
+label {
+  line-height: 1.4;
+}
+::selection {
+  background: rgba(242, 180, 81, .3);
+  color: #fffaf0;
+}
+@media (pointer: coarse) {
+  button,
+  select,
+  input[type="button"],
+  input[type="submit"] {
+    min-height: 44px;
+  }
+  .knob-learn,
+  .fader-learn {
+    min-height: 42px;
+  }
+}
+
+/* Estados de tela: estilos prontos para vazio, carregamento e avisos já sinalizados no HTML. */
+.empty-state,
+.empty-state-card,
+[data-state="empty"] {
+  display: grid;
+  min-height: 104px;
+  place-items: center;
+  padding: 18px;
+  border: 1px dashed rgba(164, 181, 202, .28);
+  border-radius: 15px;
+  background: rgba(12, 19, 27, .56);
+  color: #aebac9;
+  font-size: 12px;
+  line-height: 1.55;
+  text-align: center;
+}
+.loading-state,
+[data-state="loading"],
+[aria-busy="true"] {
+  border-color: rgba(242, 180, 81, .28);
+  background-color: rgba(242, 180, 81, .045);
+  color: #e3c58f;
+}
+[role="alert"] {
+  border: 1px solid rgba(239, 125, 114, .34);
+  border-radius: 12px;
+  background: rgba(75, 37, 40, .28);
+  color: #ffd2cd;
+}
+#drums:empty::before,
+#keys:empty::before,
+#mix:empty::before,
+.repertoire-list:empty::before {
+  display: block;
+  padding: 22px 14px;
+  border: 1px dashed rgba(164, 181, 202, .22);
+  border-radius: 14px;
+  color: #9eabba;
+  font-size: 11px;
+  line-height: 1.5;
+  text-align: center;
+}
+#drums:empty::before { content: "Nenhum pad disponível neste banco."; }
+#keys:empty::before { content: "Os pads contínuos aparecerão aqui."; }
+#mix:empty::before { content: "Controles do mixer indisponíveis."; }
+.repertoire-list:empty::before { content: "Seu repertório aparecerá aqui quando houver músicas salvas."; }
+
+@media (forced-colors: active) {
+  button:focus-visible,
+  select:focus-visible,
+  input:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid CanvasText;
+  }
+  #status,
+  #audio-state,
+  .empty-state,
+  .empty-state-card {
+    border: 1px solid CanvasText;
+  }
+}

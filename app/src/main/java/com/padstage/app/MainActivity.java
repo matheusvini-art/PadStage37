@@ -484,7 +484,6 @@ public class MainActivity extends Activity implements PadAudioEngine.Listener {
             return false;
         }
         @JavascriptInterface public float meter() { return audioEngine == null ? 0f : audioEngine.meterPeak(); }
-        @JavascriptInterface public String audioStats() { return audioEngine == null ? "{}" : audioEngine.diagnostics(); }
         @JavascriptInterface public boolean loadSample(String key, String base64, int sampleRate) {
             try {
                 if (audioEngine == null) return false;
@@ -528,7 +527,6 @@ public class MainActivity extends Activity implements PadAudioEngine.Listener {
         }
         @JavascriptInterface public void pitchBend(float semitones) { if (audioEngine != null) audioEngine.pitchBend(semitones); }
         @JavascriptInterface public void aftertouch(float pressure) { if (audioEngine != null) audioEngine.aftertouch(pressure); }
-        @JavascriptInterface public void polyAftertouch(int note, float pressure) { if (audioEngine != null) audioEngine.polyAftertouch(note, pressure); }
         @JavascriptInterface public void stopAll() { if (audioEngine != null) audioEngine.stopAll(); }
         @JavascriptInterface public boolean startRecording() { return audioEngine != null && startAudio() && audioEngine.startRecording(); }
         @JavascriptInterface public void stopRecording() {

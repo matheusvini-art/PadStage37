@@ -66,3 +66,15 @@ A página **Tocar** concentra a superfície de performance: teclado virtual, oit
 ## Acabamento visual comercial
 
 A linguagem visual mantém o grafite e o âmbar do PadStage 37, com superfícies em camadas, bordas discretas, tipografia mais clara e estados de interação consistentes. A tela Tocar ganha hierarquia para controles K1–K8, camadas e instrumentos; Pads recebe maior ênfase de toque e estados de disparo; Mixer apresenta canais verticais com leitura de nível e ações Mute/Solo; Repertório e Ajustes usam o mesmo padrão de cartões e campos. Em telas estreitas, ações de repertório quebram em novas linhas, sem desaparecer.
+
+## Camada visual de UX — v17
+
+Esta etapa é exclusivamente de apresentação: os arquivos de aplicação, os handlers e as rotinas de áudio/MIDI não foram alterados.
+
+1. **Primeiros passos:** o tutorial existente recebe hierarquia visual por etapas numeradas, cartões de leitura rápida e ação principal destacada.
+2. **Feedback de estado:** os indicadores já existentes de conexão MIDI e áudio passam a distinguir visualmente estados conectado, pronto, desligado e erro, com cor, contraste e forma consistentes.
+3. **Modo palco:** a classe visual já usada pelo modo palco recebe ênfase no console e nos pads; os controles continuam disponíveis. O bloqueio de edição também ganha uma aparência mais clara.
+4. **Acessibilidade visual:** foco de teclado mais evidente, alvos de toque coerentes, controles deslizantes com melhor leitura, contraste e suporte a cores forçadas.
+5. **Estados de tela:** estilos para avisos, áreas vazias e carregamento, além de mensagens visuais neutras nos contêineres de pads/mixer/repertório quando estiverem vazios.
+
+A adaptação dos diálogos acompanha celular compacto, orientação paisagem e telas maiores. Não foram adicionados passos obrigatórios, novas confirmações, temporizadores, eventos, campos ou comportamentos. A homologação visual final ainda exige abrir o APK em aparelhos reais.

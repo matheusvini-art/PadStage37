@@ -66,7 +66,7 @@ const nativeOutputJava = readFileSync(nativeOutputJavaPath, 'utf8');
 const nativeOutputCpp = readFileSync(nativeOutputCppPath, 'utf8');
 const cmake = readFileSync(nativeCmakePath, 'utf8');
 assert.ok(nativeOutputJava.includes('System.loadLibrary("padstage_audio")'), 'Biblioteca Oboe não é carregada com fallback.');
-assert.ok(nativeOutputJava.includes('nativeWrite(float[] samples)'), 'Ponte Java/C++ de PCM ausente.');
+assert.ok(nativeOutputJava.includes('nativeRenderShort(short[] pcm)'), 'Fallback AudioTrack não chama o renderizador nativo.');
 assert.ok(cmake.includes('find_package(oboe REQUIRED CONFIG)'), 'Prefab/CMake não localiza Oboe.');
 assert.ok(cmake.includes('oboe::oboe'), 'Alvo Oboe não está linkado.');
 const callbackStart = nativeOutputCpp.indexOf('oboe::DataCallbackResult onAudioReady');
@@ -74,7 +74,7 @@ const callbackEnd = nativeOutputCpp.indexOf('void onErrorBeforeClose', callbackS
 assert.ok(callbackStart >= 0 && callbackEnd > callbackStart, 'Callback de áudio Oboe ausente.');
 const realtimeCallback = nativeOutputCpp.slice(callbackStart, callbackEnd);
 assert.doesNotMatch(realtimeCallback, /std::mutex|lock_guard|GetFloatArrayElements|\bnew\s/, 'Callback Oboe não pode usar mutex, JNI de arrays ou alocação.');
-assert.ok(nativeOutputCpp.includes('callbackUnderruns_'), 'Contador de underruns do callback ausente.');
+assert.ok(nativeOutputCpp.includes('engine->render(out,frames)') && nativeOutputCpp.includes('engine->renderMirror(out,frames)'), 'Saídas principal e secundária não usam o mesmo núcleo C++.');
 assert.ok(nativeOutputCpp.includes('setSharingMode(sharing)'), 'Fallback Oboe Exclusive/Shared ausente.');
 assert.ok(readFileSync('app/build.gradle', 'utf8').includes('com.google.oboe:oboe:1.11.2'), 'Dependência Oboe Prefab ausente.');
 assert.ok(nativeEngine.includes('class EventQueue'), 'Fila MIDI nativa pré-alocada ausente.');

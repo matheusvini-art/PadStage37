@@ -75,7 +75,7 @@ assert.ok(nativeOutputCpp.includes('callbackUnderruns_'), 'Contador de underruns
 assert.ok(nativeOutputCpp.includes('setSharingMode(sharing)'), 'Fallback Oboe Exclusive/Shared ausente.');
 assert.ok(readFileSync('app/build.gradle', 'utf8').includes('com.google.oboe:oboe:1.11.2'), 'Dependência Oboe Prefab ausente.');
 assert.ok(engine.includes('MIDI_QUEUE_CAPACITY = 256'), 'Fila MIDI pré-alocada de 256 eventos ausente.');
-assert.ok(engine.includes('MIDI_MODULATION') && activity.includes('audioEngine.modulation(value / 127f)'), 'Mod wheel não chega ao renderizador.');
+assert.ok(engine.includes('MIDI_CONTROL_CHANGE') && engine.includes('case 1: state.modulation') && activity.includes('audioEngine.midiControlChange(deviceId, channel, note, value)'), 'Mod wheel MIDI por canal não chega ao renderizador.');
 assert.ok(engine.includes('instrumentSample(t, engine)'), 'O renderizador do oscilador deve receber o contexto do motor.');
 assert.ok(engine.includes('private float instrumentSample(float t, PadAudioEngine engine)'), 'O oscilador precisa acessar a modulação da instância correta.');
 assert.ok(engine.includes('findInstrumentSampleZone') && engine.includes('sampleLoopEnabled'), 'Zonas multisample/loops de sustentação ausentes.');
@@ -98,9 +98,9 @@ assert.ok(activity.includes('setMidiLearnPending(boolean pending)'), 'MIDI Learn
 assert.ok(activity.includes('nativeMidiNoteRoutes') && activity.includes('javascriptMidiNoteRoutes'), 'Rastreamento da rota Note On/Off ausente.');
 assert.ok(activity.includes('consumeMidiRoute(') && activity.includes('clearMidiRouteCounts(id)'), 'Liberação de notas na rota correspondente/desconexão ausente.');
 assert.ok(engine.includes('midiHeldVoices.clear();') && engine.includes('midiSustainedVoices.clear();'), 'Reinício do AudioTrack não limpa o estado de sustain/notas antigas.');
-assert.ok(activity.includes('audioEngine.pitchBend((bend14 / 8192f) * 2f)'), 'Pitch bend não chega diretamente ao motor.');
-assert.ok(activity.includes('audioEngine.aftertouch(note / 127f)'), 'Channel aftertouch não chega diretamente ao motor.');
-assert.ok(activity.includes('audioEngine.polyAftertouch(note, value / 127f)'), 'Polyphonic aftertouch não chega diretamente ao motor.');
+assert.ok(activity.includes('audioEngine.midiPitchBend(deviceId, channel, bend14 / 8192f)'), 'Pitch bend MIDI por canal não chega diretamente ao motor.');
+assert.ok(activity.includes('audioEngine.midiChannelAftertouch(deviceId, channel, note / 127f)'), 'Channel aftertouch MIDI por canal não chega diretamente ao motor.');
+assert.ok(activity.includes('audioEngine.midiPolyAftertouch(deviceId, channel, note, value / 127f)'), 'Polyphonic aftertouch MIDI por canal não chega diretamente ao motor.');
 assert.ok(engine.includes('Math.sqrt(vel)'), 'Velocity não altera brilho/ataque.');
 assert.ok(engine.includes('velocityCurve'), 'Curva de velocity configurável ausente.');
 assert.ok(engine.includes('midiSustainChannels'), 'Gerenciamento de sustain por canal/dispositivo ausente.');

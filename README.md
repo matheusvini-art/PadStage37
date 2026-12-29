@@ -4,7 +4,7 @@ Aplicativo Android para usar o M-Vave SMK37 como controlador MIDI USB, com instr
 
 ## Estado do produto
 
-- Linha de desenvolvimento: **v18**.
+- Linha de desenvolvimento: **v19**.
 - Artefato do CI: APK debug para avaliação interna.
 - Requisitos e critérios de homologação: [docs/REQUISITOS_PROFISSIONAIS.md](docs/REQUISITOS_PROFISSIONAIS.md).
 - A compilação confirma a construção do pacote, não comprova latência, resposta física do SMK37 nem estabilidade no aparelho final.
@@ -22,7 +22,7 @@ Aplicativo Android para usar o M-Vave SMK37 como controlador MIDI USB, com instr
 
 O workflow usa JDK 17, Gradle 8.11.1 e Android Gradle Plugin 8.10.1. O app compila e direciona para Android 16 / API 36. Cada push na branch main executa a reconstrução do pacote-fonte versionado, valida hashes, aplica correções, valida scripts e compila APK debug. A fonte que efetivamente foi reconstruída/compilada também é publicada como artefato separado para auditoria.
 
-Artefato de teste: `PadStage37-Android-v18-debug`.
+Artefato de teste: `PadStage37-Android-v19-debug`.
 
 A distribuição comercial deve utilizar APK release assinado com uma keystore privada configurada nos GitHub Actions Secrets:
 - `KEYSTORE_BASE64`
@@ -32,7 +32,17 @@ A distribuição comercial deve utilizar APK release assinado com uma keystore p
 
 Não adicionar a keystore ao repositório. O APK debug não é o pacote recomendado para distribuição.
 
-## Evolução do motor de áudio v18
+## Evolução do motor de áudio v19
+
+- Estado MIDI separado por dispositivo e canal, com pitch bend por RPN, aftertouch polifônico, mod wheel, volume, expressão, pan, brilho e envios de efeitos.
+- CC120 All Sound Off, CC121 Reset All Controllers e CC123 All Notes Off foram ligados ao mecanismo de liberação de voz.
+- Gravador estéreo passou para buffer PCM pré-alocado e handshake atômico, sem lock/clone de bloco na thread de renderização.
+- Lista de vozes reserva sua capacidade máxima; o DSP recebeu bloqueador DC, compressor configurável, limiter de pico e medidor RMS.
+- Audio focus trata ganho, duck e perda transitória/permanente.
+- A interpolação cúbica e o crossfade de loop ajudam o playback multisample; ADSR continua disponível para vozes e samples.
+
+**Limites mantidos explícitos:** o sintetizador/DSP ainda é processado na thread Java; não foi incluído um banco de piano acústico estéreo licenciado; saída simultânea celular + SMK37 ainda não existe; e a meta de latência ponta a ponta só pode ser confirmada por loopback físico. Detalhes: [Motor v19](docs/ENGINE_AUDIO_MIDI_V19.md).
+
 
 - Oboe abre primeiro em modo exclusivo de baixa latência e tenta modo compartilhado quando necessário; o callback C++ entrega PCM estéreo pré-calculado por uma fila SPSC limitada. Se a biblioteca/stream nativo não iniciar ou cair, o AudioTrack permanece como fallback.
 - O callback Oboe não faz JNI, alocações, bloqueios, I/O nem logging. O sintetizador/DSP ainda é calculado na thread Java de áudio; esta etapa troca a saída e a disciplina de buffer, não migra todo o sintetizador para C++.

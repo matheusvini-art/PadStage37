@@ -1,69 +1,51 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const enginePath = 'app/src/main/java/com/padstage/app/PadAudioEngine.java';
-const activityPath = 'app/src/main/java/com/padstage/app/MainActivity.java';
-const nativePath = 'app/src/main/cpp/native_audio_output.cpp';
-const engine = readFileSync(enginePath, 'utf8');
-const activity = readFileSync(activityPath, 'utf8');
-const nativeOutput = readFileSync(nativePath, 'utf8');
+const javaEngine = readFileSync('app/src/main/java/com/padstage/app/PadAudioEngine.java', 'utf8');
+const bridge = readFileSync('app/src/main/java/com/padstage/app/NativeAudioOutput.java', 'utf8');
+const nativeOutput = readFileSync('app/src/main/cpp/native_audio_output.cpp', 'utf8');
+const nativeEngine = readFileSync('app/src/main/cpp/padstage_audio_engine.cpp', 'utf8');
+const nativeHeader = readFileSync('app/src/main/cpp/padstage_audio_engine.h', 'utf8');
+const cmake = readFileSync('app/src/main/cpp/CMakeLists.txt', 'utf8');
 
-const required = [
-  ['MIDI channel state isolation', 'Map<Long, MidiChannelState> midiChannelStates'],
-  ['per-device pitch bend', 'void midiPitchBend(int deviceId, int channel, float normalized)'],
-  ['per-channel aftertouch', 'void midiChannelAftertouch(int deviceId, int channel, float value)'],
-  ['per-note aftertouch', 'void midiPolyAftertouch(int deviceId, int channel, int note, float value)'],
-  ['full MIDI CC dispatch', 'void midiControlChange(int deviceId, int channel, int controller, int value)'],
-  ['RPN pitch bend range', 'state.pitchBendRangeSemitones'],
-  ['All Sound Off', 'case 120: releaseMidiChannel'],
-  ['Reset All Controllers', 'case 121: resetMidiControllers'],
-  ['All Notes Off', 'case 123: releaseMidiChannel'],
-  ['MIDI expression', 'case 11: state.expression'],
-  ['MIDI stereo pan', 'case 10: state.pan'],
-  ['MIDI reverb send', 'case 91: state.reverbSend'],
-  ['MIDI chorus send', 'case 93: state.chorusSend'],
-  ['sample cubic interpolation', 'cubicSample('],
-  ['sample loop crossfade', 'int crossfadeFrames ='],
-  ['ADSR envelope', 'sustainLevel'],
+for (const [label, marker] of [
+  ['fixed event queue', 'class EventQueue'],
+  ['96 voice pool', 'kMaxVoices = 96'],
+  ['native C++ renderer', 'void AudioEngine::render(float* out,int frames)'],
+  ['SFZ sampler', 'sfizz_render_block'],
+  ['SF2/SF3 sampler', 'fluid_synth_write_float'],
+  ['SFZ file loading', 'sfizz_load_file'],
+  ['SoundFont loading', 'fluid_synth_sfload'],
+  ['velocity zones', 'minVelocity'],
+  ['stereo bus output', 'out[frame*2+1]'],
   ['DC blocker', 'dcInputL'],
-  ['compressor attack control', 'compressorAttackCoefficient'],
-  ['peak limiter ceiling', 'limiterCeiling'],
-  ['RMS metering', 'meterRms'],
-  ['preallocated recording state machine', 'AtomicInteger recordState'],
-  ['fixed polyphony allocation', 'new ArrayList<>(MAX_VOICES)'],
-  ['recording block copy without clone', 'System.arraycopy(pcm, 0, target'],
-  ['render diagnostics', 'renderBlockP95Ms'],
-];
-for (const [name, marker] of required) {
-  assert.ok(engine.includes(marker), `Missing professional engine capability: ${name}`);
-}
+  ['compressor', 'compressorEnvelope'],
+  ['limiter', 'limiterGain'],
+  ['chorus DSP', 'chorusMix'],
+  ['preallocated recording', 'recordBuffer'],
+  ['atomic sampler swap', 'pendingSampler'],
+  ['secondary output drift control', 'mirrorDriftPpm'],
+  ['MIDI latency percentiles', 'midiP99Ms'],
+  ['render performance percentile', 'renderP95Ms'],
+]) assert.ok(nativeEngine.includes(marker), 'Missing native audio engine capability: ' + label);
 
-const renderStart = engine.indexOf('private void renderLoop(');
-const renderEnd = engine.indexOf('private void addVoice(', renderStart);
-assert.ok(renderStart >= 0 && renderEnd > renderStart, 'Audio render loop boundaries were not found.');
-const renderLoop = engine.slice(renderStart, renderEnd);
-assert.doesNotMatch(renderLoop, /recordLock|recordBlocks|pcm\.clone\(\)/,
-  'Recorder must not synchronize, grow block lists, or clone blocks on the render thread.');
-assert.match(renderLoop, /recordState\.get\(\)/, 'Recorder handoff must use an atomic state machine.');
-
-for (const marker of [
-  'requestPerformanceAudioFocus()',
-  'AUDIOFOCUS_GAIN',
-  'AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK',
-  'abandonPerformanceAudioFocus()',
-  'audioEngine.midiPitchBend(deviceId, channel',
-  'audioEngine.midiControlChange(deviceId, channel',
-  'audioEngine.midiChannelAftertouch(deviceId, channel',
-  'audioEngine.midiPolyAftertouch(deviceId, channel',
-]) {
-  assert.ok(activity.includes(marker), `Missing Android performance integration: ${marker}`);
-}
+assert.ok(nativeHeader.includes('enqueueMidiNoteOn') && nativeHeader.includes('enqueueMidiNoteOff'), 'Native MIDI note API missing.');
+assert.ok(nativeHeader.includes('enqueueMidiPolyPressure') && nativeHeader.includes('enqueueMidiPitch'), 'Native expressive MIDI API missing.');
+assert.ok(cmake.includes('sfizz::shared') && cmake.includes('libfluidsynth') && cmake.includes('oboe::oboe'), 'CMake must link Oboe, sfizz and FluidSynth.');
+assert.ok(cmake.includes('4e70dc0bef53b41f2853ed46e26f5911114c92d0') && cmake.includes('60f610be7eac80b1c44b2b95d13ccacdddf2ed7f'), 'Third-party sampler sources must be pinned to audited revisions.');
 
 const callbackStart = nativeOutput.indexOf('oboe::DataCallbackResult onAudioReady');
 const callbackEnd = nativeOutput.indexOf('void onErrorBeforeClose', callbackStart);
-assert.ok(callbackStart >= 0 && callbackEnd > callbackStart, 'Oboe realtime callback missing.');
+assert.ok(callbackStart >= 0 && callbackEnd > callbackStart, 'Oboe callback is missing.');
 const callback = nativeOutput.slice(callbackStart, callbackEnd);
-assert.doesNotMatch(callback, /std::mutex|lock_guard|GetFloatArrayElements|\bnew\s|\bmalloc\s|\blog\s*\(/,
-  'Oboe callback contains a blocking, JNI, allocating, or logging operation.');
+assert.doesNotMatch(callback, /std::mutex|lock_guard|Get(Float|Short)ArrayElements|\bnew\s|\bmalloc\s|std::string|LOG[DVWE]\s*\(/, 'Oboe callback contains a lock, JNI array access, allocation or logging.');
+assert.ok(callback.includes('engine->render(out,frames)'), 'Primary callback does not render directly in C++.');
+assert.ok(callback.includes('engine->renderMirror(out,frames)'), 'Secondary callback does not consume the C++ mirror ring.');
+assert.ok(bridge.includes('nativeRenderShort(short[] pcm)'), 'AudioTrack fallback must call the native PCM renderer.');
+assert.ok(bridge.includes('nativeLoadSfz(String path)') && bridge.includes('nativeLoadSf2(String path, int bank, int preset)'), 'SFZ/SF2 JNI loaders are not exposed.');
+assert.ok(javaEngine.includes('NativeAudioOutput.renderShort(fallbackPcm)'), 'AudioTrack fallback must not synthesize audio in Java.');
+assert.doesNotMatch(javaEngine, /processMidiEvents|private float instrumentSample|private float nextSample|renderBlock/, 'Java still contains legacy synthesis/DSP code.');
+assert.ok(javaEngine.includes('NativeAudioOutput.midiNoteOn') && javaEngine.includes('NativeAudioOutput.midiNoteOff'), 'USB MIDI notes are not enqueued in the native engine.');
+assert.ok(javaEngine.includes('setMirrorDevice') && javaEngine.includes('startWatchdog'), 'Android output mirror/watchdog adapter is missing.');
 
-console.log(`Professional audio-engine gates passed (${required.length} engine capabilities + Android/Oboe realtime checks).`);
+console.log('Native audio engine regression gates passed: C++ rendering, SFZ/SF2, MIDI, DSP, mirror and AudioTrack fallback.');

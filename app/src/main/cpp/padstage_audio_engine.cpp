@@ -670,6 +670,7 @@ bool AudioEngine::loadSfz(const char* path) {
     if (!state->sfz) return false;
     sfizz_set_sample_rate(state->sfz,static_cast<float>(kSampleRate));
     sfizz_set_samples_per_block(state->sfz,kMaxBlockFrames);
+    sfizz_set_preload_size(state->sfz,32768);
     sfizz_set_sample_quality(state->sfz,SFIZZ_PROCESS_LIVE,5);
     if (!sfizz_load_file(state->sfz,path)) return false;
     impl_->publishSampler(state.release());
@@ -677,6 +678,11 @@ bool AudioEngine::loadSfz(const char* path) {
 }
 bool AudioEngine::loadSf2(const char* path,int bank,int preset) {
     if (!path || !*path) return false;
+    std::ifstream source(path,std::ios::binary|std::ios::ate);
+    if(!source) return false;
+    const std::streamoff fileBytes=source.tellg();
+    if(fileBytes<=0 || fileBytes>static_cast<std::streamoff>(512u*1024u*1024u)) return false;
+    source.close();
     impl_->collectRetired();
     std::unique_ptr<SamplerState> state(new (std::nothrow) SamplerState());
     if (!state) return false;

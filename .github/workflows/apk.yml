@@ -52,6 +52,7 @@ jobs:
           cp pro.js "$RUNNER_TEMP/padstage-pro.js"
           cp ui.js "$RUNNER_TEMP/padstage-ui.js"
           cp ui.css "$RUNNER_TEMP/padstage-ui.css"
+          cp styles/responsive.css "$RUNNER_TEMP/padstage-responsive.css"
           cp index.html "$RUNNER_TEMP/padstage-index.html"
           cp icon.svg "$RUNNER_TEMP/padstage-icon.svg"
           cp manifest.json "$RUNNER_TEMP/padstage-manifest.json"
@@ -65,6 +66,8 @@ jobs:
           cp "$RUNNER_TEMP/padstage-pro.js" pro.js
           cp "$RUNNER_TEMP/padstage-ui.js" ui.js
           cp "$RUNNER_TEMP/padstage-ui.css" ui.css
+          mkdir -p styles
+          cp "$RUNNER_TEMP/padstage-responsive.css" styles/responsive.css
           cp "$RUNNER_TEMP/padstage-index.html" index.html
           cp "$RUNNER_TEMP/padstage-icon.svg" icon.svg
           cp "$RUNNER_TEMP/padstage-manifest.json" manifest.json
@@ -526,6 +529,27 @@ jobs:
       - name: Executar quality gates comerciais estáticos
         run: node scripts/quality-gates.mjs
 
+      - name: Validar perfis de tela e organização dos assets
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          html = Path("index.html").read_text()
+          css = Path("styles/responsive.css").read_text()
+          if 'name="viewport"' not in html or 'viewport-fit=cover' not in html:
+              raise SystemExit("O viewport deve respeitar a escala e as áreas seguras do Android.")
+          if 'href="styles/responsive.css"' not in html or 'href="ui.css"' not in html:
+              raise SystemExit("A interface precisa carregar o CSS de componentes e os perfis responsivos.")
+          for obsolete in ('href="style.css"', 'href="plus.css"', 'href="design.css"'):
+              if obsolete in html:
+                  raise SystemExit("Folha de estilo legada ainda ativa: " + obsolete)
+          for marker in ('max-width: 359px', 'min-width: 360px', 'min-width: 600px', 'min-width: 840px',
+                         'orientation: landscape', 'max-aspect-ratio', 'safe-area-inset-bottom'):
+              if marker not in css:
+                  raise SystemExit("Perfil responsivo ausente: " + marker)
+          print("Perfis responsivos, viewport e CSS modular verificados.")
+          PY
+
       - name: Testar decodificação do protocolo MIDI
         run: node scripts/midi-protocol-tests.mjs
 
@@ -554,8 +578,9 @@ jobs:
       - name: Preparar assets locais do WebView
         run: |
           set -euo pipefail
-          mkdir -p app/src/main/assets
+          mkdir -p app/src/main/assets/styles
           cp index.html style.css app.js bridge.js pro.js plus.js faders.js knobs.js native-audio.js final.js ui.js extra.js runtime.js design.css ui.css plus.css sw.js manifest.json icon.svg app/src/main/assets/
+          cp styles/responsive.css app/src/main/assets/styles/responsive.css
 
       - name: Conferir metadados e empacotar a fonte reconstruída
         shell: bash
@@ -573,7 +598,7 @@ jobs:
               raise SystemExit("compileSdk/targetSdk não foram atualizados para API 36")
           print("Metadados v16 conferidos.")
           PY
-          zip -qr "$RUNNER_TEMP/PadStage37-source-v16.zip" app index.html *.js *.css manifest.json icon.svg
+          zip -qr "$RUNNER_TEMP/PadStage37-source-v16.zip" app index.html styles *.js *.css manifest.json icon.svg
 
       - name: Compilar APK de teste
         run: gradle --no-daemon :app:assembleDebug

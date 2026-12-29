@@ -70,6 +70,21 @@ The RAM UI should keep rendering while no reset has been requested. The PadStage
 
 Do not enable the Jellybean audio/DAC engine for this screen-only target. The phone is the only sound generator. If any local audio/DMA subsystem is nevertheless started, the reset callback stops Core 1 and ALNK0 before resetting.
 
+## Connect the supplied pro.c animation
+
+The user-supplied renderer is designed around `screen_blit(x,y,w,h,pixels,count)`, native RGB565 pixels and 240x16 bands. Add that `pro.c` source to the RAM target and add `pro_screen_blit_adapter.c` from this repository. The adapter validates each band, byte-swaps into an aligned 240x16 DMA buffer, then calls Jellybean's `st7789_set_window()` and `st7789_write_pixels()`. It does not allocate memory dynamically.
+
+In the screen-only `gui_task()` branch:
+
+1. Do not call LVGL `hal_display_init()` or the original `app_init()` mixer/synth UI. The panel has already been initialized by `st7789_init()` in the MCU startup.
+2. Initialize the renderer with `viz_init()`, start the session with `ps37_ram_link_start()`, then draw the 60-frame startup sequence using `viz_intro(frame)`.
+3. While showing the intro, continue calling `mcu_usb_poll()` and `ps37_ram_link_poll()` so the READY messages are delivered and the startup watchdog stays serviced.
+4. In the main control loop, call `mcu_usb_poll()`, `ps37_ram_link_poll()`, and `hal_input_poll()`; call `viz_frame(theme)` at the chosen animation frame rate (target 30 FPS, not every 10 ms task tick).
+
+In `mcu_midi_process_rx_packet()`, inside the incoming USB-MIDI Note Off / Note On cases, call `viz_note(note, 0)` for Note Off and `viz_note(note, velocity != 0)` for Note On. The renderer's note callback only updates small per-note state; it is safe to keep the drawing itself in the GUI/control task. In a `PADSTAGE37_SCREEN_ONLY` build, do not enqueue those note events to `hal_synth_midi_event_from_isr()`.
+
+A true screen-only target must also skip `hal_synth_init()`, the Core 1 audio start/handshake, and any local DAC/audio DMA startup in `mcu_main.c`. Keep the USB MIDI endpoint active. Otherwise the device would continue running a local synth or consume unnecessary CPU/RAM, contrary to the PadStage37 audio-on-phone design. This is a required target build change; the full Jellybean dual-synth target is not the PadStage37 screen-only image.
+
 ## HELLO / heartbeat timing
 
 - RAM → Android: HELLO every 500 ms, until a valid heartbeat is received.

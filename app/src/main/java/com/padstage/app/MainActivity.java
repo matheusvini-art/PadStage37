@@ -190,14 +190,21 @@ public class MainActivity extends Activity implements PadAudioEngine.Listener {
             if (audioEngine != null && audioEngine.isRunning() && isUsbAudio(selectedDevice))
                 audioEngine.restart(selectedDevice);
             else if (audioEngine != null && audioEngine.isRunning()) audioEngine.setPreferredDevice(selectedDevice);
+            if (audioEngine != null && audioEngine.isRunning())
+                audioEngine.setMirrorDevice(isSmkAudio(selectedDevice) ? null : findSmkUsbAudio());
         } else if (selected < 0 && pendingUsb) {
             AudioDeviceInfo reconnected = findUsbAudio();
             if (reconnected != null) {
                 prefs.edit().putInt(PREF_OUTPUT_ID, reconnected.getId())
                         .putBoolean(PREF_SELECTED_USB, true).putBoolean(PREF_PENDING_USB, false).apply();
-                if (audioEngine != null && audioEngine.isRunning()) audioEngine.restart(reconnected);
+                if (audioEngine != null && audioEngine.isRunning()) {
+                    audioEngine.restart(reconnected);
+                    audioEngine.setMirrorDevice(isSmkAudio(reconnected) ? null : findSmkUsbAudio());
+                }
                 js("window.__audioUsbReconnected&&__audioUsbReconnected()");
             }
+        } else if (selected < 0 && audioEngine != null && audioEngine.isRunning()) {
+            audioEngine.setMirrorDevice(findSmkUsbAudio());
         }
         announceAudioDevices();
     }

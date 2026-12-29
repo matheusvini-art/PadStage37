@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="plus.css">
   <link rel="stylesheet" href="design.css">
   <link rel="stylesheet" href="ui.css">
-  <link rel="stylesheet" href="responsive.css">
+  <link rel="stylesheet" href="responsive.css">\n  <link rel="stylesheet" href="lcd-graphics.css">
 </head>
 <body>
   <header class="app-header">
@@ -37,7 +37,28 @@
       <div id="keys" class="grid six"></div>
     </section>
 
-    <section aria-label="Mixer de áudio">
+
+    <section class="lcd-graphics" aria-label="Motor gráfico LCD">
+      <h2>Motor gráfico LCD · protótipo local</h2>
+      <div class="lcd-layout">
+        <div class="lcd-preview-wrap">
+          <canvas id="lcdPreview" width="240" height="240" aria-label="Prévia 240 por 240"></canvas>
+          <span class="lcd-note">Prévia em resolução nativa: 240 × 240</span>
+        </div>
+        <div class="lcd-controls">
+          <label for="lcdImage">Imagem para conversão <input id="lcdImage" type="file" accept="image/png,image/jpeg,image/webp"></label>
+          <label for="lcdChunk">Pixels por bloco <select id="lcdChunk"><option value="128">128</option><option value="256" selected>256</option><option value="512">512</option><option value="1024">1024</option></select></label>
+          <div class="lcd-actions">
+            <button id="lcdConvert" type="button" disabled>Converter para RGB565</button>
+            <button id="lcdExport" type="button" disabled>Exportar quadro .RGB565</button>
+          </div>
+          <div id="lcdState" class="lcd-state" role="status" aria-live="polite">Carregue uma imagem para preparar o primeiro quadro.</div>
+          <p class="lcd-note">O motor redimensiona a imagem, converte os 57.600 pixels para RGB565 e organiza os dados em blocos. O arquivo exportado contém 115.200 bytes.</p>
+          <p class="lcd-note lcd-safe"><strong>Proteção ativa:</strong> esta etapa não transmite dados por USB/MIDI e não envia comandos ao SMK-37. A comunicação só será habilitada após comprovar uma rota compatível com o firmware original V016.</p>
+        </div>
+      </div>
+    </section>
+\n    <section aria-label="Mixer de áudio">
       <h2>Mixer</h2>
       <div id="mix"></div>
     </section>
@@ -79,7 +100,7 @@
     <button id="ok" type="button">Salvar alterações</button>
   </dialog>
 
-  <script src="bridge.js"></script>
+  <script src="lcd-graphics.js"></script>\n  <script src="lcd-graphics-ui.js"></script>\n  <script src="bridge.js"></script>
   <script src="midi-routing-core.js"></script>
   <script src="app.js"></script>
   <script src="pro.js"></script>

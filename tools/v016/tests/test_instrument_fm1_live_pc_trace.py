@@ -21,7 +21,7 @@ assert "PADSTAGE_PC_TRACE core=1" in patched
 assert patched.count("PADSTAGE_PC_TRACE") == 2
 
 try:
-    module.instrument(fixture.replace("let pc0 = m.cpu.pc;", "let pc0 = m.cpu.pc;\nlet pc0 = m.cpu.pc;"))
+    module.instrument(fixture.replace(module.STEP_NEEDLE, module.STEP_NEEDLE * 2))
 except ValueError:
     pass
 else:

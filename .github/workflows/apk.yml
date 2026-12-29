@@ -138,13 +138,6 @@ jobs:
           cp "$RUNNER_TEMP/padstage-manifest.json" manifest.json
           cp "$RUNNER_TEMP/padstage-android-icon.xml" app/src/main/res/drawable/icon.xml
           cp "$RUNNER_TEMP/padstage-mainactivity.java" app/src/main/java/com/padstage/app/MainActivity.java
-          cp "$RUNNER_TEMP/padstage-audio-engine.java" app/src/main/java/com/padstage/app/PadAudioEngine.java
-          cp "$RUNNER_TEMP/padstage-native-audio-output.java" app/src/main/java/com/padstage/app/NativeAudioOutput.java
-          mkdir -p app/src/main/cpp app/src/main/java/com/padstage/app
-          cp "$RUNNER_TEMP/padstage-audio-cmake.txt" app/src/main/cpp/CMakeLists.txt
-          cp "$RUNNER_TEMP/padstage-native-output.cpp" app/src/main/cpp/native_audio_output.cpp
-          cp "$RUNNER_TEMP/padstage-native-engine.cpp" app/src/main/cpp/padstage_audio_engine.cpp
-          cp "$RUNNER_TEMP/padstage-native-engine.h" app/src/main/cpp/padstage_audio_engine.h
           cp "$RUNNER_TEMP/padstage-link-protocol.java" app/src/main/java/com/padstage/app/PadStageLinkProtocol.java
           cp "$RUNNER_TEMP/padstage-ram-protocol.java" app/src/main/java/com/padstage/app/PadStageRamProtocol.java
           cp "$RUNNER_TEMP/padstage-ram-loader.java" app/src/main/java/com/padstage/app/PadStageRamLoader.java
@@ -705,6 +698,18 @@ jobs:
               raise SystemExit("Não foi possível fixar versionCode/versionName 19 depois do patch v18.")
           gradle_file.write_text(source)
           PY
+
+      - name: Restaurar motor nativo C++ v20 após os patches legados
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p app/src/main/cpp app/src/main/java/com/padstage/app
+          cp "$RUNNER_TEMP/padstage-audio-engine.java" app/src/main/java/com/padstage/app/PadAudioEngine.java
+          cp "$RUNNER_TEMP/padstage-native-audio-output.java" app/src/main/java/com/padstage/app/NativeAudioOutput.java
+          cp "$RUNNER_TEMP/padstage-audio-cmake.txt" app/src/main/cpp/CMakeLists.txt
+          cp "$RUNNER_TEMP/padstage-native-output.cpp" app/src/main/cpp/native_audio_output.cpp
+          cp "$RUNNER_TEMP/padstage-native-engine.cpp" app/src/main/cpp/padstage_audio_engine.cpp
+          cp "$RUNNER_TEMP/padstage-native-engine.h" app/src/main/cpp/padstage_audio_engine.h
 
       - name: Validar scripts JavaScript
         run: |

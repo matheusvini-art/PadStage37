@@ -27,6 +27,14 @@ for (const [label, marker] of [
   ['secondary output drift control', 'mirrorDriftPpm'],
   ['MIDI latency percentiles', 'midiP99Ms'],
   ['render performance percentile', 'renderP95Ms'],
+  ['per-channel RPN pitch range', 'rpnMsb'],
+  ['pitch bend reaches oscillator', 'channel->bend'],
+  ['mod wheel vibrato', 'modulation * 0.22f'],
+  ['channel pressure gain', 'channel->pressure'],
+  ['per-channel reverb send', 'channelReverb'],
+  ['per-channel chorus send', 'channelChorus'],
+  ['custom sample memory cap', 'kMaxSampleBytes'],
+  ['recording handoff synchronization', 'renderActive.load(std::memory_order_acquire)'],
 ]) assert.ok(nativeEngine.includes(marker), 'Missing native audio engine capability: ' + label);
 
 assert.ok(nativeHeader.includes('enqueueMidiNoteOn') && nativeHeader.includes('enqueueMidiNoteOff'), 'Native MIDI note API missing.');

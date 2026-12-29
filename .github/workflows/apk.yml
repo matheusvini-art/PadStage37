@@ -56,6 +56,7 @@ jobs:
           cp index.html "$RUNNER_TEMP/padstage-index.html"
           cp icon.svg "$RUNNER_TEMP/padstage-icon.svg"
           cp manifest.json "$RUNNER_TEMP/padstage-manifest.json"
+          cp sw.js "$RUNNER_TEMP/padstage-sw.js"
           cp app/src/main/res/drawable/icon.xml "$RUNNER_TEMP/padstage-android-icon.xml"
           rsync -a "$RUNNER_TEMP/padstage-v10/padstage_v10/" ./
           cp "$RUNNER_TEMP/padstage-root-build.gradle" build.gradle
@@ -71,6 +72,7 @@ jobs:
           cp "$RUNNER_TEMP/padstage-index.html" index.html
           cp "$RUNNER_TEMP/padstage-icon.svg" icon.svg
           cp "$RUNNER_TEMP/padstage-manifest.json" manifest.json
+          cp "$RUNNER_TEMP/padstage-sw.js" sw.js
           cp "$RUNNER_TEMP/padstage-android-icon.xml" app/src/main/res/drawable/icon.xml
 
       - name: Corrigir tipos Java para compilação Android
@@ -536,6 +538,7 @@ jobs:
           from pathlib import Path
           html = Path("index.html").read_text()
           css = Path("styles/responsive.css").read_text()
+          worker = Path("sw.js").read_text()
           if 'name="viewport"' not in html or 'viewport-fit=cover' not in html:
               raise SystemExit("O viewport deve respeitar a escala e as áreas seguras do Android.")
           if 'href="styles/responsive.css"' not in html or 'href="ui.css"' not in html:
@@ -547,7 +550,10 @@ jobs:
                          'orientation: landscape', 'max-aspect-ratio', 'safe-area-inset-bottom'):
               if marker not in css:
                   raise SystemExit("Perfil responsivo ausente: " + marker)
-          print("Perfis responsivos, viewport e CSS modular verificados.")
+          for asset in ("ui.css", "ui.js", "styles/responsive.css", "extra.js", "runtime.js"):
+              if asset not in worker:
+                  raise SystemExit("Asset essencial ausente do cache offline: " + asset)
+          print("Perfis responsivos, viewport, CSS modular e cache offline verificados.")
           PY
 
       - name: Testar decodificação do protocolo MIDI

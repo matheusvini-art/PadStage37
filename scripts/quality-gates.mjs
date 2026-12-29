@@ -81,6 +81,8 @@ assert.ok(engine.includes('compressorEnvelope') && engine.includes('limiterGain'
 assert.ok(engine.includes('chorusMix'), 'Chorus opcional do motor ausente.');
 assert.ok(engine.includes('midiQueueP95Ms') && engine.includes('renderBlockP95Ms'), 'Métricas internas P95 de MIDI/render ausentes.');
 assert.ok(engine.includes('backend') && engine.includes('AudioTrack'), 'Identificação de backend/fallback ausente.');
+assert.ok(engine.includes('while (running && oboeActive && NativeAudioOutput.isRunning()'), 'Espera da fila Oboe deve detectar stream encerrada.');
+assert.ok(engine.includes('A stream Oboe foi encerrada; alternando para AudioTrack.'), 'Fallback após erro de stream Oboe ausente.');
 assert.ok(activity.includes('loadInstrumentSample'), 'Ponte para carregar zonas multisample licenciadas ausente.');
 
 assert.match(engine, /renderLoop/, 'Loop de renderização do áudio ausente.');

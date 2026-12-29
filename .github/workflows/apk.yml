@@ -669,6 +669,8 @@ jobs:
           gzip -dc scripts/apply-audio-engine-v18.py.gz > "$RUNNER_TEMP/apply-audio-engine-v18.py"
           python3 -m py_compile "$RUNNER_TEMP/apply-audio-engine-v18.py"
           python3 "$RUNNER_TEMP/apply-audio-engine-v18.py"
+          python3 -m py_compile scripts/harden-oboe-fallback.py
+          python3 scripts/harden-oboe-fallback.py
 
       - name: Validar scripts JavaScript
         run: |

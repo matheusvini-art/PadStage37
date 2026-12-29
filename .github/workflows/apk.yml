@@ -711,7 +711,7 @@ jobs:
               raise SystemExit("versionName não foi atualizado para 17.0")
           if not re.search(r"compileSdk\s+36", s) or not re.search(r"targetSdk\s+36", s):
               raise SystemExit("compileSdk/targetSdk não foram atualizados para API 36")
-          print("Metadados v16 conferidos.")
+          print("Metadados v17 conferidos.")
           PY
           zip -qr "$RUNNER_TEMP/PadStage37-source-v17.zip" app index.html *.js *.css manifest.json icon.svg
 
@@ -721,7 +721,7 @@ jobs:
       - name: Publicar código-fonte efetivamente compilado
         uses: actions/upload-artifact@v4
         with:
-          name: PadStage37-source-v16
+          name: PadStage37-source-v17
           path: ${{ runner.temp }}/PadStage37-source-v17.zip
           if-no-files-found: error
           retention-days: 14

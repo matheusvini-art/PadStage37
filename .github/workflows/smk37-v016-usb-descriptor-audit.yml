@@ -1,0 +1,83 @@
+name: SMK-37 Pro V016 — enumerate exact USB interfaces
+on:
+  push:
+    branches:
+      - research/stock-v016-sysex-probe
+    paths:
+      - 'tools/v016/analyze_stock_v016_usb_descriptors.py'
+      - 'tools/v016/tests/test_usb_descriptor_parser.py'
+      - '.github/workflows/smk37-v016-usb-descriptor-audit.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  usb-descriptors:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout PadStage analysis scripts
+        uses: actions/checkout@v4
+      - name: Fetch official M-VAVE V016 package
+        uses: actions/checkout@v4
+        with:
+          repository: m-vave/smk37_open
+          ref: main
+          path: upstream-open
+      - name: Fetch FM-1 / SMK-37 emulator
+        uses: actions/checkout@v4
+        with:
+          repository: joakimeriksson/fm1-emu
+          ref: master
+          path: fm1-emu
+      - name: Install emulator native dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libasound2-dev libx11-dev libxkbcommon-dev \
+            libxkbcommon-x11-dev libwayland-dev libxrandr-dev libxcursor-dev \
+            libxi-dev libxinerama-dev libgl1-mesa-dev
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+      - name: Test USB descriptor parser
+        run: python3 tools/v016/tests/test_usb_descriptor_parser.py
+      - name: Instrument emulator to report the exact stock V016 descriptors
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("fm1-emu/crates/fm1-soc/src/usb.rs")
+          src = p.read_text()
+          needle = "            Step::SetConfig => {\\n"
+          injected = (
+              needle
+              + '                eprintln!("PADSTAGE_V016_DEVICE_DESC={:?}", self.dev_desc);\\n'
+              + '                eprintln!("PADSTAGE_V016_CONFIGURATION={:?}", self.conf);\\n'
+          )
+          if src.count(needle) != 1:
+              raise SystemExit("Refusing patch: expected exactly one SetConfig branch")
+          p.write_text(src.replace(needle, injected))
+          print("Temporary CI-only descriptor instrumentation applied; upstream repository unchanged.")
+          PY
+      - name: Build FM-1 emulator
+        working-directory: fm1-emu
+        run: cargo build --release -p fm1-live
+      - name: Enumerate stock V016 USB configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/v016-usb-audit"
+          cd fm1-emu
+          FM1_USB_TRACE=1 ./target/release/fm1-live \
+            --fwsc ../upstream-open/sdk/firmware/SMK37-Pro-V16.fwsc \
+            --usb --shot 995 --lcd-only \
+            > "$RUNNER_TEMP/v016-usb-audit/emulator.log" 2>&1
+          cd ..
+          python3 tools/v016/analyze_stock_v016_usb_descriptors.py \
+            "$RUNNER_TEMP/v016-usb-audit/emulator.log" \
+            --output "$RUNNER_TEMP/v016-usb-audit/usb-descriptors.json"
+          cat "$RUNNER_TEMP/v016-usb-audit/usb-descriptors.json"
+      - name: Upload descriptor report
+        uses: actions/upload-artifact@v4
+        with:
+          name: smk37-v016-usb-descriptor-audit
+          path: "$RUNNER_TEMP/v016-usb-audit/usb-descriptors.json"
+          if-no-files-found: error

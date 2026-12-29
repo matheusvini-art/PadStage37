@@ -8,7 +8,7 @@ spec.loader.exec_module(mod)
 
 # Composite configuration fixture: audio-control and MIDI-streaming interfaces.
 cfg = [
-    9, 2, 41, 0, 2, 1, 0, 0x80, 50,
+    9, 2, 45, 0, 2, 1, 0, 0x80, 50,
     9, 4, 0, 0, 0, 1, 1, 0, 0,
     9, 4, 1, 0, 2, 1, 3, 0, 0,
     9, 5, 0x01, 2, 64, 0, 0, 0, 0,
@@ -31,7 +31,7 @@ log = (
 out = mod.parse_log(log)
 assert out["device"]["vid"] == "1234"
 assert out["device"]["pid"] == "5678"
-assert out["configuration"]["total_length"] == 41
+assert out["configuration"]["total_length"] == 45
 
 bad = cfg[:]
 bad[2] = 40

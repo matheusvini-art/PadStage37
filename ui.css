@@ -336,3 +336,107 @@ body[data-page="Ajustes"] .midi-input-settings{display:none}
 @media(prefers-reduced-motion:reduce){
   .virtual-key{transition:none}
 }
+
+
+/* Task groups on the performance console. */
+.play-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr);
+  gap: 12px;
+  align-items: stretch;
+}
+
+.play-tools-group {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-width: 0;
+  gap: 9px;
+  padding: 11px;
+  border: 1px solid #2c3847;
+  border-radius: 14px;
+  background: #101720;
+}
+
+.play-tools-heading {
+  padding: 0 2px 7px;
+  border-bottom: 1px solid rgba(255,255,255,.07);
+}
+
+.play-tools-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  min-width: 0;
+  gap: 8px;
+  align-content: start;
+}
+
+.play-tools-actions button {
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 9px;
+  white-space: normal;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.play-tools-actions .danger-action {
+  grid-column: 1 / -1;
+}
+
+.orientation-settings-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  min-width: 0;
+  grid-column: 1 / -1;
+  padding: 14px;
+  border: 1px solid #2d3948;
+  border-radius: 14px;
+  background: linear-gradient(145deg, #16202b, #101720);
+}
+
+.orientation-settings-copy {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.orientation-settings-copy h3 {
+  margin: 4px 0;
+  color: #eef2f7;
+  font-size: 14px;
+  font-weight: 850;
+}
+
+.orientation-description {
+  margin: 0;
+  color: #91a0b1;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.orientation-settings-card select {
+  flex: 0 1 210px;
+  width: min(210px, 42%);
+  min-width: 150px;
+  min-height: 46px;
+  font-size: 12px;
+}
+
+@media (max-width: 600px) {
+  .play-tools {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .orientation-settings-card {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .orientation-settings-card select {
+    width: 100%;
+    min-width: 0;
+  }
+}
+

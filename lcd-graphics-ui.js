@@ -22,7 +22,7 @@
     if (objectUrl) URL.revokeObjectURL(objectUrl);
     const file = fileInput.files && fileInput.files[0];
     if (!file) { selectedImage = null; report('Nenhuma imagem selecionada.'); return; }
-    if (!/^image\\/(png|jpeg|webp)$/.test(file.type)) {
+    if (!/^image\/(png|jpeg|webp)$/.test(file.type)) {
       selectedImage = null;
       report('Formato não suportado. Use PNG, JPEG ou WebP.');
       return;

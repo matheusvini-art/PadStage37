@@ -100,7 +100,7 @@ Android also stops its local timer when MidiManager reports that the SMK MIDI de
 `ps37_factory_reset.c` performs the following sequence:
 
 1. Wait for the current LCD SPI1 transfer to finish and deassert LCD CS.
-2. Halt Core 1 and stop ALNK0 audio DMA, SPI2 matrix-scan DMA and Timer 5.
+2. Halt Core 1 and stop ALNK0 audio DMA, SPI2 matrix-scan DMA, Timer 4 and Timer 5.
 3. Request the documented P33 software reset by setting POWER-register bit 4 at `0x10000`.
 5. Do not write `usb_update_mode` to retained SRAM. That string is the separate handoff used to enter MaskROM/UBOOT download mode.
 

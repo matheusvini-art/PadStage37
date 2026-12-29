@@ -154,3 +154,22 @@ assert.ok(responsive.includes('grid-template-columns: minmax(0, 1fr)'), 'Painéi
 assert.ok(css.includes('position: fixed') && css.includes('@keyframes ps-splash-exit'), 'A tela de abertura precisa ser uma sobreposição temporária.');
 assert.ok(css.includes('--ui-amber: var(--a, #f2b451)') && css.includes('--ps-accent: var(--a, #f2b451)'), 'A cor escolhida deve chegar aos tokens visuais principais.');
 assert.ok(!css.includes('body[data-page=Tocar] #performance-console .performance-deck{grid-template-columns:minmax(230px,.7fr) minmax(0,1.65fr)}'), 'Não reintroduzir a regra de duas colunas fixa que comprimia os celulares.');
+
+
+/* V20 hierarchy-first UX gates. These guard DOM grouping and visual spacing only. */
+assert.ok(ui.includes('PadStage 37 — hierarchy-first workspace'), 'Reorganização visual principal ausente.');
+for (const marker of [
+  'connection-panel','connection-midi','connection-audio','connection-actions',
+  'mixer-workspace','mixer-channels-panel','mixer-actions-panel','mixer-output-panel',
+  'session-workspace','stage-workspace','settings-workspace','pad-management-toolbar'
+]) {
+  assert.ok(ui.includes(marker), `Agrupamento visual essencial ausente: ${marker}`);
+}
+for (const marker of [
+  '.connection-panel','.connection-card','.task-panel','.mixer-workspace',
+  '.session-workspace','.stage-workspace','.settings-workspace',
+  '.pad-management-toolbar','--ui-space-6'
+]) {
+  assert.ok(responsive.includes(marker), `Sistema visual ou espaçamento ausente: ${marker}`);
+}
+assert.ok(ui.includes("setMix = (key, value) => { setMixBaseForReadout(key, value); updateMixerReadouts(); }"), 'Leituras de volume do mixer sem atualização visual.');

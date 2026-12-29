@@ -85,5 +85,39 @@ assert.ok(activity.includes('settings.setAllowFileAccess(false)'), 'Acesso gené
 assert.ok(activity.includes('WebSettings.MIXED_CONTENT_NEVER_ALLOW'), 'Conteúdo misto deve ficar bloqueado.');
 
 
+
+// Commercial UX regression gates: every original workflow stays present and reachable.
+const essentialControls = [
+  'bank','learn','edit','drums','keys','mix','bpm','metro','set','save',
+  'panic','kit','stage','recb','play','clear','prev','next','del','exp','imp','help'
+];
+for (const id of essentialControls) {
+  assert.ok(html.includes(`id="${id}"`), `Controle funcional removido do HTML: #${id}`);
+}
+for (const page of ['Tocar','Pads','Mixer','Músicas','Ajustes']) {
+  assert.ok(ui.includes(page+':['), `Página ausente na navegação: ${page}`);
+}
+assert.ok(ui.includes('Tocar:[play]'), 'A tela Tocar precisa manter o painel de performance completo.');
+assert.ok(ui.includes('Pads:[play,secs[1],box]'), 'A tela Pads precisa manter pads contínuos e entrada MIDI.');
+for (const selector of [
+  'body[data-page="Pads"] #performance-console .track-bar',
+  'body[data-page="Pads"] #performance-console .virtual-keyboard-section',
+  'body[data-page="Pads"] #performance-console .knob-bank',
+  'body[data-page="Pads"] #performance-console .fader-bank',
+  'body[data-page="Pads"] #performance-console .play-tools'
+]) {
+  assert.ok(responsive.includes(selector), `Composição focada de Pads ausente: ${selector}`);
+}
+assert.ok(responsive.includes('.drum-pad-card h2 button:first-of-type'), 'Ações do banco de pads sem regra de quebra responsiva.');
+
+const sw = readFileSync('sw.js','utf8');
+assert.ok(sw.includes("const C='padstage-v10'"), 'Cache offline não foi versionado para a nova composição.');
+assert.ok(sw.includes("'manifest.json'"), 'Manifesto PWA não está incluído no cache offline.');
+assert.ok(sw.includes("request.method!=='GET'"), 'Service worker precisa ignorar requisições que não sejam GET.');
+assert.ok(sw.includes("key.startsWith('padstage-')"), 'Limpeza de cache precisa preservar caches de outras aplicações.');
+for (const asset of ['ui.css','styles/responsive.css','manifest.json','icon.svg','sw.js']) {
+  assert.ok(existsSync(asset), `Asset comercial ausente no pacote compilado: ${asset}`);
+}
+
 console.log('Quality gates estáticos aprovados: pacote, ordem dos scripts, áudio, MIDI, interface e configuração Android.');
 console.log('Atenção: estes testes não substituem testes de execução, latência ou homologação com SMK37 físico.');

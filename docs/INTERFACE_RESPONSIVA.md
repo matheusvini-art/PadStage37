@@ -61,3 +61,8 @@ Os layouts vertical e horizontal mantêm os mesmos grupos e páginas; apenas a d
 ## Organização por tarefa
 
 A página **Tocar** concentra a superfície de performance: teclado virtual, oito controles K, faders de camadas, pads de disparo e atalhos de execução. A página **Pads** apresenta somente os controles diretamente relacionados à edição e disparo de pads, timbres contínuos e entrada MIDI. Os mesmos componentes continuam no aplicativo; a navegação apenas evita repetir controles que pertencem a outra tarefa.
+
+
+## Acabamento visual comercial
+
+A linguagem visual mantém o grafite e o âmbar do PadStage 37, com superfícies em camadas, bordas discretas, tipografia mais clara e estados de interação consistentes. A tela Tocar ganha hierarquia para controles K1–K8, camadas e instrumentos; Pads recebe maior ênfase de toque e estados de disparo; Mixer apresenta canais verticais com leitura de nível e ações Mute/Solo; Repertório e Ajustes usam o mesmo padrão de cartões e campos. Em telas estreitas, ações de repertório quebram em novas linhas, sem desaparecer.

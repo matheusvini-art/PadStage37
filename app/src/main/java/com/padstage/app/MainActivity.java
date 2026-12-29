@@ -51,6 +51,8 @@ public class MainActivity extends Activity implements PadAudioEngine.Listener {
     private static final int REQ_SAVE_FILE = 3;
     private static final int REQ_SAVE_RECORDING = 4;
     private static final int REQ_OPEN_RAM_IMAGE = 5;
+    // Hard safety interlock: never switch the user's stock SMK-37 into a firmware loader.
+    private static final boolean RAM_SCREEN_EXECUTION_ENABLED = false;
     private static final String PREFS = "padstage37";
     private static final String PREF_OUTPUT_ID = "audio_output_id";
     private static final String PREF_SELECTED_USB = "audio_selected_usb";
@@ -109,9 +111,6 @@ public class MainActivity extends Activity implements PadAudioEngine.Listener {
         setVolumeControlStream(AudioManager.STREAM_MUSIC);
         audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
         audioEngine = new PadAudioEngine(this);
-        ramLoader = new PadStageRamController(this, (message, percent, finished, success) ->
-                js("window.__ramLoaderStatus&&__ramLoaderStatus(" +
-                        JSONObject.quote(message) + "," + percent + "," + finished + "," + success + ")"));
 
         web = new WebView(this);
         web.setBackgroundColor(0xFF101114);
@@ -323,6 +322,10 @@ public class MainActivity extends Activity implements PadAudioEngine.Listener {
     }
 
     private void askRamLoadConfirmation() {
+        if (!RAM_SCREEN_EXECUTION_ENABLED) {
+            reportRamLoadStatus("Bloqueado por segurança: o carregamento de firmware RAM está desativado. Nenhum comando de bootloader foi enviado; o SMK-37 permanece no firmware de fábrica.");
+            return;
+        }
         new AlertDialog.Builder(this)
                 .setTitle("Carregar firmware visual temporário")
                 .setMessage("O PadStage37 vai reiniciar o SMK-37 Pro no modo UBOOT, enviar o firmware visual para a SRAM e executá-lo sem gravar a memória Flash. O som continuará sendo produzido pelo Android. Para voltar ao firmware original, desconecte o cabo USB e aguarde o watchdog reiniciar o teclado.")
@@ -334,6 +337,10 @@ public class MainActivity extends Activity implements PadAudioEngine.Listener {
     }
 
     private void openRamImagePicker() {
+        if (!RAM_SCREEN_EXECUTION_ENABLED) {
+            reportRamLoadStatus("Seleção de firmware RAM desativada por segurança.");
+            return;
+        }
         Intent pickerIntent = new Intent(Intent.ACTION_OPEN_DOCUMENT)
                 .addCategory(Intent.CATEGORY_OPENABLE)
                 .setType("*/*");
@@ -386,6 +393,10 @@ public class MainActivity extends Activity implements PadAudioEngine.Listener {
     }
 
     private void startRamLoadImage(byte[] image) {
+        if (!RAM_SCREEN_EXECUTION_ENABLED) {
+            reportRamLoadStatus("Transferência para o SMK-37 bloqueada por segurança. O firmware original não será alterado.");
+            return;
+        }
         try {
             PadStageRamProtocol.validateImage(image);
         } catch (IllegalArgumentException e) {
@@ -578,7 +589,13 @@ public class MainActivity extends Activity implements PadAudioEngine.Listener {
 
     class Bridge {
         @JavascriptInterface public void requestRamLoad() {
-            ui.post(MainActivity.this::askRamLoadConfirmation);
+            ui.post(() -> {
+                if (!RAM_SCREEN_EXECUTION_ENABLED) {
+                    reportRamLoadStatus("Carregamento de firmware RAM desativado nesta versão segura. Use o visor complementar do app; o SMK-37 continua com o sistema original.");
+                    return;
+                }
+                askRamLoadConfirmation();
+            });
         }
         @JavascriptInterface public int volume() {
             return audioManager == null ? 0 : audioManager.getStreamVolume(AudioManager.STREAM_MUSIC);

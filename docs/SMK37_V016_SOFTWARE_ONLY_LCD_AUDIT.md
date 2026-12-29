@@ -296,3 +296,19 @@ Referências para a divergência e o risco:
 
 **Conclusão desta etapa:** não apareceu um endpoint USB separado para gráficos. O cabo Private é o único dos três em que a consulta documentada de identidade respondeu na emulação, mas isso ainda não é um receptor de imagem. A investigação seguinte é rastrear, por execução seletiva no emulador, quais instruções do V016 processam essa consulta e se algum caminho existente pode aceitar dados de desenho. Não será inferido nem testado um formato SysEx a partir dos nomes dos cabos.
 
+### 7.14 Rastreamento dinâmico direcionado do caminho USB no V016
+
+O workflow `52417951097` terminou com sucesso. A compilação do `fm1-live` instrumentado passou, e quatro sessões foram executadas com o mesmo pacote stock V016: baseline sem mensagem, depois uma sessão por cabo lógico (Private, Master e MCP), usando exclusivamente a consulta de identidade documentada. O artefato `smk37-v016-targeted-usb-trace` contém os logs sanitizados e os perfis de PCs dos quatro cenários.
+
+**Resultado do transporte:**
+- Baseline: 0 mensagens USB-OUT e 0 USB-IN durante a sessão de referência.
+- Private/cabo 0: 1 USB-OUT e 1 USB-IN; resposta de identidade `SMK-37 Pro_016`.
+- Master/cabo 1: 1 USB-OUT e 0 USB-IN.
+- MCP/cabo 2: 1 USB-OUT e 0 USB-IN.
+
+**Resultado do rastreamento seletivo:** sete ocorrências selecionadas foram registradas em cada sessão. Os pontos selecionados nas regiões candidatas de USB/MIDI e LCD também aparecem no baseline sem consulta. Assim, esta captura não isolou um handler que só execute ao receber a mensagem, nem demonstrou um fluxo de bytes de SysEx chegando às rotinas de desenho. Os valores de registradores em alguns pontos variaram entre as sessões, mas isso, sem interpretação validada da função e do estado, não é evidência suficiente de passagem do payload para o framebuffer.
+
+A captura também não mostra qualquer alteração de pixels causada pela consulta de identidade; o teste de comparação real de framebuffer da seção 7.10 já havia medido diferença zero nessa consulta.
+
+**Conclusão:** o rastreamento dinâmico funcionou como ferramenta, mas o resultado funcional continua inconclusivo para host→LCD. Não apareceu um handler de imagem, um protocolo gráfico, nem um primeiro quadro personalizado validado. O próximo trabalho é melhorar a atribuição de limites de função e mapear os perfis de execução para os blocos estáticos do V016, com atenção a chamadas indiretas, tabelas de callbacks e referências ao dispatcher `midi_route`. Nenhuma mensagem de boot, atualização ou escrita gráfica especulativa foi enviada ao teclado físico.
+

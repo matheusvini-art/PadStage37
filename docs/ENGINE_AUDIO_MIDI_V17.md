@@ -43,6 +43,8 @@ Durante inicialização ou enquanto o usuário está usando MIDI Learn, o caminh
 
 A configuração de referência usa 48 kHz e blocos de 192 frames. Um bloco corresponde a 4 ms de áudio calculado. Isso **não** representa a latência total entre pressionar a tecla e ouvir o som: ainda existem tempo de varredura/transmissão MIDI, escalonamento USB, fila de comando, buffer do AudioTrack, driver e transdutor.
 
+Nesta etapa, o renderizador continua em Java/Android `AudioTrack`; a melhoria v17 remove a WebView do caminho crítico das notas e não representa ainda uma migração para C++/Oboe. A próxima etapa de engenharia de latência deve avaliar Oboe/AAudio com callback de alta prioridade e buffer calibrado pelo tamanho de burst real do dispositivo. Não reduzir o buffer arbitrariamente antes de verificar underruns e estabilidade em aparelhos-alvo.
+
 A meta de produto é uma resposta percebida como imediata e P95 abaixo de 20 ms nos aparelhos homologados, mas não se deve declarar esse resultado sem medição externa ponta a ponta. Os dados de underrun/renderização são diagnósticos internos, não substitutos de loopback físico.
 
 ## Rota de saída

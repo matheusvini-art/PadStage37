@@ -114,7 +114,7 @@ for (let p = 0, q = 0; p < PIXELS; p++, q += 4) {
   ppmPixels[p * 3 + 1] = rgba[q + 1];
   ppmPixels[p * 3 + 2] = rgba[q + 2];
 }
-const ppm = Buffer.concat([Buffer.from('P6\\n' + W + ' ' + H + '\\n255\\n'), ppmPixels]);
+const ppm = Buffer.concat([Buffer.from('P6\n' + W + ' ' + H + '\n255\n'), ppmPixels]);
 const outputDir = resolve('artifacts');
 await mkdir(outputDir, { recursive: true });
 await writeFile(resolve(outputDir, 'padstage37-lcd-test-card.ppm'), ppm);
@@ -129,6 +129,6 @@ const metadata = {
   byteForByteRoundTrip: true,
   transport: 'not attempted; no USB/MIDI transmission path in this test'
 };
-await writeFile(resolve(outputDir, 'padstage37-lcd-test-card.json'), JSON.stringify(metadata, null, 2) + '\\n');
+await writeFile(resolve(outputDir, 'padstage37-lcd-test-card.json'), JSON.stringify(metadata, null, 2) + '\n');
 console.log(JSON.stringify(metadata, null, 2));
 console.log('PASS: full custom frame generated; chunk sequence validated; all round-trips byte-identical.');

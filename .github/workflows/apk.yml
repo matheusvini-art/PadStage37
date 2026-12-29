@@ -1,4 +1,4 @@
-name: PadStage 37 - Android APK v18
+name: PadStage 37 - Android APK v19
 on:
   push:
     branches: [main, feature/pro-audio-engine]
@@ -258,8 +258,8 @@ jobs:
           gradle_source = re.sub(r"targetSdk\s+\d+", "targetSdk 36", gradle_source, count=1)
           if "androidx.core:core" not in gradle_source:
               gradle_source = gradle_source.replace("implementation 'androidx.webkit:webkit:1.11.0'", "implementation 'androidx.webkit:webkit:1.11.0'\n    implementation 'androidx.core:core:1.15.0'")
-          gradle_source = re.sub(r"versionCode\s+\d+", "versionCode 18", gradle_source, count=1)
-          gradle_source = re.sub(r"versionName\s+['\"][^'\"]+['\"]", "versionName '18.0'", gradle_source, count=1)
+          gradle_source = re.sub(r"versionCode\s+\d+", "versionCode 19", gradle_source, count=1)
+          gradle_source = re.sub(r"versionName\s+['\"][^'\"]+['\"]", "versionName '19.0'", gradle_source, count=1)
           gradle_file.write_text(gradle_source)
 
           activity = Path("app/src/main/java/com/padstage/app/MainActivity.java")
@@ -672,6 +672,15 @@ jobs:
           python3 -m py_compile scripts/harden-oboe-fallback.py
           python3 scripts/harden-oboe-fallback.py
 
+      - name: Aplicar hardening profissional do motor v19
+        shell: bash
+        run: |
+          set -euo pipefail
+          base64 --decode scripts/apply-audio-engine-v19.py.gz.b64 > "$RUNNER_TEMP/apply-audio-engine-v19.py.gz"
+          gzip -dc "$RUNNER_TEMP/apply-audio-engine-v19.py.gz" > "$RUNNER_TEMP/apply-audio-engine-v19.py"
+          python3 -m py_compile "$RUNNER_TEMP/apply-audio-engine-v19.py"
+          python3 "$RUNNER_TEMP/apply-audio-engine-v19.py"
+
       - name: Validar scripts JavaScript
         run: |
           set -euo pipefail
@@ -681,6 +690,9 @@ jobs:
 
       - name: Executar quality gates comerciais estáticos
         run: node scripts/quality-gates.mjs
+
+      - name: Testar atributos do motor de áudio profissional v19
+        run: node scripts/audio-engine-professional-tests.mjs
 
       - name: Testar decodificação do protocolo MIDI
         run: node scripts/midi-protocol-tests.mjs
@@ -727,9 +739,9 @@ jobs:
               raise SystemExit("versionName não foi atualizado para 18.0")
           if not re.search(r"compileSdk\s+36", s) or not re.search(r"targetSdk\s+36", s):
               raise SystemExit("compileSdk/targetSdk não foram atualizados para API 36")
-          print("Metadados v18 conferidos.")
+          print("Metadados v19 conferidos.")
           PY
-          zip -qr "$RUNNER_TEMP/PadStage37-source-v18.zip" app index.html *.js *.css manifest.json icon.svg
+          zip -qr "$RUNNER_TEMP/PadStage37-source-v19.zip" app index.html *.js *.css manifest.json icon.svg
 
       - name: Compilar APK de teste
         run: gradle --no-daemon :app:assembleDebug
@@ -737,15 +749,15 @@ jobs:
       - name: Publicar código-fonte efetivamente compilado
         uses: actions/upload-artifact@v4
         with:
-          name: PadStage37-source-v18
-          path: ${{ runner.temp }}/PadStage37-source-v18.zip
+          name: PadStage37-source-v19
+          path: ${{ runner.temp }}/PadStage37-source-v19.zip
           if-no-files-found: error
           retention-days: 14
 
       - name: Publicar APK debug
         uses: actions/upload-artifact@v4
         with:
-          name: PadStage37-Android-v18-debug
+          name: PadStage37-Android-v19-debug
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
@@ -766,7 +778,7 @@ jobs:
         if: env.KEYSTORE_B64 != '' && env.KEYSTORE_PASSWORD != '' && env.KEY_ALIAS != '' && env.KEY_PASSWORD != ''
         uses: actions/upload-artifact@v4
         with:
-          name: PadStage37-Android-v18-release-assinado
+          name: PadStage37-Android-v19-release-assinado
           path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 30

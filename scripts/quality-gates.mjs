@@ -76,6 +76,8 @@ assert.ok(nativeOutputCpp.includes('setSharingMode(sharing)'), 'Fallback Oboe Ex
 assert.ok(readFileSync('app/build.gradle', 'utf8').includes('com.google.oboe:oboe:1.11.2'), 'Dependência Oboe Prefab ausente.');
 assert.ok(engine.includes('MIDI_QUEUE_CAPACITY = 256'), 'Fila MIDI pré-alocada de 256 eventos ausente.');
 assert.ok(engine.includes('MIDI_MODULATION') && activity.includes('audioEngine.modulation(value / 127f)'), 'Mod wheel não chega ao renderizador.');
+assert.ok(engine.includes('instrumentSample(t, engine)'), 'O renderizador do oscilador deve receber o contexto do motor.');
+assert.ok(engine.includes('private float instrumentSample(float t, PadAudioEngine engine)'), 'O oscilador precisa acessar a modulação da instância correta.');
 assert.ok(engine.includes('findInstrumentSampleZone') && engine.includes('sampleLoopEnabled'), 'Zonas multisample/loops de sustentação ausentes.');
 assert.ok(engine.includes('compressorEnvelope') && engine.includes('limiterGain'), 'Compressor/limitador do bus master ausente.');
 assert.ok(engine.includes('chorusMix'), 'Chorus opcional do motor ausente.');

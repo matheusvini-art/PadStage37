@@ -3324,3 +3324,11 @@ dialog label select {
     animation: none !important;
   }
 }
+
+
+/* Align Mute/Solo action cards with their intended responsive grid. */
+.mixer-actions-panel .mixer-action-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}

@@ -22,6 +22,54 @@ jobs:
           repository: m-vave/smk37_open
           ref: main
           path: upstream-open
+      - name: Fetch JieLi firmware unpacker
+        uses: actions/checkout@v4
+        with:
+          repository: kagaimiq/jl-misctools
+          ref: main
+          path: jl-misctools
+
+      - name: Set up Python for V016 unpacking and mapping
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Unpack and disassemble exact stock V016 app
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install --disable-pip-version-check PyYAML crcmod
+          python tools/v016/tests/test_strip_smk37_v016_fwsc.py
+          python tools/v016/tests/test_wrap_pi32v2_elf.py
+          python tools/v016/tests/test_summarize_profile_deltas.py
+          python tools/v016/strip_smk37_v016_fwsc.py \
+            upstream-open/sdk/firmware/SMK37-Pro-V16.fwsc \
+            "$RUNNER_TEMP/smk37-pro-v016.ufw"
+          PYTHONPATH="$GITHUB_WORKSPACE/jl-misctools/firmware" \
+            python jl-misctools/firmware/fwunpack_newfw.py \
+            --dirname "$RUNNER_TEMP/smk37-v016-unpacked" \
+            "$RUNNER_TEMP/smk37-pro-v016.ufw"
+          python tools/v016/wrap_pi32v2_elf.py \
+            "$RUNNER_TEMP/smk37-v016-unpacked/files/app.bin" \
+            "$RUNNER_TEMP/smk37-v016-app.elf"
+
+      - name: Download JieLi pi32v2 toolchain and disassemble V016
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/jieli-toolchain"
+          curl --fail --location --retry 3 \
+            https://pkgman.jieliapp.com/s/linux-toolchain \
+            --output "$RUNNER_TEMP/jieli-toolchain.tar.xz"
+          tar -xf "$RUNNER_TEMP/jieli-toolchain.tar.xz" -C "$RUNNER_TEMP/jieli-toolchain"
+          OBJDUMP="$(find "$RUNNER_TEMP/jieli-toolchain" -type f -name objdump -print -quit)"
+          test -n "$OBJDUMP"
+          chmod +x "$OBJDUMP"
+          "$OBJDUMP" -d "$RUNNER_TEMP/smk37-v016-app.elf" \
+            > "$RUNNER_TEMP/smk37-v016-app.dis"
+          test -s "$RUNNER_TEMP/smk37-v016-app.dis"
+          echo "V016 disassembly ready for dynamic PC ownership mapping."
+
       - name: Fetch FM-1 / SMK-37 emulator
         uses: actions/checkout@v4
         with:
@@ -71,7 +119,7 @@ jobs:
           FM1_SKIP_FROM: '1060'
           FM1_NO_PLAY: '1'
           FM1_USB_SEND: '1000:F0003245000000407FF7'
-          PADSTAGE_TRACE_PCS: '020077AA,020078E4,02007D18,02008D0C,02008DE8,0200995A,0201190E,02036CD2,0203721E,020396BC,02039866,02039882,0203989A,020398EC,02039996,02071680,02004FEE,0201B452,0201EB4A,020244F4,0202E004,02004E20,02004FD6,0201B41C,0201B552,0201E1A0,020244E6,0202DDB6,0202DE62,020913CA'
+          PADSTAGE_TRACE_PCS: '020077AA,020078E4,02007908,0200790A,0200790E,02007910,02007D18,02008D0C,02008DE8,0200995A,0201190E,02036CD2,0203721E,020396BC,02039866,02039882,0203989A,020398EC,02039996,02071680,02004FEE,0201B452,0201EB4A,020244F4,0202E004,02004E20,02004FD6,0201B41C,0201B552,0201E1A0,020244E6,0202DDB6,0202DE62,020913CA'
           PADSTAGE_TRACE_LIMIT: '2'
         run: |
           set -euo pipefail
@@ -127,6 +175,10 @@ jobs:
             fi
           done
           test -s artifacts/targeted-usb-trace-summary.json
+          python3 tools/v016/summarize_profile_deltas.py \
+            "$RUNNER_TEMP/smk37-v016-app.dis" \
+            "$RUNNER_TEMP/v016-targeted" \
+            --output artifacts/profile-owner-deltas.json --top 60
       - name: Upload sanitized PC trace and USB summaries
         uses: actions/upload-artifact@v4
         with:

@@ -368,6 +368,21 @@ setTimeout(() => {
       return div('task-panel ' + (className || ''), header, ...children.filter(Boolean));
     };
 
+    const normalizeFieldLabel = label => {
+      if (!label) return;
+      const captionNode = [...label.childNodes].find(node =>
+        node.nodeType === Node.TEXT_NODE && node.textContent.trim()
+      );
+      if (captionNode) {
+        const caption = el('span', {
+          className: 'field-caption',
+          textContent: captionNode.textContent.trim()
+        });
+        label.replaceChild(caption, captionNode);
+      }
+      label.classList.add('settings-field');
+    };
+
     /* Separate the two signal directions and their actions. */
     const headerActionsNode = document.querySelector('.header-actions');
     const lockButton = $('lock');
@@ -504,21 +519,7 @@ setTimeout(() => {
     );
     secs[4].replaceChildren(stageTitle, div('stage-workspace', stageSelectPanel, loopPanel, repertoirePanel, backupPanel));
 
-    /* Turn bare text nodes into visible captions above their controls. */
-    const normalizeFieldLabel = label => {
-      if (!label) return;
-      const captionNode = [...label.childNodes].find(node =>
-        node.nodeType === Node.TEXT_NODE && node.textContent.trim()
-      );
-      if (captionNode) {
-        const caption = el('span', {
-          className: 'field-caption',
-          textContent: captionNode.textContent.trim()
-        });
-        label.replaceChild(caption, captionNode);
-      }
-      label.classList.add('settings-field');
-    };
+    /* Field labels are normalized before they are grouped into settings panels. */
 
     /* Add readable value names and space to every sound-setting field. */
     const soundHeading = soundCard.querySelector(':scope > h2');

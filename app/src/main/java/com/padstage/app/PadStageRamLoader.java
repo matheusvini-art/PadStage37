@@ -21,8 +21,14 @@ final class PadStageRamLoader {
     private static final int USB_TIMEOUT_MS = 5000;
     private static final int JUMP_TIMEOUT_MS = 1200;
     private static final int INQUIRY_LENGTH = 36;
+    // Must remain false until a separate test unit and recovery process are validated.
+    private static final boolean RAM_UPLOAD_ENABLED = false;
 
     private PadStageRamLoader() {}
+
+    static boolean isRamUploadEnabled() {
+        return RAM_UPLOAD_ENABLED;
+    }
 
     static boolean hasMassStorageInterface(UsbDevice device) {
         if (device == null) return false;
@@ -57,6 +63,9 @@ final class PadStageRamLoader {
 
     static void upload(UsbManager manager, UsbDevice device, byte[] image,
                        ProgressListener listener) throws IOException {
+        if (!RAM_UPLOAD_ENABLED) {
+            throw new IOException("Carregamento RAM desativado por segurança; nenhum dispositivo USB foi aberto e nenhum bloco SCSI foi enviado.");
+        }
         PadStageRamProtocol.validateImage(image);
         if (!manager.hasPermission(device)) {
             throw new IOException("O Android ainda não concedeu permissão USB ao dispositivo UBOOT.");

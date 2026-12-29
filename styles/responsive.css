@@ -1625,3 +1625,1706 @@ body {
     font-size: 9px;
   }
 }
+
+
+/* DESIGN SYSTEM V20 — hierarchy and spacing. Existing controls, new grouping only. */
+:root {
+  --ui-space-1: 6px;
+  --ui-space-2: 10px;
+  --ui-space-3: 14px;
+  --ui-space-4: 18px;
+  --ui-space-5: 24px;
+  --ui-space-6: 32px;
+  --ui-surface-1: #101720;
+  --ui-surface-2: #151f2b;
+  --ui-surface-3: #1b2937;
+  --ui-stroke: rgba(174, 190, 208, .16);
+  --ui-stroke-strong: rgba(174, 190, 208, .25);
+  --ui-font-body: 14px;
+  --ui-font-small: 12px;
+}
+
+html,
+body {
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+}
+
+body {
+  color: #edf2f7;
+  font-size: var(--ui-font-body);
+  line-height: 1.5;
+  letter-spacing: 0;
+}
+
+.app-header {
+  min-height: 66px;
+  padding: 12px max(20px, env(safe-area-inset-left)) 12px max(20px, env(safe-area-inset-right));
+  gap: 16px;
+  border-bottom: 1px solid var(--ui-stroke);
+}
+
+.app-header .brand-name {
+  margin: 0;
+  font-size: 22px;
+  letter-spacing: -.045em;
+}
+
+.app-header .brand-name small {
+  margin-left: 12px;
+  font-size: 10px;
+  letter-spacing: .11em;
+}
+
+#main-content {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 1480px;
+  margin-inline: auto;
+  padding: 22px clamp(16px, 3vw, 38px) 138px;
+  display: block;
+  min-width: 0;
+}
+
+#main-content > section {
+  box-sizing: border-box;
+  min-width: 0;
+  width: 100%;
+  margin: 0 0 20px;
+  padding: clamp(18px, 2vw, 26px);
+  border: 1px solid var(--ui-stroke);
+  border-radius: 20px;
+  background: linear-gradient(150deg, #16212d 0%, #111923 68%, #0f1720 100%);
+  box-shadow: 0 14px 38px rgba(0,0,0,.19);
+}
+
+#main-content > section[hidden] {
+  display: none !important;
+}
+
+#main-content > section > h2 {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  min-height: 30px;
+  margin: 0 0 20px;
+  color: #f4f7fb;
+  font-size: 18px;
+  font-weight: 780;
+  line-height: 1.3;
+  letter-spacing: -.025em;
+  text-transform: none;
+}
+
+#main-content > section > h2::before {
+  width: 4px;
+  height: 22px;
+  border-radius: 6px;
+  background: var(--ps-accent, #f2b451);
+}
+
+#main-content > section p {
+  margin: 0;
+  line-height: 1.55;
+}
+
+#main-content label {
+  display: grid;
+  align-items: start;
+  justify-content: stretch;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  color: #d1dbe6;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+#main-content label input:not([type="checkbox"]):not([type="color"]),
+#main-content label select,
+#main-content > section > select {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--ui-stroke-strong);
+  border-radius: 11px;
+  background: #0e1620;
+  color: #f3f6fa;
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+#main-content input[type="number"] {
+  min-height: 46px;
+  padding-inline: 13px;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+#main-content input[type="range"] {
+  width: 100%;
+  min-width: 0;
+  accent-color: var(--ps-accent, #f2b451);
+}
+
+#main-content input[type="checkbox"] {
+  width: 19px;
+  height: 19px;
+  margin: 0;
+  accent-color: var(--ps-accent, #f2b451);
+}
+
+#main-content input[type="color"] {
+  width: 64px;
+  height: 46px;
+  padding: 4px;
+  border: 1px solid var(--ui-stroke-strong);
+  border-radius: 11px;
+  background: #0e1620;
+}
+
+#main-content input[type="file"] {
+  width: 100%;
+  min-width: 0;
+  padding: 9px;
+  border: 1px dashed var(--ui-stroke-strong);
+  border-radius: 11px;
+  background: rgba(8, 13, 20, .55);
+  color: #aebdce;
+  font-size: 12px;
+}
+
+#main-content input[type="file"]::file-selector-button {
+  min-height: 34px;
+  margin-right: 10px;
+  padding: 6px 11px;
+  border: 1px solid rgba(242,180,81,.25);
+  border-radius: 8px;
+  background: rgba(242,180,81,.12);
+  color: #ffe0a0;
+  font: inherit;
+  font-weight: 700;
+}
+
+#main-content button,
+dialog button {
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: 11px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+#main-content button:focus-visible,
+#main-content select:focus-visible,
+#main-content input:focus-visible,
+#main-content textarea:focus-visible {
+  outline: 2px solid #ffd58a;
+  outline-offset: 3px;
+}
+
+/* Persistent routing area: MIDI input and audio output are never mixed together. */
+.connection-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: stretch;
+  gap: 12px;
+  min-width: 0;
+  margin: 0 0 22px;
+  padding: 14px;
+  border: 1px solid var(--ui-stroke);
+  border-radius: 18px;
+  background: linear-gradient(145deg, rgba(22,32,44,.97), rgba(13,20,29,.98));
+  box-shadow: 0 10px 28px rgba(0,0,0,.17);
+}
+
+.connection-card {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  min-width: 0;
+  padding: 13px 15px;
+  border: 1px solid rgba(163,181,201,.14);
+  border-radius: 13px;
+  background: rgba(7,12,19,.35);
+}
+
+.connection-card-heading {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.connection-card-kicker {
+  color: #8495a9;
+  font-size: 10px;
+  font-weight: 850;
+  letter-spacing: .12em;
+}
+
+.connection-card-heading strong {
+  color: #f1f5f9;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.35;
+}
+
+.connection-card-hint {
+  color: #8999ac;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.connection-card #status {
+  display: flex;
+  width: 100%;
+  max-width: 100%;
+  min-height: 38px;
+  box-sizing: border-box;
+  padding: 9px 11px;
+  border-radius: 9px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.connection-card #audio-state {
+  justify-self: start;
+  min-height: 36px;
+  padding: 8px 11px;
+  border-radius: 9px;
+  font-size: 11px;
+}
+
+.connection-card #out {
+  width: 100%;
+  max-width: 100%;
+  min-height: 42px;
+  font-size: 12px;
+}
+
+.connection-actions {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 9px;
+  min-width: 150px;
+}
+
+.connection-actions #start {
+  width: 100%;
+  min-width: 150px;
+  min-height: 48px;
+  font-size: 13px;
+}
+
+.connection-actions #lock {
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  background: #182330;
+  border-color: var(--ui-stroke-strong);
+  color: #cbd6e2;
+}
+
+/* Page context: strong title, one readable explanation, no crowded meta. */
+.page-context {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  margin: 0 0 18px;
+  padding: 8px 3px 17px;
+  border-bottom: 1px solid var(--ui-stroke);
+}
+
+.page-context-copy {
+  min-width: 0;
+}
+
+.page-context .eyebrow {
+  display: block;
+  margin-bottom: 7px;
+  color: #93a3b7;
+  font-size: 10px;
+  letter-spacing: .13em;
+}
+
+.page-context h2 {
+  margin: 0;
+  color: #f5f7fa;
+  font-size: clamp(23px, 2.6vw, 31px);
+  font-weight: 850;
+  line-height: 1.13;
+  letter-spacing: -.045em;
+}
+
+.page-context p {
+  max-width: 64ch;
+  margin: 7px 0 0;
+  color: #a4b2c2;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.page-context-right {
+  flex-shrink: 0;
+  gap: 9px;
+  font-size: 11px;
+}
+
+.workspace-live {
+  min-height: 32px;
+  padding: 8px 11px;
+  letter-spacing: .1em;
+}
+
+/* Common subpanels and section headings. */
+.task-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  min-width: 0;
+  padding: 17px;
+  border: 1px solid rgba(160,180,202,.15);
+  border-radius: 15px;
+  background: linear-gradient(150deg, rgba(24,36,50,.84), rgba(13,21,31,.84));
+}
+
+.task-panel-heading {
+  display: grid;
+  gap: 4px;
+  padding-bottom: 11px;
+  border-bottom: 1px solid rgba(176,194,214,.11);
+}
+
+.task-panel-kicker {
+  color: #e4ebf3;
+  font-size: 12px;
+  font-weight: 850;
+  letter-spacing: .075em;
+}
+
+.task-panel-description {
+  color: #91a2b5;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.task-panel > label {
+  width: 100%;
+}
+
+/* Performance surface: a readable hierarchy from session to input and controls. */
+#performance-console {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: clamp(17px, 2.1vw, 28px);
+  border: 1px solid rgba(242,180,81,.22);
+  border-radius: 21px;
+  background: linear-gradient(145deg, #172330, #101923 75%);
+}
+
+.track-bar {
+  align-items: center;
+  gap: 16px;
+  padding: 6px 3px 17px;
+}
+
+.track-identity {
+  gap: 6px;
+}
+
+.track-identity .eyebrow {
+  font-size: 10px;
+  letter-spacing: .14em;
+}
+
+#song {
+  max-width: 100%;
+  font-size: clamp(19px, 2.2vw, 26px);
+  line-height: 1.2;
+  letter-spacing: -.035em;
+}
+
+.track-actions {
+  gap: 8px;
+}
+
+.icon-action {
+  min-width: 42px;
+  min-height: 42px;
+}
+
+.bpm-chip {
+  min-width: 84px;
+  min-height: 40px;
+  padding: 10px 14px;
+  font-size: 13px;
+}
+
+.virtual-keyboard-section {
+  padding: 17px;
+  border: 1px solid var(--ui-stroke);
+  border-radius: 16px;
+  background: rgba(8,14,22,.34);
+}
+
+.virtual-keyboard-heading {
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.virtual-keyboard-title {
+  gap: 4px;
+}
+
+.virtual-keyboard-title .eyebrow {
+  font-size: 10px;
+  letter-spacing: .12em;
+}
+
+.virtual-keyboard-title strong {
+  color: #f2f6fa;
+  font-size: 16px;
+  line-height: 1.35;
+}
+
+.keyboard-range {
+  color: #98a9ba;
+  font-size: 11px;
+  text-align: right;
+}
+
+.virtual-keyboard-viewport {
+  border-radius: 11px;
+}
+
+.knob-bank {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.knob-bank::before {
+  grid-column: 1 / -1;
+  padding: 4px 2px 8px;
+  font-size: 10px;
+  letter-spacing: .12em;
+}
+
+.knob {
+  grid-template-rows: auto auto 70px auto auto;
+  gap: 10px;
+  padding: 14px 12px;
+  border: 1px solid var(--ui-stroke);
+  border-radius: 15px;
+  background: linear-gradient(155deg, #1b2937, #111a24);
+}
+
+.knob-id {
+  font-size: 12px;
+  letter-spacing: .12em;
+}
+
+.knob-assignment {
+  width: 100%;
+  min-height: 42px;
+  height: auto;
+  padding: 8px 26px 8px 10px;
+  font-size: 12px;
+  text-align: left;
+}
+
+.dial-face {
+  width: 66px;
+  height: 66px;
+}
+
+.knob-readout {
+  font-size: 12px;
+}
+
+.knob-learn {
+  min-height: 40px;
+  padding: 8px 10px;
+  font-size: 12px;
+  white-space: normal;
+}
+
+.performance-deck {
+  grid-template-columns: minmax(250px, .68fr) minmax(0, 1.32fr);
+  gap: 16px;
+}
+
+.fader-bank {
+  gap: 11px;
+  padding: 16px 12px;
+  border: 1px solid var(--ui-stroke);
+  border-radius: 16px;
+  background: #101923;
+}
+
+.fader-bank-heading {
+  align-items: flex-start;
+  gap: 6px;
+  padding: 2px 4px 11px;
+}
+
+.fader-bank-heading span {
+  font-size: 12px;
+  letter-spacing: .08em;
+}
+
+.fader-bank-heading small {
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.fader-cell {
+  min-height: 166px;
+  gap: 9px;
+  padding: 12px 8px;
+  border: 1px solid rgba(170,190,212,.10);
+  border-radius: 12px;
+  background: #172330;
+}
+
+.fader-name {
+  font-size: 12px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+.fader-assignment {
+  min-height: 40px;
+  height: auto;
+  padding: 7px 22px 7px 8px;
+  font-size: 11px;
+  text-align: left;
+}
+
+.vertical-fader {
+  width: 28px;
+  min-height: 96px;
+  max-height: 112px;
+}
+
+.fader-value {
+  font-size: 12px;
+}
+
+.fader-learn {
+  min-height: 40px;
+  padding: 8px 6px;
+  font-size: 11px;
+  white-space: normal;
+}
+
+.performance-deck > .drum-pad-card {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  min-width: 0;
+  margin: 0;
+  padding: 17px;
+  border: 1px solid var(--ui-stroke);
+  border-radius: 16px;
+  background: #101923;
+}
+
+.performance-deck > .drum-pad-card h2 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.pad-management-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  align-items: center;
+  margin: -7px 0 2px;
+}
+
+.pad-management-toolbar button {
+  min-width: 112px;
+  min-height: 42px;
+}
+
+#drums.grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+#drums .pad {
+  min-height: 94px;
+  aspect-ratio: 1.2;
+  padding: 12px 10px;
+  border-radius: 14px;
+  font-size: clamp(12px, 1.05vw, 15px);
+  font-weight: 850;
+  letter-spacing: .01em;
+  line-height: 1.35;
+  overflow-wrap: normal;
+}
+
+.continuous-pad-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.continuous-pad-card h2 {
+  margin-bottom: 0 !important;
+}
+
+.field-label {
+  display: grid;
+  grid-template-columns: 1fr minmax(180px, 260px);
+  align-items: center !important;
+  gap: 12px !important;
+  max-width: 540px;
+  padding: 11px 13px;
+  border: 1px solid var(--ui-stroke);
+  border-radius: 12px;
+  background: rgba(7,13,20,.28);
+}
+
+#keys.grid {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+}
+
+#keys button {
+  min-height: 74px;
+  font-size: 13px;
+}
+
+/* Mixer hierarchy: levels first, channel actions second, output meter last. */
+.mixer-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(220px, .8fr);
+  gap: 14px;
+}
+
+.mixer-channels-panel {
+  grid-row: span 2;
+}
+
+#mix {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+#mix .mixer-channel {
+  display: grid;
+  grid-template-rows: auto minmax(92px, 1fr) auto;
+  align-items: center;
+  justify-items: center;
+  gap: 11px;
+  min-width: 0;
+  min-height: 174px;
+  padding: 13px 9px;
+  border: 1px solid rgba(168,188,210,.15);
+  border-radius: 13px;
+  background: #152230;
+  text-align: center;
+}
+
+.mixer-channel-name {
+  color: #e4ebf3;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.mixer-channel-value {
+  color: #ffd58a;
+  font-size: 12px;
+  font-weight: 850;
+  font-variant-numeric: tabular-nums;
+}
+
+#mix .mixer-channel input[type="range"] {
+  width: 28px;
+  height: 98px;
+  min-height: 88px;
+  margin: 0;
+  writing-mode: vertical-lr;
+  direction: rtl;
+  touch-action: pan-y;
+}
+
+#mixer-actions-panel .mixer-action-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+}
+
+.mixer-actions-panel,
+.mixer-output-panel {
+  gap: 13px;
+}
+
+.mixer-action-pair button {
+  min-height: 48px;
+  padding: 9px 8px;
+  font-size: 12px;
+}
+
+.mixer-output-panel > p {
+  color: #aebcce;
+  font-size: 12px;
+}
+
+.mixer-output-panel #meter {
+  width: 100%;
+  height: 13px;
+}
+
+#meter i {
+  transition: width .08s linear;
+}
+
+/* Music workspace: repertoire is first, session actions grouped by task. */
+body[data-page="Músicas"] .repertoire-card {
+  order: -1;
+}
+
+body[data-page="Músicas"] #main-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, .75fr);
+  align-content: start;
+  gap: 16px;
+}
+
+body[data-page="Músicas"] .page-context,
+body[data-page="Músicas"] .connection-panel,
+body[data-page="Músicas"] .repertoire-card {
+  grid-column: 1 / -1;
+}
+
+body[data-page="Músicas"] .session-management-card,
+body[data-page="Músicas"] .stage-tools-card {
+  grid-column: span 1;
+  margin: 0;
+}
+
+.session-workspace {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 13px;
+}
+
+.session-panel {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid rgba(170,190,212,.13);
+  border-radius: 13px;
+  background: rgba(7,13,20,.28);
+}
+
+.session-panel .task-panel-heading {
+  padding-bottom: 8px;
+}
+
+.session-panel .task-panel-kicker {
+  font-size: 11px;
+}
+
+.session-panel .task-panel-description {
+  font-size: 11px;
+}
+
+.session-panel > label {
+  max-width: 100%;
+}
+
+.session-inline-actions,
+.session-field-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  min-width: 0;
+}
+
+.session-field-row {
+  grid-template-columns: minmax(0, 1fr) minmax(112px, .8fr);
+}
+
+.session-field-row select {
+  width: 100%;
+}
+
+.stop-panel {
+  border-color: rgba(239,125,114,.2);
+  background: rgba(80,30,34,.13);
+}
+
+.stop-panel .danger-action {
+  width: 100%;
+  min-height: 46px;
+}
+
+/* Stage tools: no long row of unrelated actions. */
+.stage-workspace {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 13px;
+}
+
+.stage-subpanel {
+  display: flex;
+  flex-direction: column;
+  align-content: start;
+  gap: 12px;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid rgba(170,190,212,.13);
+  border-radius: 13px;
+  background: rgba(7,13,20,.28);
+}
+
+.stage-subpanel .task-panel-heading {
+  padding-bottom: 8px;
+}
+
+.stage-subpanel .task-panel-kicker {
+  font-size: 11px;
+}
+
+.stage-inline-actions,
+.stage-action-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+.stage-inline-actions {
+  grid-template-columns: minmax(0, 1fr) minmax(120px, .8fr);
+}
+
+.stage-action-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.backup-panel .stage-action-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.backup-panel .file-action {
+  width: 100%;
+}
+
+/* Settings are grouped by purpose; controls get labels above, not beside. */
+body[data-page="Ajustes"] #main-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+body[data-page="Ajustes"] .page-context,
+body[data-page="Ajustes"] .connection-panel,
+body[data-page="Ajustes"] .sound-settings-card,
+body[data-page="Ajustes"] .diagnostic-card {
+  grid-column: 1 / -1;
+}
+
+body[data-page="Ajustes"] .sound-settings-card,
+body[data-page="Ajustes"] #main-content > section {
+  margin: 0;
+}
+
+.settings-workspace {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.settings-group {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid rgba(170,190,212,.13);
+  border-radius: 14px;
+  background: rgba(7,13,20,.28);
+}
+
+.settings-group .task-panel-heading {
+  padding-bottom: 9px;
+}
+
+.settings-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 8px;
+  width: 100%;
+  padding: 11px 12px;
+  border: 1px solid rgba(170,190,212,.12);
+  border-radius: 11px;
+  background: rgba(18,29,41,.66);
+  color: #dce5ef;
+}
+
+.settings-field > span,
+.settings-field > output {
+  color: #9dafc2;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.settings-field input[type="range"] {
+  min-height: 28px;
+}
+
+.settings-field input[type="checkbox"] {
+  justify-self: start;
+}
+
+.settings-field input[type="file"] {
+  width: 100%;
+}
+
+.settings-field input[type="color"] {
+  justify-self: start;
+}
+
+.settings-field select {
+  width: 100%;
+}
+
+.sound-settings-card > h2 {
+  margin-bottom: 19px;
+}
+
+.sound-settings-card .settings-workspace {
+  align-items: start;
+}
+
+.sound-settings-card .settings-group {
+  min-height: 100%;
+}
+
+.settings-reset-action {
+  margin-top: 14px;
+  border-color: rgba(239,125,114,.35);
+  background: rgba(87,38,42,.24);
+  color: #ffd7d1;
+}
+
+.orientation-settings-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+  width: 100%;
+  padding: 13px;
+  border: 1px solid rgba(170,190,212,.12);
+  border-radius: 11px;
+  background: rgba(18,29,41,.66);
+}
+
+.orientation-settings-copy h3 {
+  margin: 0;
+  color: #eef3f8;
+  font-size: 14px;
+}
+
+.orientation-settings-copy p {
+  color: #9dafc2;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.orientation-settings-card select {
+  width: 100%;
+  min-width: 0;
+}
+
+.support-group > button {
+  width: 100%;
+}
+
+/* Repertoire and diagnostics should feel like clear work areas. */
+.repertoire-card .repertoire-search {
+  width: 100%;
+  min-height: 46px;
+  margin: 0 0 14px;
+  padding: 11px 13px;
+  border-radius: 11px;
+  font-size: 13px;
+}
+
+.repertoire-list {
+  max-height: 460px;
+  gap: 9px;
+  padding-right: 2px;
+}
+
+.repertoire-list > p {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) repeat(4, auto);
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 10px;
+  border-radius: 12px;
+  background: #101a25;
+}
+
+.repertoire-list > p button {
+  min-height: 39px;
+  padding: 8px 10px;
+  font-size: 11px;
+}
+
+.repertoire-card textarea {
+  min-height: 88px;
+  margin-top: 13px;
+  padding: 12px;
+  border-radius: 11px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.diagnostic-card pre {
+  box-sizing: border-box;
+  max-width: 100%;
+  overflow: auto;
+  padding: 14px;
+  border: 1px solid var(--ui-stroke);
+  border-radius: 12px;
+  background: rgba(5,10,16,.5);
+  color: #a9bed1;
+  font-size: 11px;
+  line-height: 1.55;
+}
+
+.audio-metrics {
+  color: #9aadc1;
+  font-size: 11px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+/* Continuous pads and MIDI input are presented as independent work areas. */
+body[data-page="Pads"] #main-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(220px, .65fr);
+  gap: 16px;
+}
+
+body[data-page="Pads"] .page-context,
+body[data-page="Pads"] .connection-panel,
+body[data-page="Pads"] #performance-console {
+  grid-column: 1 / -1;
+}
+
+body[data-page="Pads"] .continuous-pad-card,
+body[data-page="Pads"] .midi-input-settings {
+  grid-column: span 1;
+  margin: 0;
+}
+
+/* Bottom navigation: stable labels, larger hit areas and no tiny text. */
+nav {
+  width: min(760px, calc(100% - 28px - env(safe-area-inset-left) - env(safe-area-inset-right)));
+  gap: 7px;
+  padding: 8px;
+  border: 1px solid rgba(178,196,216,.2);
+  border-radius: 17px;
+  background: rgba(13,20,29,.97);
+  box-shadow: 0 14px 38px rgba(0,0,0,.5);
+}
+
+nav button {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 54px;
+  padding: 7px 8px;
+  border: 0;
+  border-radius: 11px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0;
+  line-height: 1.2;
+}
+
+nav button svg {
+  flex: 0 0 19px;
+  width: 19px;
+  height: 19px;
+}
+
+nav button span {
+  line-height: 1.2;
+}
+
+/* Dialogs and file workflows use the same field spacing as the rest of the app. */
+dialog {
+  width: min(560px, calc(100vw - 28px));
+  max-width: calc(100vw - 24px);
+  max-height: calc(100dvh - 28px);
+  padding: 24px;
+  border-radius: 18px;
+}
+
+dialog h2 {
+  margin-bottom: 19px;
+  font-size: 19px;
+  text-transform: none;
+  letter-spacing: -.02em;
+}
+
+dialog label {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+  margin: 0 0 13px;
+  line-height: 1.45;
+}
+
+dialog label input,
+dialog label select {
+  width: 100%;
+  min-height: 44px;
+}
+
+/* Tablet and touch layouts. */
+@media (max-width: 959px) {
+  .connection-panel {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .connection-actions {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    min-width: 0;
+  }
+
+  .connection-actions #start,
+  .connection-actions #lock {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .mixer-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .mixer-channels-panel {
+    grid-row: auto;
+  }
+
+  #mix {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  body[data-page="Músicas"] #main-content {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  body[data-page="Músicas"] .session-management-card,
+  body[data-page="Músicas"] .stage-tools-card {
+    grid-column: 1 / -1;
+  }
+
+  body[data-page="Pads"] #main-content {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  body[data-page="Pads"] .continuous-pad-card,
+  body[data-page="Pads"] .midi-input-settings {
+    grid-column: 1 / -1;
+  }
+
+  body[data-page="Ajustes"] .settings-workspace {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .stage-workspace {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .session-workspace {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 599px) {
+  #main-content {
+    padding: 14px 13px 150px;
+  }
+
+  #main-content > section {
+    margin-bottom: 15px;
+    padding: 17px 15px;
+    border-radius: 16px;
+  }
+
+  #main-content > section > h2 {
+    gap: 10px;
+    margin-bottom: 17px;
+    font-size: 17px;
+  }
+
+  .app-header {
+    min-height: 58px;
+    padding: 9px 14px;
+  }
+
+  .app-header .brand-name {
+    font-size: 20px;
+  }
+
+  .app-header .brand-name small {
+    font-size: 9px;
+  }
+
+  .connection-panel {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 17px;
+    padding: 9px;
+  }
+
+  .connection-card {
+    gap: 7px;
+    padding: 10px;
+    border-radius: 11px;
+  }
+
+  .connection-card-heading strong {
+    font-size: 12px;
+  }
+
+  .connection-card-kicker {
+    font-size: 9px;
+  }
+
+  .connection-card-hint {
+    font-size: 10px;
+    line-height: 1.35;
+  }
+
+  .connection-card #status {
+    min-height: 42px;
+    padding: 8px;
+    font-size: 10px;
+  }
+
+  .connection-card #audio-state {
+    font-size: 9px;
+  }
+
+  .connection-actions {
+    gap: 8px;
+  }
+
+  .connection-actions #start,
+  .connection-actions #lock {
+    min-height: 44px;
+    font-size: 11px;
+  }
+
+  .page-context {
+    align-items: flex-start;
+    gap: 9px;
+    margin-bottom: 15px;
+    padding: 4px 1px 14px;
+  }
+
+  .page-context h2 {
+    font-size: 24px;
+  }
+
+  .page-context p {
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  .page-context-right {
+    gap: 4px;
+    font-size: 9px;
+  }
+
+  .workspace-live {
+    min-height: 28px;
+    padding: 6px 8px;
+    font-size: 8px;
+  }
+
+  #performance-console {
+    gap: 16px;
+    padding: 14px;
+  }
+
+  .track-bar {
+    align-items: flex-start;
+    gap: 8px;
+    padding-bottom: 13px;
+  }
+
+  #song {
+    max-width: 210px;
+    font-size: 18px;
+  }
+
+  .track-actions {
+    gap: 5px;
+  }
+
+  .icon-action {
+    min-width: 36px;
+    min-height: 36px;
+    width: 36px;
+    height: 36px;
+  }
+
+  .bpm-chip {
+    min-width: 65px;
+    min-height: 36px;
+    padding: 8px 7px;
+    font-size: 11px;
+  }
+
+  .virtual-keyboard-section {
+    padding: 12px;
+  }
+
+  .virtual-keyboard-title strong {
+    font-size: 14px;
+  }
+
+  .keyboard-range {
+    font-size: 10px;
+  }
+
+  .knob-bank {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .knob {
+    grid-template-rows: auto auto 64px auto auto;
+    gap: 8px;
+    padding: 12px 9px;
+  }
+
+  .knob-assignment {
+    min-height: 44px;
+    padding: 8px 24px 8px 9px;
+    font-size: 11px;
+  }
+
+  .dial-face {
+    width: 62px;
+    height: 62px;
+  }
+
+  .knob-learn {
+    min-height: 42px;
+    font-size: 11px;
+  }
+
+  .performance-deck {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .fader-bank {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+    padding: 13px 10px;
+  }
+
+  .fader-cell {
+    min-height: 148px;
+    padding: 10px 8px;
+  }
+
+  .fader-name {
+    font-size: 12px;
+  }
+
+  .fader-assignment {
+    min-height: 42px;
+    font-size: 11px;
+  }
+
+  .fader-learn {
+    min-height: 40px;
+    font-size: 11px;
+  }
+
+  .performance-deck > .drum-pad-card {
+    padding: 13px;
+  }
+
+  .performance-deck > .drum-pad-card h2 {
+    font-size: 15px;
+  }
+
+  .pad-management-toolbar {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 7px;
+    margin-top: -6px;
+  }
+
+  .pad-management-toolbar button {
+    min-width: 0;
+    min-height: 46px;
+    padding: 8px 5px;
+    font-size: 10px;
+  }
+
+  #drums.grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+
+  #drums .pad {
+    min-height: 88px;
+    aspect-ratio: 1.35;
+    padding: 11px 7px;
+    font-size: 12px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .field-label {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: none;
+    gap: 8px !important;
+  }
+
+  #keys.grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 7px;
+  }
+
+  #keys button {
+    min-height: 64px;
+    padding: 8px 5px;
+    font-size: 11px;
+  }
+
+  #mix {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  #mix .mixer-channel {
+    min-height: 154px;
+    padding: 11px 6px;
+  }
+
+  .mixer-channel-name {
+    font-size: 11px;
+  }
+
+  .mixer-action-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .session-workspace,
+  .stage-workspace,
+  .settings-workspace {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .session-panel,
+  .stage-subpanel,
+  .settings-group,
+  .task-panel {
+    padding: 13px;
+    gap: 11px;
+  }
+
+  .session-inline-actions,
+  .session-field-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .stage-inline-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .stage-action-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .backup-panel .stage-action-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .settings-field {
+    padding: 10px;
+    font-size: 12px;
+  }
+
+  .orientation-settings-card {
+    padding: 11px;
+  }
+
+  .repertoire-list {
+    max-height: 420px;
+  }
+
+  .repertoire-list > p {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 9px;
+    gap: 6px;
+  }
+
+  .repertoire-list > p button:first-child {
+    grid-column: 1 / -1;
+    min-height: 42px;
+  }
+
+  .repertoire-list > p button:not(:first-child) {
+    min-height: 40px;
+    font-size: 10px;
+  }
+
+  .repertoire-card textarea {
+    min-height: 92px;
+  }
+
+  nav {
+    width: calc(100% - 14px - env(safe-area-inset-left) - env(safe-area-inset-right));
+    bottom: max(7px, env(safe-area-inset-bottom));
+    gap: 2px;
+    padding: 5px;
+  }
+
+  nav button {
+    min-height: 52px;
+    padding: 5px 2px;
+    font-size: 10px;
+  }
+
+  nav button svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  dialog {
+    width: calc(100vw - 20px);
+    padding: 17px;
+  }
+}
+
+@media (max-width: 359px) {
+  .connection-panel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .connection-actions {
+    grid-column: 1;
+  }
+
+  .connection-actions #start,
+  .connection-actions #lock {
+    font-size: 10px;
+  }
+
+  .page-context-right {
+    display: none;
+  }
+
+  .pad-management-toolbar button {
+    font-size: 9px;
+  }
+}
+
+@media (min-width: 600px) and (max-width: 959px) {
+  .connection-panel {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .connection-actions {
+    grid-column: 1 / -1;
+    flex-direction: row;
+  }
+
+  .knob-bank {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .fader-bank {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  #drums.grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  #mix {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .settings-workspace {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  body[data-page="Músicas"] .session-workspace,
+  body[data-page="Músicas"] .stage-workspace {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 960px) {
+  .connection-panel {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 180px;
+  }
+
+  .connection-actions {
+    grid-column: auto;
+    flex-direction: column;
+  }
+
+  .knob-bank {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1180px) {
+  body[data-page="Músicas"] #main-content {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr);
+  }
+
+  body[data-page="Ajustes"] .settings-workspace {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .connection-card,
+  .task-panel,
+  .session-panel,
+  .stage-subpanel,
+  .settings-group {
+    transition: none !important;
+    animation: none !important;
+  }
+}

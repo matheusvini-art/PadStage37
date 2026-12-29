@@ -1,4 +1,4 @@
-name: PadStage 37 - Android APK v17
+name: PadStage 37 - Android APK v18
 on:
   push:
     branches: [main, feature/pro-audio-engine]
@@ -76,6 +76,15 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.11.1'
+
+      - name: Instalar NDK/CMake para Oboe
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          test -x "$SDKMANAGER"
+          yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses >/dev/null
+          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --install "ndk;27.2.12479018" "cmake;3.22.1"
 
       - name: Reconstruir e verificar o pacote-fonte v10
         shell: bash
@@ -247,8 +256,8 @@ jobs:
           gradle_source = re.sub(r"targetSdk\s+\d+", "targetSdk 36", gradle_source, count=1)
           if "androidx.core:core" not in gradle_source:
               gradle_source = gradle_source.replace("implementation 'androidx.webkit:webkit:1.11.0'", "implementation 'androidx.webkit:webkit:1.11.0'\n    implementation 'androidx.core:core:1.15.0'")
-          gradle_source = re.sub(r"versionCode\s+\d+", "versionCode 17", gradle_source, count=1)
-          gradle_source = re.sub(r"versionName\s+['\"][^'\"]+['\"]", "versionName '17.0'", gradle_source, count=1)
+          gradle_source = re.sub(r"versionCode\s+\d+", "versionCode 18", gradle_source, count=1)
+          gradle_source = re.sub(r"versionName\s+['\"][^'\"]+['\"]", "versionName '18.0'", gradle_source, count=1)
           gradle_file.write_text(gradle_source)
 
           activity = Path("app/src/main/java/com/padstage/app/MainActivity.java")
@@ -649,12 +658,16 @@ jobs:
           final_file.write_text(final_source)
           PY
 
-      - name: Aplicar motor de áudio profissional e MIDI nativo v17
+      - name: Aplicar motor de áudio profissional e MIDI nativo v18
         run: |
           set -euo pipefail
           python3 -m py_compile scripts/apply-audio-engine-updates.py scripts/apply-midi-route-state.py
           python3 scripts/apply-audio-engine-updates.py
           python3 scripts/apply-midi-route-state.py
+          tar -xzf scripts/audio-engine-v18-native.tar.gz -C .
+          gzip -dc scripts/apply-audio-engine-v18.py.gz > "$RUNNER_TEMP/apply-audio-engine-v18.py"
+          python3 -m py_compile "$RUNNER_TEMP/apply-audio-engine-v18.py"
+          python3 "$RUNNER_TEMP/apply-audio-engine-v18.py"
 
       - name: Validar scripts JavaScript
         run: |
@@ -705,15 +718,15 @@ jobs:
           from pathlib import Path
           import re
           s = Path("app/build.gradle").read_text()
-          if not re.search(r"versionCode\s+17", s):
+          if not re.search(r"versionCode\s+18", s):
               raise SystemExit("versionCode não foi atualizado para 17")
-          if not re.search(r"versionName\s+['\"]17\.0['\"]", s):
-              raise SystemExit("versionName não foi atualizado para 17.0")
+          if not re.search(r"versionName\s+['\"]18\.0['\"]", s):
+              raise SystemExit("versionName não foi atualizado para 18.0")
           if not re.search(r"compileSdk\s+36", s) or not re.search(r"targetSdk\s+36", s):
               raise SystemExit("compileSdk/targetSdk não foram atualizados para API 36")
-          print("Metadados v17 conferidos.")
+          print("Metadados v18 conferidos.")
           PY
-          zip -qr "$RUNNER_TEMP/PadStage37-source-v17.zip" app index.html *.js *.css manifest.json icon.svg
+          zip -qr "$RUNNER_TEMP/PadStage37-source-v18.zip" app index.html *.js *.css manifest.json icon.svg
 
       - name: Compilar APK de teste
         run: gradle --no-daemon :app:assembleDebug
@@ -721,15 +734,15 @@ jobs:
       - name: Publicar código-fonte efetivamente compilado
         uses: actions/upload-artifact@v4
         with:
-          name: PadStage37-source-v17
-          path: ${{ runner.temp }}/PadStage37-source-v17.zip
+          name: PadStage37-source-v18
+          path: ${{ runner.temp }}/PadStage37-source-v18.zip
           if-no-files-found: error
           retention-days: 14
 
       - name: Publicar APK debug
         uses: actions/upload-artifact@v4
         with:
-          name: PadStage37-Android-v17-debug
+          name: PadStage37-Android-v18-debug
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
@@ -750,7 +763,7 @@ jobs:
         if: env.KEYSTORE_B64 != '' && env.KEYSTORE_PASSWORD != '' && env.KEY_ALIAS != '' && env.KEY_PASSWORD != ''
         uses: actions/upload-artifact@v4
         with:
-          name: PadStage37-Android-v17-release-assinado
+          name: PadStage37-Android-v18-release-assinado
           path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 30

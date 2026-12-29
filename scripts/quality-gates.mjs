@@ -52,6 +52,37 @@ assert.match(ui, /page-context/, 'Contexto de navegação não foi montado.');
 assert.match(activity, /WebViewAssetLoader/, 'WebView não usa carregamento local seguro.');
 assert.match(activity, /MidiManager/, 'Integração MIDI Android ausente.');
 assert.match(engine, /AudioTrack/, 'Motor não usa AudioTrack.');
+
+const nativeOutputJavaPath = 'app/src/main/java/com/padstage/app/NativeAudioOutput.java';
+const nativeOutputCppPath = 'app/src/main/cpp/native_audio_output.cpp';
+const nativeCmakePath = 'app/src/main/cpp/CMakeLists.txt';
+for (const file of [nativeOutputJavaPath, nativeOutputCppPath, nativeCmakePath]) {
+  assert.ok(existsSync(file), `Arquivo do backend Oboe ausente: ${file}`);
+}
+const nativeOutputJava = readFileSync(nativeOutputJavaPath, 'utf8');
+const nativeOutputCpp = readFileSync(nativeOutputCppPath, 'utf8');
+const cmake = readFileSync(nativeCmakePath, 'utf8');
+assert.ok(nativeOutputJava.includes('System.loadLibrary("padstage_audio")'), 'Biblioteca Oboe não é carregada com fallback.');
+assert.ok(nativeOutputJava.includes('nativeWrite(float[] samples)'), 'Ponte Java/C++ de PCM ausente.');
+assert.ok(cmake.includes('find_package(oboe REQUIRED CONFIG)'), 'Prefab/CMake não localiza Oboe.');
+assert.ok(cmake.includes('oboe::oboe'), 'Alvo Oboe não está linkado.');
+const callbackStart = nativeOutputCpp.indexOf('oboe::DataCallbackResult onAudioReady');
+const callbackEnd = nativeOutputCpp.indexOf('void onErrorBeforeClose', callbackStart);
+assert.ok(callbackStart >= 0 && callbackEnd > callbackStart, 'Callback de áudio Oboe ausente.');
+const realtimeCallback = nativeOutputCpp.slice(callbackStart, callbackEnd);
+assert.doesNotMatch(realtimeCallback, /std::mutex|lock_guard|GetFloatArrayElements|\bnew\s/, 'Callback Oboe não pode usar mutex, JNI de arrays ou alocação.');
+assert.ok(nativeOutputCpp.includes('callbackUnderruns_'), 'Contador de underruns do callback ausente.');
+assert.ok(nativeOutputCpp.includes('setSharingMode(sharing)'), 'Fallback Oboe Exclusive/Shared ausente.');
+assert.ok(readFileSync('app/build.gradle', 'utf8').includes('com.google.oboe:oboe:1.11.2'), 'Dependência Oboe Prefab ausente.');
+assert.ok(engine.includes('MIDI_QUEUE_CAPACITY = 256'), 'Fila MIDI pré-alocada de 256 eventos ausente.');
+assert.ok(engine.includes('MIDI_MODULATION') && activity.includes('audioEngine.modulation(value / 127f)'), 'Mod wheel não chega ao renderizador.');
+assert.ok(engine.includes('findInstrumentSampleZone') && engine.includes('sampleLoopEnabled'), 'Zonas multisample/loops de sustentação ausentes.');
+assert.ok(engine.includes('compressorEnvelope') && engine.includes('limiterGain'), 'Compressor/limitador do bus master ausente.');
+assert.ok(engine.includes('chorusMix'), 'Chorus opcional do motor ausente.');
+assert.ok(engine.includes('midiQueueP95Ms') && engine.includes('renderBlockP95Ms'), 'Métricas internas P95 de MIDI/render ausentes.');
+assert.ok(engine.includes('backend') && engine.includes('AudioTrack'), 'Identificação de backend/fallback ausente.');
+assert.ok(activity.includes('loadInstrumentSample'), 'Ponte para carregar zonas multisample licenciadas ausente.');
+
 assert.match(engine, /renderLoop/, 'Loop de renderização do áudio ausente.');
 assert.match(engine, /String diagnostics\(\)/, 'Diagnóstico nativo do áudio ausente.');
 assert.match(engine, /int midiNoteOn\(int deviceId, int channel, int note, int velocity\)/, 'Note On MIDI não está ligado diretamente ao motor nativo.');
@@ -90,8 +121,8 @@ const pro = readFileSync('pro.js', 'utf8');
 const gradle = readFileSync('app/build.gradle', 'utf8');
 assert.ok(pro.includes('function isValidBackup(data)'), 'Validador de backup ausente.');
 assert.ok(pro.includes('schemaVersion:BACKUP_SCHEMA_VERSION'), 'Exportação de backup sem versão de esquema.');
-assert.ok(gradle.includes('versionCode 17'), 'VersionCode não foi atualizado para 17.');
-assert.ok(gradle.includes("versionName '17.0'"), 'VersionName não foi atualizado para 17.0.');
+assert.ok(gradle.includes('versionCode 18'), 'VersionCode não foi atualizado para 17.');
+assert.ok(gradle.includes("versionName '18.0'"), 'VersionName não foi atualizado para 17.0.');
 
 
 const target = Number(gradle.match(/targetSdk\s+(\d+)/)?.[1] ?? 0);

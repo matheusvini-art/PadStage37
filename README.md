@@ -4,7 +4,7 @@ Aplicativo Android para usar o M-Vave SMK37 como controlador MIDI USB, com instr
 
 ## Estado do produto
 
-- Linha de desenvolvimento: **v17**.
+- Linha de desenvolvimento: **v18**.
 - Artefato do CI: APK debug para avaliação interna.
 - Requisitos e critérios de homologação: [docs/REQUISITOS_PROFISSIONAIS.md](docs/REQUISITOS_PROFISSIONAIS.md).
 - A compilação confirma a construção do pacote, não comprova latência, resposta física do SMK37 nem estabilidade no aparelho final.
@@ -14,7 +14,7 @@ Aplicativo Android para usar o M-Vave SMK37 como controlador MIDI USB, com instr
 
 - Android nativo em Java para MIDI USB, áudio PCM e integração com o sistema de arquivos.
 - Interface local HTML/CSS/JavaScript em WebView com WebViewAssetLoader.
-- Motor de áudio PCM por AudioTrack em thread dedicada, com perfil de baixa latência solicitado ao Android.
+- Motor PCM em thread dedicada: saída Oboe/AAudio de baixa latência com callback C++ e fallback automático para AudioTrack.
 - Configurações, sets e samples ficam locais; backup/exportação é acionado pelo usuário.
 - WebView carrega conteúdo empacotado no domínio local HTTPS do WebViewAssetLoader; navegação para outras origens é bloqueada.
 
@@ -22,7 +22,7 @@ Aplicativo Android para usar o M-Vave SMK37 como controlador MIDI USB, com instr
 
 O workflow usa JDK 17, Gradle 8.11.1 e Android Gradle Plugin 8.10.1. O app compila e direciona para Android 16 / API 36. Cada push na branch main executa a reconstrução do pacote-fonte versionado, valida hashes, aplica correções, valida scripts e compila APK debug. A fonte que efetivamente foi reconstruída/compilada também é publicada como artefato separado para auditoria.
 
-Artefato de teste: `PadStage37-Android-v17-debug`.
+Artefato de teste: `PadStage37-Android-v18-debug`.
 
 A distribuição comercial deve utilizar APK release assinado com uma keystore privada configurada nos GitHub Actions Secrets:
 - `KEYSTORE_BASE64`
@@ -32,21 +32,25 @@ A distribuição comercial deve utilizar APK release assinado com uma keystore p
 
 Não adicionar a keystore ao repositório. O APK debug não é o pacote recomendado para distribuição.
 
-## Evolução do motor de áudio v17
+## Evolução do motor de áudio v18
 
-- Note On/Off do SMK37 é roteado diretamente do receptor MIDI Android para o motor PCM nativo quando o AudioTrack está pronto; a WebView fica fora do caminho de geração sonora e mantém apenas o feedback visual.
-- A curva de velocity controla amplitude, brilho e ataque; sustain, pitch bend e aftertouch são processados no motor nativo.
-- A pilha de notas diferencia dispositivo/canal/nota, evita liberar a instância errada em notas repetidas e libera vozes quando o USB é desconectado.
-- Pads, samples, MIDI Learn, split e camadas continuam integrados à configuração de performance.
-- Detalhes de arquitetura e homologação: [Motor de áudio/MIDI v17](docs/ENGINE_AUDIO_MIDI_V17.md).
+- Oboe abre primeiro em modo exclusivo de baixa latência e tenta modo compartilhado quando necessário; o callback C++ entrega PCM estéreo pré-calculado por uma fila SPSC limitada. Se a biblioteca/stream nativo não iniciar ou cair, o AudioTrack permanece como fallback.
+- O callback Oboe não faz JNI, alocações, bloqueios, I/O nem logging. O sintetizador/DSP ainda é calculado na thread Java de áudio; esta etapa troca a saída e a disciplina de buffer, não migra todo o sintetizador para C++.
+- Note On/Off, sustain, pitch bend, mod wheel CC1 e aftertouch passam por uma fila MIDI pré-alocada de 256 eventos. A velocity controla amplitude/brilho/ataque; o mod wheel aplica vibrato suavizado.
+- A alocação de voz prioriza preservar notas pressionadas e descartar primeiro caudas/vozes de menor prioridade quando o limite de 64 vozes é atingido.
+- O bus master ganhou compressor, limitador de pico e chorus estéreo opcional (desligado por padrão); EQ, delay, reverb e ambiência existentes foram preservados.
+- O motor oferece uma API para zonas de multisamples por nota/velocity, com root note e loop de sustentação. Nenhum banco de piano licenciado foi incluído: sem assets e licenças verificadas, o timbre atual continua sendo o fallback.
+- O diagnóstico identifica backend, burst/buffer, XRun/underruns e P95 interno da fila MIDI/renderização. Essas métricas não são latência física tecla→fone.
+- Uma rota de saída por vez continua selecionável. Espelhamento simultâneo e sincronizado entre alto-falante do celular e saída do SMK37 ainda exige implementação e ensaio de sincronismo separados.
+- Detalhes de arquitetura e homologação: [Motor de áudio/MIDI v18](docs/ENGINE_AUDIO_MIDI_V18.md).
 
-O v17 é uma etapa de engenharia. A compilação e os testes estáticos não comprovam latência ponta a ponta nem compatibilidade com cada unidade física do SMK37. Não declarar “latência zero” sem medições externas P50/P95/P99 e testes de rota no hardware.
+O v18 é uma etapa de engenharia. Compilação e testes estáticos não comprovam latência ponta a ponta nem compatibilidade com cada unidade física do SMK37. Não declarar “latência zero” sem medições externas P50/P95/P99 e testes de rota no hardware.
 
 ## Limites de áudio e MIDI
 
-MIDI USB e USB Audio são recursos diferentes. A P2 do SMK37 só pode ser usada como saída do app se o Android enumerar o teclado como dispositivo USB Audio de saída e o AudioTrack confirmar a rota efetiva. A mera presença do teclado no MidiManager não confirma saída de áudio USB.
+MIDI USB e USB Audio são recursos diferentes. A P2 do SMK37 só pode ser usada como saída do app se o Android enumerar o teclado como dispositivo USB Audio de saída e a stream Oboe/AudioTrack confirmar a rota efetiva. A mera presença do teclado no MidiManager não confirma saída de áudio USB.
 
-O modo low-latency do AudioTrack é uma solicitação ao sistema. A latência real depende de aparelho, taxa de amostragem, driver, tamanho do buffer e rota. A meta P95 de até 20 ms definida no PRD só pode ser afirmada após medição externa em cada aparelho homologado.
+O perfil LowLatency do Oboe/AAudio é uma solicitação ao sistema. A latência real depende de aparelho, taxa de amostragem, driver, tamanho do buffer e rota; o AudioTrack continua como fallback. A meta P95 de até 20 ms definida no PRD só pode ser afirmada após medição externa em cada aparelho homologado.
 
 ## Compatibilidade de publicação
 

@@ -1,0 +1,47 @@
+# PadStage 37 — organização da interface responsiva
+
+## Objetivo
+
+A interface usa uma única implementação para celulares compactos, celulares padrão/grandes, dobráveis, tablets e janelas em paisagem. O layout é escolhido automaticamente pelo viewport disponível, orientação e proporção da janela; não depende de uma lista fixa de marcas ou modelos.
+
+## Matriz de layout
+
+| Perfil detectado | Largura lógica do viewport | Comportamento principal |
+|---|---:|---|
+| Celular compacto | 320–359 CSS px | K1–K8 em duas colunas, pads maiores em duas colunas, ações do cabeçalho empilhadas e navegação compacta |
+| Celular padrão/grande | 360–599 CSS px | K1–K8 em quatro colunas, faders em faixa compacta, pads em quatro colunas e páginas em uma coluna |
+| Tablet retrato / dobrável aberto | 600–839 CSS px | páginas de conteúdo em duas colunas, controles K em quatro colunas e performance empilhada |
+| Tablet paisagem / desktop | 840 CSS px ou mais | cabeçalho horizontal, K1–K8 em uma faixa, faders e pads lado a lado |
+| Paisagem com pouca altura | até 540 CSS px de altura | cabeçalho e navegação reduzidos, sem retirar as ações de performance |
+| Telefone alto (20:9 ou mais estreito) | proporção retrato de 9:19 ou mais estreita | margens laterais e cabeçalho compactos |
+
+Os valores são faixas de layout, não uma promessa de compatibilidade física. O viewport lógico de cada WebView pode variar com a escala do sistema e com janelas divididas; por isso, os estilos usam limites fluidos e devem continuar corretos quando a tela muda de orientação.
+
+## Divisão de responsabilidades
+
+- `index.html`: estrutura inicial, metadados do viewport e ordem de carregamento.
+- `ui.css`: identidade visual, tokens, componentes e estilos das páginas.
+- `styles/responsive.css`: somente regras de adaptação por largura, altura, orientação, proporção e área segura.
+- `ui.js`: navegação entre Tocar, Pads, Mixer, Músicas e Ajustes, componentes compartilhados e teclado virtual.
+- `app.js`, `bridge.js`, `native-audio.js` e os módulos auxiliares existentes: lógica de performance, áudio, MIDI e comunicação com Android. O redesign não move nem reescreve essas rotinas.
+
+A separação preserva a ordem dos scripts clássicos que o pipeline Android espera. Não duplicar funções de áudio/MIDI dentro de arquivos de apresentação.
+
+## Regras de UX
+
+1. Uma tela por vez, com título e descrição no contexto de navegação.
+2. Ações e controles não podem desaparecer em celulares; os comandos de repertório são reorganizados em linhas flexíveis, não ocultados.
+3. Os controles precisam ter espaço para toque, texto legível, foco visível e largura mínima previsível.
+4. Nenhum painel pode impor largura fixa maior que a área disponível, exceto o teclado musical horizontal, que permanece em uma área de rolagem própria para preservar o tamanho físico das teclas.
+5. Cabeçalho, conteúdo, diálogos e navegação respeitam as áreas seguras do Android.
+6. Girar ou redimensionar o aparelho reaplica automaticamente as regras CSS, sem reiniciar o áudio ou a conexão MIDI.
+
+## Verificação antes de homologar
+
+- Inspecionar em 320×720, 360×800, 390×844, 430×932 e 560×900.
+- Inspecionar tablets em 600×960, 768×1024, 1024×768 e 1280×800.
+- Inspecionar paisagem curta em 800×360 e 915×412.
+- Em cada perfil, navegar pelas cinco páginas, abrir diálogos, tocar cada pad, mover faders/knobs, operar MIDI Learn, testar o teclado virtual, o mixer e o repertório.
+- Repetir a inspeção no WebView Android real. Visualização em navegador desktop não comprova comportamento de inset/teclado nem dimensionamento do WebView no dispositivo.
+
+A alteração de CSS deve ser considerada aprovada apenas após o workflow compilar o APK e os testes físicos de cada aparelho de referência serem registrados.

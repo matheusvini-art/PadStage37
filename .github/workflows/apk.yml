@@ -666,7 +666,6 @@ jobs:
           python3 -m py_compile scripts/apply-audio-engine-updates.py scripts/apply-midi-route-state.py
           python3 scripts/apply-audio-engine-updates.py
           python3 scripts/apply-midi-route-state.py
-          tar -xzf scripts/audio-engine-v18-native.tar.gz -C .
           gzip -dc scripts/apply-audio-engine-v18.py.gz > "$RUNNER_TEMP/apply-audio-engine-v18.py"
           python3 -m py_compile "$RUNNER_TEMP/apply-audio-engine-v18.py"
           python3 "$RUNNER_TEMP/apply-audio-engine-v18.py"

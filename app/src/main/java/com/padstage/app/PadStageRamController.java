@@ -47,6 +47,7 @@ final class PadStageRamController {
     private int permissionDeviceId = -1;
     private boolean permissionGranted;
     private volatile CountDownLatch readyLatch;
+    private volatile boolean awaitingReady;
     private boolean receiverRegistered;
     private final BroadcastReceiver permissionReceiver = new BroadcastReceiver() {
         @Override public void onReceive(Context context, Intent intent) {
@@ -87,7 +88,7 @@ final class PadStageRamController {
     /** Called only after the re-enumerated RAM firmware sends a valid READY SysEx. */
     void onRamReady() {
         CountDownLatch latch = readyLatch;
-        if (latch != null) latch.countDown();
+        if (awaitingReady && latch != null) latch.countDown();
     }
 
     boolean start(byte[] image, MidiInputPort keyboardInput) {
@@ -108,6 +109,7 @@ final class PadStageRamController {
         }
 
         readyLatch = new CountDownLatch(1);
+        awaitingReady = false;
         try {
             byte[] dfu = PadStageRamProtocol.enterDfuSysex();
             keyboardInput.send(dfu, 0, dfu.length);
@@ -136,6 +138,7 @@ final class PadStageRamController {
                 publish("Enviando para SRAM: " + written + " / " + total + " bytes", percent, false, false);
             });
 
+            awaitingReady = true;
             publish("Salto solicitado. Aguardando confirmação RAM_READY do teclado…",
                     100, false, false);
             CountDownLatch latch = readyLatch;
@@ -152,6 +155,7 @@ final class PadStageRamController {
             publish("Falha no carregador RAM: " + (message == null ? e.getClass().getSimpleName() : message),
                     0, true, false);
         } finally {
+            awaitingReady = false;
             readyLatch = null;
             running.set(false);
         }

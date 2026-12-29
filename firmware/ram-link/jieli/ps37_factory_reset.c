@@ -84,6 +84,19 @@ void ps37_jieli_factory_reset(void)
      * changes, stop the audio core and all audio DMA before proceeding. */
     __asm__ volatile("cli" ::: "memory");
     ps37_wait_lcd_idle();
+
+    /* Match the warm-boot cleanup used by the SMK-37 RAM reference firmware:
+     * stop the secondary DSP core and its audio DMA before returning to stock.
+     * The PadStage37 screen-only RAM build must not rely on this for audio;
+     * its audio is generated on the Android device. */
+    corex2(0)->C1_CON |= 0x2;
+    corex2(0)->C1_CON &= ~0x8;
+    JL_ALNK0->CON0 = 0;
+    JL_ALNK0->CON2 = 0x0F;
+    JL_SPI2->CON = 0;
+    JL_TIMER5->CON = 0;
+    __asm__ volatile("ssync; csync" ::: "memory");
+
     ps37_restore_stock_clock_360();
 
     /* No usb_update_mode tag is written. A normal reset lets the installed

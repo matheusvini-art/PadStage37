@@ -86,13 +86,11 @@ Android also stops its local timer when MidiManager reports that the SMK MIDI de
 
 1. Wait for the current LCD SPI1 transfer to finish and deassert LCD CS.
 2. Halt Core 1 and stop ALNK0 audio DMA, SPI2 matrix-scan DMA and Timer 5.
-3. Restore the SMK-37 Pro V016 boot clock/voltage profile (360 MHz PLL1 and the documented bus dividers).
-4. Call the JieLi `p33_soft_reset()` function.
-5. It deliberately does **not** write `usb_update_mode` to retained SRAM.
+3. Halt Core 1 and stop ALNK0 audio DMA, SPI2 matrix-scan DMA and Timer 5.
+4. Request the documented P33 software reset by setting POWER-register bit 4 at `0x10000`.
+5. Do not write `usb_update_mode` to retained SRAM. That string is the separate handoff used to enter MaskROM/UBOOT download mode.
 
-That final point is essential: `usb_update_mode` is the handoff into MaskROM/UBOOT download mode, not the stock-return path. A normal reset, with the installed factory application still intact in SPI NOR, is intended to run the normal SPL → factory V016 boot path.
-
-The published boot-chain analysis describes normal P33 reset separately from the retained `usb_update_mode` handoff and warns that soft reset preserves PLL state. The clock restoration here addresses that requirement. It is still a hardware hypothesis until this exact build is tested on a Pro V016 unit.
+The P33 reset bit and the retained `usb_update_mode` handoff are separate mechanisms in the published AC791N boot-chain specification. The reset routine uses the P33 bit-4 operation directly and leaves the rest of retained RAM alone. The stock-return outcome still requires a physical Pro V016 test: the spec confirms the reset primitive, but it does not provide an end-to-end test of this exact PadStage37 RAM image returning to the unchanged stock screen.
 
 ## Mandatory host and hardware checks
 

@@ -1,0 +1,11 @@
+.lcd-graphics{grid-column:1/-1;border:1px solid #343d50;background:linear-gradient(145deg,#191f2b,#121720)}
+.lcd-graphics .lcd-layout{display:grid;grid-template-columns:minmax(220px,280px) minmax(240px,1fr);gap:18px;align-items:start}
+.lcd-preview-wrap{display:grid;gap:8px;justify-items:center}
+#lcdPreview{width:min(100%,280px);aspect-ratio:1;border:1px solid #58647b;border-radius:12px;background:#05070a;image-rendering:pixelated}
+.lcd-controls{display:grid;gap:10px;align-content:start}
+.lcd-note{color:#aebbd0;font-size:13px;line-height:1.5}
+.lcd-state{padding:10px 12px;border-radius:9px;background:#222c3b;color:#dce8f8;font-size:13px}
+.lcd-actions{display:flex;gap:8px;flex-wrap:wrap}
+.lcd-actions button{cursor:pointer}
+.lcd-safe{color:#ffd58a}
+@media(max-width:650px){.lcd-graphics .lcd-layout{grid-template-columns:1fr}.lcd-preview-wrap{max-width:100%}}

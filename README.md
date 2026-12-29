@@ -97,7 +97,7 @@ A tela principal foi refinada como console de performance e área de trabalho de
 - layout adaptável para celular, tablet e paisagem, com respeito à área segura e preferência por movimento reduzido;
 - rótulos padrão dos pads e mixer em português e identidade de app/ícone unificada.
 
-O sistema visual vive em `ui.css`; a lógica de montagem da tela está em `ui.js`. O workflow preserva esses arquivos e o HTML/ícones ao reconstruir a base histórica, e empacota os assets no APK. O redesign não substitui os testes de áudio/MIDI e não constitui certificação comercial.
+O sistema visual compartilhado vive em `ui.css`; os perfis de adaptação por viewport, orientação e área segura ficam em `styles/responsive.css`. A lógica de montagem e navegação das telas está em `ui.js`. A matriz de telas e as responsabilidades dos módulos estão documentadas em [docs/INTERFACE_RESPONSIVA.md](docs/INTERFACE_RESPONSIVA.md). O workflow preserva e empacota os arquivos no APK e no cache offline. O redesign não substitui os testes físicos de áudio/MIDI nem constitui certificação comercial.
 
 ## Interface e fluxo v16
 

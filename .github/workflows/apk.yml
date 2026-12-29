@@ -286,8 +286,17 @@ jobs:
                       }
                       openDevices.put(info.getId(), device);
                       List<MidiOutputPort> ports = new ArrayList<>();"""
+          opened_device_line = "            openDevices.put(info.getId(), device);"
+          opened_guard = """            if (!wantedDevices.contains(info.getId()) || !isMidiDevicePresent(info.getId())) {
+                          wantedDevices.remove(info.getId());
+                          close(device);
+                          return;
+                      }
+          """
           if opened_anchor in activity_source:
               activity_source = activity_source.replace(opened_anchor, opened_replacement, 1)
+          elif opened_device_line in activity_source and "inputPorts.put(info.getId(), input)" in activity_source:
+              activity_source = activity_source.replace(opened_device_line, opened_guard + opened_device_line, 1)
           elif "if (!wantedDevices.contains(info.getId()) || !isMidiDevicePresent(info.getId()))" not in activity_source:
               raise SystemExit("Não encontrei o retorno de abertura MIDI para tratar remoção concorrente.")
 

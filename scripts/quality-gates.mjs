@@ -46,6 +46,15 @@ assert.ok(app.includes('Android.aftertouch(event.pressure/127)'), 'Channel after
 assert.ok(app.includes('Android.polyAftertouch(event.note,event.pressure/127)'), 'Polyphonic aftertouch não chega ao motor nativo.');
 assert.match(engine, /void polyAftertouch\(int midiNote, float value\)/, 'Motor nativo sem polyphonic aftertouch.');
 assert.match(activity, /polyAftertouch\(int note, float pressure\)/, 'Ponte Android sem polyphonic aftertouch.');
+assert.match(activity, /setOrientation\(String mode\)/, 'Ponte Android para preferência de orientação ausente.');
+assert.ok(activity.includes('SCREEN_ORIENTATION_SENSOR_PORTRAIT'), 'Bloqueio vertical não foi implementado.');
+assert.ok(activity.includes('SCREEN_ORIENTATION_SENSOR_LANDSCAPE'), 'Bloqueio horizontal não foi implementado.');
+assert.ok(ui.includes('orientation-settings-card'), 'Preferência de orientação não aparece em Ajustes.');
+assert.ok(ui.includes('padstage-ui-preferences'), 'Preferência de orientação não é persistida localmente.');
+assert.ok(ui.includes('play-tools-group'), 'Atalhos de performance não estão agrupados por função.');
+const responsive = readFileSync('styles/responsive.css', 'utf8');
+assert.ok(responsive.includes('nav button svg'), 'Geometria reservada dos ícones de navegação ausente.');
+assert.ok(responsive.includes('max-height: 600px'), 'Perfil de navegação para paisagem curta ausente.');
 assert.ok(ui.includes('function virtualKeyboardLayout('), 'Layout do teclado virtual ausente.');
 assert.ok(ui.includes('pressVirtualKey(note'), 'Teclado virtual não dispara notas.');
 assert.ok(ui.includes('window.__padStageVirtualKey'), 'Feedback visual de notas MIDI ausente.');

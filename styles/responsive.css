@@ -1960,3 +1960,33 @@ body.stage #drums .pad {
     animation: none !important;
   }
 }
+
+
+/* Explicit intermediate profile markers: standard phone, tablet and compact landscape. */
+@media (min-width: 360px) and (max-width: 599px) {
+  .connection-card {
+    min-width: 0;
+  }
+}
+
+@media (min-width: 840px) and (max-width: 959px) {
+  body[data-page="Pads"] #main-content {
+    grid-template-columns: minmax(0, 1.35fr) minmax(220px, .65fr);
+  }
+}
+
+@media (max-aspect-ratio: 9 / 16) and (orientation: portrait) {
+  #main-content {
+    padding-inline: 10px;
+  }
+
+  .app-header {
+    gap: 8px;
+  }
+}
+
+@media (max-width: 599px) {
+  .repertoire-list > p button:not(:first-child) {
+    display: inline-flex !important;
+  }
+}

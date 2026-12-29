@@ -652,8 +652,9 @@ jobs:
       - name: Aplicar motor de áudio profissional e MIDI nativo v17
         run: |
           set -euo pipefail
-          python3 -m py_compile scripts/apply-audio-engine-updates.py
+          python3 -m py_compile scripts/apply-audio-engine-updates.py scripts/apply-midi-route-state.py
           python3 scripts/apply-audio-engine-updates.py
+          python3 scripts/apply-midi-route-state.py
 
       - name: Validar scripts JavaScript
         run: |

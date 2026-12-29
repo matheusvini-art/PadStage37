@@ -1076,3 +1076,123 @@ dialog select {
     animation: none !important;
   }
 }
+
+
+/* Stable navigation icons and labels: reserve space instead of shrinking SVGs. */
+nav {
+  overflow: visible;
+}
+
+nav button {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  min-width: 0;
+  min-height: 48px;
+  gap: 4px;
+  overflow: visible;
+}
+
+nav button svg {
+  display: block;
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  max-width: 100%;
+  overflow: visible;
+}
+
+nav button span {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 1.15;
+}
+
+/* Vertical portrait: keep the navigation bar compact and evenly spaced. */
+@media (orientation: portrait) {
+  nav {
+    width: min(760px, calc(100% - 20px - env(safe-area-inset-left) - env(safe-area-inset-right)));
+  }
+
+  nav button {
+    padding-inline: 2px;
+  }
+}
+
+/* Landscape: use a lower profile without hiding navigation labels or icons. */
+@media (orientation: landscape) and (max-height: 600px) {
+  :root {
+    --ps-nav-clearance: 86px;
+  }
+
+  nav {
+    padding: 4px;
+  }
+
+  nav button {
+    min-height: 42px;
+    gap: 2px;
+    padding: 3px 2px;
+    font-size: 9px;
+  }
+
+  nav button svg {
+    flex-basis: 16px;
+    width: 16px;
+    height: 16px;
+  }
+
+  .play-tools {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr);
+  }
+}
+
+/* Narrow landscape: reserve three explicit columns so lock/start never overflow. */
+@media (orientation: landscape) and (max-height: 540px) and (max-width: 599px) {
+  .header-actions {
+    grid-template-columns: minmax(0, 1fr) minmax(76px, auto) minmax(52px, auto);
+  }
+
+  #status {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+
+  #audio-state,
+  #out {
+    grid-column: 1;
+    width: 100%;
+  }
+
+  #audio-state {
+    grid-row: 2;
+  }
+
+  #out {
+    grid-row: 3;
+  }
+
+  #start {
+    grid-column: 2;
+    grid-row: 2 / 4;
+  }
+
+  #lock {
+    display: inline-flex;
+    grid-column: 3;
+    grid-row: 2 / 4;
+  }
+
+  .play-tools {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+

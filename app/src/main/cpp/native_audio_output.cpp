@@ -192,7 +192,7 @@ Java_com_padstage_app_NativeAudioOutput_nativeIsRunning(JNIEnv*,jclass) {
 
 extern "C" JNIEXPORT jboolean JNICALL
 Java_com_padstage_app_NativeAudioOutput_nativeStartMirror(JNIEnv*,jclass,jint deviceId) {
-    auto* engine=getEngine();if(!engine||!getMain())return JNI_FALSE;
+    auto* engine=getEngine();if(!engine)return JNI_FALSE;
     auto old=getMirror();if(old)old->stop();
     {
         std::lock_guard<std::mutex> lock(padstage::gControlMutex);
@@ -280,8 +280,8 @@ Java_com_padstage_app_NativeAudioOutput_nativeReleaseDevice(JNIEnv*,jclass,jint 
 }
 
 extern "C" JNIEXPORT jboolean JNICALL
-Java_com_padstage_app_NativeAudioOutput_nativeVoice(JNIEnv*,jclass,jint id,jint note,jfloat velocity,jint timbre,jfloat brightness,jfloat attack,jfloat gain,jfloat pan) {
-    auto* e=getEngine();return e&&e->enqueueVoice(id,note,velocity,timbre,brightness,attack,gain,pan)?JNI_TRUE:JNI_FALSE;
+Java_com_padstage_app_NativeAudioOutput_nativeVoice(JNIEnv*,jclass,jint id,jint note,jfloat velocity,jint timbre,jint layer,jfloat brightness,jfloat attack,jfloat gain,jfloat pan) {
+    auto* e=getEngine();return e&&e->enqueueVoice(id,note,velocity,timbre,layer,brightness,attack,gain,pan)?JNI_TRUE:JNI_FALSE;
 }
 extern "C" JNIEXPORT void JNICALL
 Java_com_padstage_app_NativeAudioOutput_nativeVoiceOff(JNIEnv*,jclass,jint id,jfloat release) {

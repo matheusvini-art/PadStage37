@@ -144,3 +144,13 @@ const appManifest = JSON.parse(readFileSync('manifest.json', 'utf8'));
 assert.ok(brandIcon.includes('aria-label="PadStage 37"') && brandIcon.includes('#ffd58a'), 'Ícone vetorial PWA fora da identidade PadStage.');
 assert.ok(androidIcon.includes('#FFD58A') && androidIcon.includes('#090D12'), 'Ícone Android fora da identidade PadStage.');
 assert.equal(appManifest.theme_color, '#090d12', 'Cor de marca do manifesto incompatível com o tema.');
+
+
+/* Audit layout regression gates: avoid the clipping and stacking defects found in rendered previews. */
+assert.ok(responsive.includes('box-sizing: border-box'), 'Dimensionamento global precisa usar border-box.');
+assert.ok(responsive.includes('html,\nbody') && responsive.includes('margin: 0'), 'Margem padrão do navegador precisa ser removida.');
+assert.ok(responsive.includes('body[data-page="Tocar"] #performance-console .performance-deck'), 'A composição responsiva da tela Tocar precisa ser explícita.');
+assert.ok(responsive.includes('grid-template-columns: minmax(0, 1fr)'), 'Painéis de performance precisam poder empilhar sem largura mínima artificial.');
+assert.ok(css.includes('position: fixed') && css.includes('@keyframes ps-splash-exit'), 'A tela de abertura precisa ser uma sobreposição temporária.');
+assert.ok(css.includes('--ui-amber: var(--a, #f2b451)') && css.includes('--ps-accent: var(--a, #f2b451)'), 'A cor escolhida deve chegar aos tokens visuais principais.');
+assert.ok(!css.includes('body[data-page=Tocar] #performance-console .performance-deck{grid-template-columns:minmax(230px,.7fr) minmax(0,1.65fr)}'), 'Não reintroduzir a regra de duas colunas fixa que comprimia os celulares.');

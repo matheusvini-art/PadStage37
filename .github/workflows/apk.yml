@@ -1,9 +1,9 @@
-name: PadStage 37 - Android APK v16
+name: PadStage 37 - Android APK v20
 on:
   push:
-    branches: [main]
+    branches: [main, feature/pro-audio-engine]
   pull_request:
-    branches: [main]
+    branches: [main, feature/pro-audio-engine]
   workflow_dispatch:
 
 permissions:
@@ -48,6 +48,7 @@ jobs:
   android:
     needs: build-visual-ram
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     steps:
       - name: Baixar o repositório
         uses: actions/checkout@v4
@@ -77,6 +78,17 @@ jobs:
         with:
           gradle-version: '8.11.1'
 
+      - name: Instalar NDK/CMake para Oboe
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          test -x "$SDKMANAGER"
+          set +o pipefail
+          yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses >/dev/null
+          set -o pipefail
+          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --install "ndk;27.2.12479018" "cmake;3.22.1"
+
       - name: Reconstruir e verificar o pacote-fonte v10
         shell: bash
         run: |
@@ -101,6 +113,12 @@ jobs:
           cp manifest.json "$RUNNER_TEMP/padstage-manifest.json"
           cp app/src/main/res/drawable/icon.xml "$RUNNER_TEMP/padstage-android-icon.xml"
           cp app/src/main/java/com/padstage/app/MainActivity.java "$RUNNER_TEMP/padstage-mainactivity.java"
+          cp app/src/main/java/com/padstage/app/PadAudioEngine.java "$RUNNER_TEMP/padstage-audio-engine.java"
+          cp app/src/main/java/com/padstage/app/NativeAudioOutput.java "$RUNNER_TEMP/padstage-native-audio-output.java"
+          cp app/src/main/cpp/CMakeLists.txt "$RUNNER_TEMP/padstage-audio-cmake.txt"
+          cp app/src/main/cpp/native_audio_output.cpp "$RUNNER_TEMP/padstage-native-output.cpp"
+          cp app/src/main/cpp/padstage_audio_engine.cpp "$RUNNER_TEMP/padstage-native-engine.cpp"
+          cp app/src/main/cpp/padstage_audio_engine.h "$RUNNER_TEMP/padstage-native-engine.h"
           cp app/src/main/java/com/padstage/app/PadStageLinkProtocol.java "$RUNNER_TEMP/padstage-link-protocol.java"
           cp app/src/main/java/com/padstage/app/PadStageRamProtocol.java "$RUNNER_TEMP/padstage-ram-protocol.java"
           cp app/src/main/java/com/padstage/app/PadStageRamLoader.java "$RUNNER_TEMP/padstage-ram-loader.java"
@@ -120,7 +138,6 @@ jobs:
           cp "$RUNNER_TEMP/padstage-icon.svg" icon.svg
           cp "$RUNNER_TEMP/padstage-manifest.json" manifest.json
           cp "$RUNNER_TEMP/padstage-android-icon.xml" app/src/main/res/drawable/icon.xml
-          cp "$RUNNER_TEMP/padstage-mainactivity.java" app/src/main/java/com/padstage/app/MainActivity.java
           cp "$RUNNER_TEMP/padstage-link-protocol.java" app/src/main/java/com/padstage/app/PadStageLinkProtocol.java
           cp "$RUNNER_TEMP/padstage-ram-protocol.java" app/src/main/java/com/padstage/app/PadStageRamProtocol.java
           cp "$RUNNER_TEMP/padstage-ram-loader.java" app/src/main/java/com/padstage/app/PadStageRamLoader.java
@@ -247,8 +264,8 @@ jobs:
           gradle_source = re.sub(r"targetSdk\s+\d+", "targetSdk 36", gradle_source, count=1)
           if "androidx.core:core" not in gradle_source:
               gradle_source = gradle_source.replace("implementation 'androidx.webkit:webkit:1.11.0'", "implementation 'androidx.webkit:webkit:1.11.0'\n    implementation 'androidx.core:core:1.15.0'")
-          gradle_source = re.sub(r"versionCode\s+\d+", "versionCode 16", gradle_source, count=1)
-          gradle_source = re.sub(r"versionName\s+['\"][^'\"]+['\"]", "versionName '16.0'", gradle_source, count=1)
+          gradle_source = re.sub(r"versionCode\s+\d+", "versionCode 19", gradle_source, count=1)
+          gradle_source = re.sub(r"versionName\s+['\"][^'\"]+['\"]", "versionName '19.0'", gradle_source, count=1)
           gradle_file.write_text(gradle_source)
 
           activity = Path("app/src/main/java/com/padstage/app/MainActivity.java")
@@ -649,6 +666,64 @@ jobs:
           final_file.write_text(final_source)
           PY
 
+      - name: Aplicar motor de áudio profissional e MIDI nativo v18
+        run: |
+          set -euo pipefail
+          python3 -m py_compile scripts/apply-audio-engine-updates.py
+          python3 scripts/apply-audio-engine-updates.py
+          # The v20 MainActivity and native C++ event path replace the v18
+          # Java route-state patch; do not run that obsolete insertion script.
+          gzip -dc scripts/apply-audio-engine-v18.py.gz > "$RUNNER_TEMP/apply-audio-engine-v18.py"
+          python3 -m py_compile "$RUNNER_TEMP/apply-audio-engine-v18.py"
+          python3 "$RUNNER_TEMP/apply-audio-engine-v18.py"
+          python3 -m py_compile scripts/harden-oboe-fallback.py
+          python3 scripts/harden-oboe-fallback.py
+
+      - name: Aplicar hardening profissional do motor v19
+        shell: bash
+        run: |
+          set -euo pipefail
+          base64 --decode scripts/apply-audio-engine-v19.py.gz.b64 > "$RUNNER_TEMP/apply-audio-engine-v19.py.gz"
+          gzip -dc "$RUNNER_TEMP/apply-audio-engine-v19.py.gz" > "$RUNNER_TEMP/apply-audio-engine-v19.py"
+          python3 -m py_compile "$RUNNER_TEMP/apply-audio-engine-v19.py"
+          python3 "$RUNNER_TEMP/apply-audio-engine-v19.py"
+          # The v18 patch reconstructs native Gradle configuration; enforce the final v19 package version after all patches.
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          gradle_file = Path("app/build.gradle")
+          source = gradle_file.read_text()
+          source, code_count = re.subn(r"versionCode\s+\d+", "versionCode 19", source, count=1)
+          source, name_count = re.subn(r"versionName\s+['\"][^'\"]+['\"]", "versionName '19.0'", source, count=1)
+          if code_count != 1 or name_count != 1:
+              raise SystemExit("Não foi possível fixar versionCode/versionName 19 depois do patch v18.")
+          gradle_file.write_text(source)
+          PY
+
+      - name: Restaurar motor nativo C++ v20 após os patches legados
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p app/src/main/cpp app/src/main/java/com/padstage/app
+          cp "$RUNNER_TEMP/padstage-mainactivity.java" app/src/main/java/com/padstage/app/MainActivity.java
+          cp "$RUNNER_TEMP/padstage-audio-engine.java" app/src/main/java/com/padstage/app/PadAudioEngine.java
+          cp "$RUNNER_TEMP/padstage-native-audio-output.java" app/src/main/java/com/padstage/app/NativeAudioOutput.java
+          cp "$RUNNER_TEMP/padstage-audio-cmake.txt" app/src/main/cpp/CMakeLists.txt
+          cp "$RUNNER_TEMP/padstage-native-output.cpp" app/src/main/cpp/native_audio_output.cpp
+          cp "$RUNNER_TEMP/padstage-native-engine.cpp" app/src/main/cpp/padstage_audio_engine.cpp
+          cp "$RUNNER_TEMP/padstage-native-engine.h" app/src/main/cpp/padstage_audio_engine.h
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          gradle_file = Path("app/build.gradle")
+          source = gradle_file.read_text()
+          source, code_count = re.subn(r"versionCode\s+\d+", "versionCode 20", source, count=1)
+          source, name_count = re.subn(r"versionName\s+['\"][^'\"]+['\"]", "versionName '20.0'", source, count=1)
+          if code_count != 1 or name_count != 1:
+              raise SystemExit("Não foi possível fixar versionCode/versionName 20.")
+          gradle_file.write_text(source)
+          PY
+
       - name: Validar scripts JavaScript
         run: |
           set -euo pipefail
@@ -658,6 +733,15 @@ jobs:
 
       - name: Executar quality gates comerciais estáticos
         run: node scripts/quality-gates.mjs
+
+      - name: Testar atributos do motor de áudio profissional v20
+        run: node scripts/audio-engine-professional-tests.mjs
+
+      - name: Validar analisador de latência por loopback
+        run: |
+          set -euo pipefail
+          python3 -m py_compile tools/analyze_audio_loopback.py scripts/test-audio-loopback.py
+          python3 scripts/test-audio-loopback.py
 
       - name: Testar decodificação do protocolo MIDI
         run: node scripts/midi-protocol-tests.mjs
@@ -698,15 +782,15 @@ jobs:
           from pathlib import Path
           import re
           s = Path("app/build.gradle").read_text()
-          if not re.search(r"versionCode\s+16", s):
-              raise SystemExit("versionCode não foi atualizado para 16")
-          if not re.search(r"versionName\s+['\"]16\.0['\"]", s):
-              raise SystemExit("versionName não foi atualizado para 16.0")
+          if not re.search(r"versionCode\s+20", s):
+              raise SystemExit("versionCode não foi atualizado para 20")
+          if not re.search(r"versionName\s+['\"]20\.0['\"]", s):
+              raise SystemExit("versionName não foi atualizado para 20.0")
           if not re.search(r"compileSdk\s+36", s) or not re.search(r"targetSdk\s+36", s):
               raise SystemExit("compileSdk/targetSdk não foram atualizados para API 36")
-          print("Metadados v16 conferidos.")
+          print("Metadados v20 conferidos.")
           PY
-          zip -qr "$RUNNER_TEMP/PadStage37-source-v16.zip" app index.html *.js *.css manifest.json icon.svg
+          zip -qr "$RUNNER_TEMP/PadStage37-source-v20.zip" app index.html *.js *.css manifest.json icon.svg
 
       - name: Compilar APK de teste
         run: gradle --no-daemon :app:assembleDebug
@@ -714,15 +798,15 @@ jobs:
       - name: Publicar código-fonte efetivamente compilado
         uses: actions/upload-artifact@v4
         with:
-          name: PadStage37-source-v16
-          path: ${{ runner.temp }}/PadStage37-source-v16.zip
+          name: PadStage37-source-v20
+          path: ${{ runner.temp }}/PadStage37-source-v20.zip
           if-no-files-found: error
           retention-days: 14
 
       - name: Publicar APK debug
         uses: actions/upload-artifact@v4
         with:
-          name: PadStage37-Android-v16-debug
+          name: PadStage37-Android-v20-debug
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
@@ -743,7 +827,7 @@ jobs:
         if: env.KEYSTORE_B64 != '' && env.KEYSTORE_PASSWORD != '' && env.KEY_ALIAS != '' && env.KEY_PASSWORD != ''
         uses: actions/upload-artifact@v4
         with:
-          name: PadStage37-Android-v16-release-assinado
+          name: PadStage37-Android-v20-release-assinado
           path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 30

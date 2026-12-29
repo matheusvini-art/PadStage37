@@ -6,7 +6,9 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.media.AudioDeviceCallback;
+import android.media.AudioAttributes;
 import android.media.AudioDeviceInfo;
+import android.media.AudioFocusRequest;
 import android.media.AudioManager;
 import android.media.midi.MidiDevice;
 import android.media.midi.MidiDeviceInfo;
@@ -15,6 +17,7 @@ import android.media.midi.MidiManager;
 import android.media.midi.MidiOutputPort;
 import android.media.midi.MidiReceiver;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -36,12 +39,14 @@ import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
 import java.io.Closeable;
+import java.io.File;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -59,6 +64,22 @@ public class MainActivity extends Activity implements PadAudioEngine.Listener {
     private WebView web;
     private MidiManager midi;
     private AudioManager audioManager;
+    private AudioFocusRequest audioFocusRequest;
+    private boolean legacyAudioFocusHeld;
+    private final AudioManager.OnAudioFocusChangeListener audioFocusListener = focusChange -> {
+        PadAudioEngine engine = audioEngine;
+        if (engine == null) return;
+        if (focusChange == AudioManager.AUDIOFOCUS_GAIN) {
+            engine.setFocusGain(1.0f);
+        } else if (focusChange == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK) {
+            engine.setFocusGain(0.25f);
+        } else if (focusChange == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) {
+            engine.setFocusGain(0.0f);
+        } else if (focusChange == AudioManager.AUDIOFOCUS_LOSS) {
+            engine.setFocusGain(0.0f);
+            engine.stopAll();
+        }
+    };
     private PadAudioEngine audioEngine;
     private MidiManager.DeviceCallback midiCallback;
     private final Handler ui = new Handler(Looper.getMainLooper());
@@ -179,20 +200,30 @@ public class MainActivity extends Activity implements PadAudioEngine.Listener {
             // user's USB preference so a re-enumerated USB Audio sink can be restored.
             prefs.edit().putInt(PREF_OUTPUT_ID, -1).putBoolean(PREF_PENDING_USB, wasUsb).apply();
             AudioDeviceInfo speaker = findBuiltinSpeaker();
-            if (audioEngine != null && audioEngine.isRunning()) audioEngine.restart(speaker);
+            if (audioEngine != null && audioEngine.isRunning()) {
+                audioEngine.restart(speaker);
+                audioEngine.setMirrorDevice(findSmkUsbAudio());
+            }
             js("window.__audioRouteLost&&__audioRouteLost()");
         } else if (selected >= 0 && selectedDevice != null) {
             if (audioEngine != null && audioEngine.isRunning() && isUsbAudio(selectedDevice))
                 audioEngine.restart(selectedDevice);
             else if (audioEngine != null && audioEngine.isRunning()) audioEngine.setPreferredDevice(selectedDevice);
+            if (audioEngine != null && audioEngine.isRunning())
+                audioEngine.setMirrorDevice(isSmkAudio(selectedDevice) ? findBuiltinSpeaker() : findSmkUsbAudio());
         } else if (selected < 0 && pendingUsb) {
             AudioDeviceInfo reconnected = findUsbAudio();
             if (reconnected != null) {
                 prefs.edit().putInt(PREF_OUTPUT_ID, reconnected.getId())
                         .putBoolean(PREF_SELECTED_USB, true).putBoolean(PREF_PENDING_USB, false).apply();
-                if (audioEngine != null && audioEngine.isRunning()) audioEngine.restart(reconnected);
+                if (audioEngine != null && audioEngine.isRunning()) {
+                    audioEngine.restart(reconnected);
+                    audioEngine.setMirrorDevice(isSmkAudio(reconnected) ? findBuiltinSpeaker() : findSmkUsbAudio());
+                }
                 js("window.__audioUsbReconnected&&__audioUsbReconnected()");
             }
+        } else if (selected < 0 && audioEngine != null && audioEngine.isRunning()) {
+            audioEngine.setMirrorDevice(findSmkUsbAudio());
         }
         announceAudioDevices();
     }
@@ -485,6 +516,24 @@ public class MainActivity extends Activity implements PadAudioEngine.Listener {
         return null;
     }
 
+    /** Only mirror to the SMK-37 when Android exposes an actual USB Audio sink for it. */
+    private AudioDeviceInfo findSmkUsbAudio() {
+        for (AudioDeviceInfo device : outputs()) {
+            if (!device.isSink() || !isUsbAudio(device)) continue;
+            String name = device.getProductName() == null ? "" : device.getProductName().toString().toLowerCase(Locale.ROOT);
+            if (name.contains("smk-37") || name.contains("smk37")
+                    || name.contains("m-vave") || name.contains("mvave") || name.contains("m vave")) return device;
+        }
+        return null;
+    }
+
+    private boolean isSmkAudio(AudioDeviceInfo device) {
+        if (device == null) return false;
+        String name = device.getProductName() == null ? "" : device.getProductName().toString().toLowerCase(Locale.ROOT);
+        return isUsbAudio(device) && (name.contains("smk-37") || name.contains("smk37")
+                || name.contains("m-vave") || name.contains("mvave") || name.contains("m vave"));
+    }
+
     private AudioDeviceInfo findBuiltinSpeaker() {
         for (AudioDeviceInfo device : outputs())
             if (device.isSink() && device.getType() == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER) return device;
@@ -529,6 +578,48 @@ public class MainActivity extends Activity implements PadAudioEngine.Listener {
         return getSharedPreferences(PREFS, MODE_PRIVATE).getInt(PREF_OUTPUT_ID, -1);
     }
 
+    private boolean requestPerformanceAudioFocus() {
+        if (audioManager == null) return false;
+        try {
+            int result;
+            if (Build.VERSION.SDK_INT >= 26) {
+                if (audioFocusRequest == null) {
+                    AudioAttributes attributes = new AudioAttributes.Builder()
+                            .setUsage(AudioAttributes.USAGE_GAME)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                            .build();
+                    audioFocusRequest = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+                            .setAudioAttributes(attributes)
+                            .setAcceptsDelayedFocusGain(false)
+                            .setWillPauseWhenDucked(false)
+                            .setOnAudioFocusChangeListener(audioFocusListener, ui)
+                            .build();
+                }
+                result = audioManager.requestAudioFocus(audioFocusRequest);
+            } else {
+                result = audioManager.requestAudioFocus(audioFocusListener,
+                        AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN);
+                legacyAudioFocusHeld = result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
+            }
+            return result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
+        } catch (RuntimeException error) {
+            onAudioError("Não foi possível obter foco de áudio: " + error.getMessage());
+            return false;
+        }
+    }
+
+    private void abandonPerformanceAudioFocus() {
+        if (audioManager == null) return;
+        try {
+            if (Build.VERSION.SDK_INT >= 26 && audioFocusRequest != null) {
+                audioManager.abandonAudioFocusRequest(audioFocusRequest);
+            } else if (legacyAudioFocusHeld) {
+                audioManager.abandonAudioFocus(audioFocusListener);
+            }
+        } catch (RuntimeException ignored) {}
+        legacyAudioFocusHeld = false;
+    }
+
     private boolean startAudio() {
         SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
         int id = selectedOutputId();
@@ -546,7 +637,13 @@ public class MainActivity extends Activity implements PadAudioEngine.Listener {
                 target = usb;
             }
         }
-        boolean started = audioEngine != null && audioEngine.start(target);
+        if (audioEngine == null || !requestPerformanceAudioFocus()) return false;
+        boolean started = audioEngine.start(target);
+        if (!started) { abandonPerformanceAudioFocus(); return false; }
+        if (started && audioEngine != null) {
+            AudioDeviceInfo smkAudio = findSmkUsbAudio();
+            audioEngine.setMirrorDevice(isSmkAudio(target) ? findBuiltinSpeaker() : smkAudio);
+        }
         return started;
     }
 
@@ -554,6 +651,10 @@ public class MainActivity extends Activity implements PadAudioEngine.Listener {
         AudioDeviceInfo target = id < 0 ? findBuiltinSpeaker() : findOutput(id);
         if (target == null && id >= 0) return false;
         if (audioEngine != null && audioEngine.isRunning() && !audioEngine.setPreferredDevice(target)) return false;
+        if (audioEngine != null && audioEngine.isRunning()) {
+            AudioDeviceInfo smkAudio = findSmkUsbAudio();
+            audioEngine.setMirrorDevice(isSmkAudio(target) ? findBuiltinSpeaker() : smkAudio);
+        }
         getSharedPreferences(PREFS, MODE_PRIVATE).edit()
                 .putInt(PREF_OUTPUT_ID, id)
                 .putBoolean(PREF_SELECTED_USB, id >= 0 && isUsbAudio(target))
@@ -622,6 +723,32 @@ public class MainActivity extends Activity implements PadAudioEngine.Listener {
                 return audioEngine.loadSample(safe, mono, sampleRate);
             } catch (Exception e) {
                 onAudioError("Não foi possível carregar o áudio importado: " + e.getMessage());
+                return false;
+            }
+        }
+        @JavascriptInterface public boolean loadSfzInstrument(String relativePath) {
+            if (audioEngine == null || relativePath == null) return false;
+            try {
+                File root = new File(getFilesDir(), "PadStageInstruments").getCanonicalFile();
+                File selected = new File(root, relativePath).getCanonicalFile();
+                String rootPath = root.getPath() + File.separator;
+                if (!selected.getPath().startsWith(rootPath) || !selected.isFile()) return false;
+                return audioEngine.loadSfz(selected.getPath());
+            } catch (Exception error) {
+                onAudioError("Não foi possível carregar o instrumento SFZ: " + error.getMessage());
+                return false;
+            }
+        }
+        @JavascriptInterface public boolean loadSf2Instrument(String relativePath, int bank, int preset) {
+            if (audioEngine == null || relativePath == null) return false;
+            try {
+                File root = new File(getFilesDir(), "PadStageInstruments").getCanonicalFile();
+                File selected = new File(root, relativePath).getCanonicalFile();
+                String rootPath = root.getPath() + File.separator;
+                if (!selected.getPath().startsWith(rootPath) || !selected.isFile()) return false;
+                return audioEngine.loadSf2(selected.getPath(), bank, preset);
+            } catch (Exception error) {
+                onAudioError("Não foi possível carregar o SoundFont: " + error.getMessage());
                 return false;
             }
         }
@@ -740,6 +867,7 @@ public class MainActivity extends Activity implements PadAudioEngine.Listener {
         if (midi != null && midiCallback != null) midi.unregisterDeviceCallback(midiCallback);
         if (audioManager != null && audioCallback != null) audioManager.unregisterAudioDeviceCallback(audioCallback);
         for (int id : new ArrayList<>(openDevices.keySet())) disconnectMidi(id);
+        abandonPerformanceAudioFocus();
         if (audioEngine != null) audioEngine.close();
         if (web != null) { web.removeJavascriptInterface("Android"); web.destroy(); web = null; }
         super.onDestroy();

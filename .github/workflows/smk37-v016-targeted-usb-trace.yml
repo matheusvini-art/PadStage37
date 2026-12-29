@@ -82,7 +82,7 @@ jobs:
               (
                 cd fm1-emu
                 env -u FM1_USB_SEND -u PADSTAGE_USB_CABLE \
-                  FM1_TPROF="$RUNNER_TEMP/v016-targeted/baseline.prof,1020,1060" \
+                  FM1_TPROF="$RUNNER_TEMP/v016-targeted/baseline.prof,1000,1040" \
                   ./target/release/fm1-live \
                     --fwsc ../upstream-open/sdk/firmware/SMK37-Pro-V16.fwsc \
                     --usb --shot 1300 --lcd-only
@@ -91,7 +91,7 @@ jobs:
               (
                 cd fm1-emu
                 PADSTAGE_USB_CABLE="$cable" \
-                  FM1_TPROF="$RUNNER_TEMP/v016-targeted/cable-$cable.prof,1020,1060" \
+                  FM1_TPROF="$RUNNER_TEMP/v016-targeted/cable-$cable.prof,1000,1040" \
                   ./target/release/fm1-live \
                     --fwsc ../upstream-open/sdk/firmware/SMK37-Pro-V16.fwsc \
                     --usb --shot 1300 --lcd-only

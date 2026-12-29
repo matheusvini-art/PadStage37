@@ -190,3 +190,9 @@ assert.ok(ui.includes("audioChip.setAttribute('aria-label',audioChip.title)"), '
 assert.ok(!ui.includes("message+' · '+audio"), 'Não misturar mensagens de entrada MIDI com estado da saída de áudio.');
 assert.ok(responsive.includes('#drums.grid') && responsive.includes('#keys.grid'), 'Pads de disparo e pads contínuos precisam de grades móveis próprias.');
 assert.ok(responsive.includes('.session-workspace') && responsive.includes('.settings-workspace'), 'Músicas e Ajustes precisam se reorganizar em telas estreitas.');
+
+
+assert.ok(app.includes("Nenhum controlador MIDI conectado"), 'A ausência de teclado deve ser informada como estado MIDI, não de áudio.');
+assert.ok(app.includes("MIDI indisponível neste navegador"), 'Falha de acesso MIDI deve permanecer na área de entrada.');
+assert.ok(!app.includes("áudio ok, sem teclado") && !app.includes("áudio ok, MIDI indisponível"), 'Mensagens de áudio não devem aparecer no cartão MIDI.');
+assert.ok(ui.includes("midiStatusMessage"), 'A mensagem de entrada MIDI precisa ser preservada quando houver falha de áudio.');

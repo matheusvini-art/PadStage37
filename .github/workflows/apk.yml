@@ -548,7 +548,7 @@ jobs:
             node --check "$file"
           done
 
-      - name: Executar quality gates comerciais estáticos
+      - name: Executar quality gates de UX profissional v20
         run: node scripts/quality-gates.mjs
 
       - name: Validar perfis de tela e organização dos assets

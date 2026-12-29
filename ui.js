@@ -196,11 +196,11 @@ const PAGES={
   Ajustes:[cfg,diag]
 };
 const pageMeta={
-  Tocar:['Performance','Controle principal · camadas, K1–K8 e pads.'],
-  Pads:['Pads e disparos','Bancos, timbres contínuos e mapeamento MIDI.'],
-  Mixer:['Mixer de palco','Níveis, efeitos e monitoramento do sinal.'],
-  Músicas:['Repertório','Músicas, sets, anotações e cópias de segurança.'],
-  Ajustes:['Configurações','Som, teclado, diagnóstico e preferências.']
+  Tocar:['Performance','Instrumentos, camadas e controles de palco em um só lugar.'],
+  Pads:['Pads de performance','Dispare sons, organize bancos e configure seus controles MIDI.'],
+  Mixer:['Mixer de palco','Ajuste níveis, monitore o sinal e controle Mute e Solo.'],
+  Músicas:['Repertório','Organize músicas, sets, anotações e cópias de segurança.'],
+  Ajustes:['Preferências','Configure áudio, MIDI, aparência e comportamento do aplicativo.']
 };
 const UI_PREFERENCES_KEY='padstage-ui-preferences';
 const uiPreferences=load(UI_PREFERENCES_KEY)||{};

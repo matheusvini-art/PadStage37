@@ -107,3 +107,29 @@ A inspeção renderizada encontrou excesso de largura causado pelo modelo conten
 O build-fonte foi renderizado em Chromium com os módulos locais carregados. Foram conferidos 320×720, 390×844, 768×1024 e 1280×800, incluindo as cinco páginas. A largura do documento permaneceu igual à largura do viewport em todos os quatro tamanhos testados; os painéis de Tocar empilharam no celular e ficaram lado a lado na tela ampla. A abertura passou a ficar oculta após a animação inicial e a cor escolhida atualizou os tokens de tema.
 
 Esses testes de navegador são uma verificação visual complementar. A homologação final ainda depende do WebView Android em aparelhos físicos, nas duas orientações, com o SMK37 conectado.
+
+
+## Revisão estrutural de UX — v20
+
+Esta revisão foi motivada por problemas de leitura, densidade e separação entre entradas e saídas. O objetivo é facilitar a identificação da função de cada área antes de qualquer ajuste musical.
+
+### Organização das cinco telas
+- **Conexões persistentes:** Entrada MIDI e saída de áudio aparecem em cartões distintos, com estado próprio; ativação de áudio e bloqueio de controles ficam em uma área de ações.
+- **Tocar:** sessão e BPM, teclado virtual, controles K, camadas/faders, pads e ações auxiliares recebem hierarquia e espaçamento próprios.
+- **Pads:** ações Banco, Aprender MIDI e Editar deixam o título e passam para uma barra de ferramentas. Timbre dos pads contínuos ganha rótulo próprio.
+- **Mixer:** canais de volume, Mute/Solo e monitor de saída são apresentados em áreas independentes; cada canal mostra seu percentual atual.
+- **Músicas:** Repertório passa para o início da tela. Andamento, seleção da música, gravação, parada de emergência e ferramentas de palco ficam separados por tarefa.
+- **Ajustes:** teclado, saída/equalização, efeitos, loop, aparência, orientação e ajuda são grupos identificáveis. Campos e arquivos ficam abaixo de seus rótulos, com altura e espaçamento consistentes.
+
+### Regras visuais
+- Escala comum de espaçamento de 6, 10, 14, 18, 24 e 32 px.
+- Cabeçalhos com títulos de leitura normal, descrições curtas e menos texto em caixa alta.
+- Campos com rótulo acima do controle; áreas de arquivo e seletores com largura total.
+- Alvos de toque de pelo menos 40–44 px para ações importantes.
+- Dois níveis de painéis: cartão da página e subpainel da tarefa.
+- Navegação inferior mantém rótulos e ícones legíveis em celular.
+
+### Preservação
+Nenhuma função musical foi removida. Os mesmos elementos e controles são movidos para agrupamentos mais claros, preservando seus IDs e handlers. Não foram alteradas rotinas de áudio, MIDI, samples, gravação, repertório ou persistência. A alteração de leitura do Mixer apenas reflete em texto o valor que os controles já possuem.
+
+A validação inclui a compilação Android, quality gates estáticos e renderização das cinco telas em celular, tablet e desktop. A aprovação visual definitiva ainda requer o teste do WebView em aparelhos físicos.

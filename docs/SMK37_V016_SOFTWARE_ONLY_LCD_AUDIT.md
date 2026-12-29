@@ -246,3 +246,53 @@ O workflow anexou o artefato `smk37-v016-framebuffer-pixel-diff` (artifact ID `1
 Nenhum pacote gráfico experimental foi enviado ao SMK-37 físico. O teclado permanece intocado.
 
 **Próximo passo técnico:** rastrear no binário stock V016 o dispatcher da recepção USB-MIDI/SysEx e identificar um handler existente que encaminhe um payload de host para as rotinas da LCD. Só após encontrar esse caminho será possível construir uma mensagem de imagem fundamentada e reproduzi-la no emulador para observar uma alteração não nula no framebuffer. Não serão inventados comandos gráficos nem feitos testes físicos com bytes desconhecidos.
+
+### 7.11 Enumeração USB exata e jacks MIDI lógicos do stock V016
+
+O workflow `52416284886` executou o pacote oficial `SMK37-Pro-V16.fwsc` no emulador, registrou os descritores USB efetivamente emitidos pelo firmware e validou o parser dos descritores. O artefato `smk37-v016-usb-descriptor-audit` contém o JSON completo.
+
+**Descritor de dispositivo e configuração:**
+- VID:PID observado: `4353:B64B`.
+- Uma configuração USB, `wTotalLength = 357` bytes.
+- Cinco números de interface, todos de classes USB padrão.
+- Interfaces 0 e 3: AudioControl.
+- Interfaces 1 e 2: AudioStreaming, com endpoints isócronos de áudio nos alternate settings ativos.
+- Interface 4: MIDIStreaming, USB MIDI 1.0.
+- Na interface MIDI, o par de endpoints é `0x04 OUT` e `0x84 IN`, ambos bulk e com pacote máximo de 64 bytes.
+
+A interface MIDI anuncia três jacks/cabos lógicos em cada direção, mapeados ao **mesmo par de endpoints bulk**. Os descritores e strings UTF-16 identificam os cabos como:
+1. `SMK-37 Pro-Private` (cabo lógico 0);
+2. `SMK-37 Pro-Master` (cabo lógico 1);
+3. `SMK-37 Pro-MCP` (cabo lógico 2).
+
+Portanto, são três cabos virtuais USB-MIDI dentro de uma interface MIDI, e não três conectores físicos ou três endpoints independentes. O inventário não apresentou uma interface HID ou classe específica de fabricante que pareça ser um canal gráfico separado. Isso restringe a busca a comandos aceitos pelo firmware sobre MIDI/SysEx; não prova que algum comando gráfico privado inexista nesses cabos.
+
+### 7.12 Consulta de identidade isolada por cabo
+
+O workflow `52416585133` e sua repetição `52416946853` enviaram somente a consulta de identidade documentada, uma vez por sessão/cabo lógico, dentro do emulador V016. Nenhum hardware físico foi conectado.
+
+| Cabo lógico | Resposta à consulta de identidade |
+|---|---|
+| 0 — Private | Resposta SysEx recebida; identidade decodificada como `SMK-37 Pro_016` |
+| 1 — Master | Nenhuma resposta de identidade observada nessa sessão |
+| 2 — MCP | Nenhuma resposta de identidade observada nessa sessão |
+
+A ausência de resposta a esta consulta específica nos cabos 1 e 2 não demonstra que eles não aceitem outros comandos. Também não transforma esses cabos em canais gráficos conhecidos.
+
+### 7.13 Bloqueio de comandos de boot e atualização
+
+Há uma divergência pública importante sobre a mensagem chamada *soft key*:
+
+- A especificação m-bootloader documenta `F0 22 24 35 7D F7` como comando para entrar no modo de download/bootloader.
+- A documentação `fm1-to-smk37` diz que esse comando é entendido pelo app/loader Felucca/SLOOP, não pelo app stock, e usa o loader customizado como etapa separada.
+- A wiki de desenvolvimento marca expressamente o comportamento do stock V016 como **disputado** e cita o primeiro cabo “Private” como possível caminho para essa ação.
+
+Por risco de reinicialização em modo de boot/download, o PadStage **não enviará nem testará** essa mensagem em nenhum cabo. O comando de entrada em atualização `F0 22 24 35 7F F7` também permanece bloqueado. Esta investigação usa apenas a consulta de identidade de leitura, no emulador.
+
+Referências para a divergência e o risco:
+- https://github.com/jvitkauskas/m-bootloader/blob/main/docs/SPEC.md
+- https://fm1-dev.github.io/wiki/Open-Questions.html
+- https://github.com/genkigenki/fm1-to-smk37/blob/main/docs/02-update-and-recovery.md
+
+**Conclusão desta etapa:** não apareceu um endpoint USB separado para gráficos. O cabo Private é o único dos três em que a consulta documentada de identidade respondeu na emulação, mas isso ainda não é um receptor de imagem. A investigação seguinte é rastrear, por execução seletiva no emulador, quais instruções do V016 processam essa consulta e se algum caminho existente pode aceitar dados de desenho. Não será inferido nem testado um formato SysEx a partir dos nomes dos cabos.
+

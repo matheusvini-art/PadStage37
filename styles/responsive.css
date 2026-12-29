@@ -1244,3 +1244,97 @@ body[data-page="Pads"] #main-content > .midi-input-settings {
     font-size: 10px;
   }
 }
+
+/* Commercial layout: all repertoire actions remain visible at every width. */
+.repertoire-list > p {
+  display: flex !important;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.repertoire-list > p button:first-child {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+
+.repertoire-list > p button:not(:first-child) {
+  display: inline-flex !important;
+  flex: 1 1 58px;
+  min-width: 42px;
+  justify-content: center;
+}
+
+@media (min-width: 600px) {
+  body[data-page="Mixer"] #mix {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  body[data-page="Mixer"] #mix label input[type="range"] {
+    height: 112px;
+  }
+}
+
+@media (max-width: 599px) {
+  body[data-page="Mixer"] #mix {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+
+  body[data-page="Mixer"] #mix label {
+    min-height: 150px;
+    padding: 12px 8px;
+  }
+
+  body[data-page="Mixer"] #mix label input[type="range"] {
+    height: 88px;
+    min-height: 82px;
+  }
+
+  .sound-settings-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sound-settings-card h2,
+  .sound-settings-card > button {
+    grid-column: 1;
+  }
+
+  .sound-settings-card label {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: stretch;
+    gap: 7px;
+  }
+
+  .orientation-settings-card {
+    width: 100%;
+  }
+}
+
+@media (max-width: 359px) {
+  #drums.grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+
+  #drums .pad {
+    min-height: 92px;
+    aspect-ratio: 1.12;
+  }
+
+  body[data-page="Mixer"] #mix label {
+    min-height: 138px;
+  }
+
+  body[data-page="Mixer"] #mix label input[type="range"] {
+    height: 78px;
+    min-height: 74px;
+  }
+
+  .repertoire-list > p button:not(:first-child) {
+    flex: 1 1 54px;
+    min-width: 40px;
+    padding-inline: 5px;
+  }
+}

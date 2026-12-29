@@ -39,6 +39,10 @@ The RAM program must be linked to the correct SRAM address and its startup must 
 
 PadStageLinkProtocol.java builds and validates the wire messages. MainActivity opens the keyboard's MIDI input port for host-to-device traffic, detects RAM_READY on the MIDI output port, and sends the heartbeat while the session is active. The timer is stopped when Android reports the MIDI device removed or the app is destroyed.
 
+## JieLi / Jellybean integration
+
+See [JELLYBEAN_INTEGRATION.md](jieli/JELLYBEAN_INTEGRATION.md) for the exact receive hook, HELLO start, 10 ms control-task poll, screen-only constraints, and normal P33 factory-reset integration. The adapter source files are in this directory; they are not yet a compiled RAM image.
+
 ## Tests
 
 Run the host-side state-machine tests with:

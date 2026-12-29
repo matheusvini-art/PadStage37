@@ -1,4 +1,4 @@
-name: PadStage 37 - Android APK v19
+name: PadStage 37 - Android APK v20
 on:
   push:
     branches: [main, feature/pro-audio-engine]
@@ -48,6 +48,7 @@ jobs:
   android:
     needs: build-visual-ram
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     steps:
       - name: Baixar o repositório
         uses: actions/checkout@v4
@@ -710,6 +711,17 @@ jobs:
           cp "$RUNNER_TEMP/padstage-native-output.cpp" app/src/main/cpp/native_audio_output.cpp
           cp "$RUNNER_TEMP/padstage-native-engine.cpp" app/src/main/cpp/padstage_audio_engine.cpp
           cp "$RUNNER_TEMP/padstage-native-engine.h" app/src/main/cpp/padstage_audio_engine.h
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          gradle_file = Path("app/build.gradle")
+          source = gradle_file.read_text()
+          source, code_count = re.subn(r"versionCode\s+\d+", "versionCode 20", source, count=1)
+          source, name_count = re.subn(r"versionName\s+['\"][^'\"]+['\"]", "versionName '20.0'", source, count=1)
+          if code_count != 1 or name_count != 1:
+              raise SystemExit("Não foi possível fixar versionCode/versionName 20.")
+          gradle_file.write_text(source)
+          PY
 
       - name: Validar scripts JavaScript
         run: |
@@ -721,8 +733,14 @@ jobs:
       - name: Executar quality gates comerciais estáticos
         run: node scripts/quality-gates.mjs
 
-      - name: Testar atributos do motor de áudio profissional v19
+      - name: Testar atributos do motor de áudio profissional v20
         run: node scripts/audio-engine-professional-tests.mjs
+
+      - name: Validar analisador de latência por loopback
+        run: |
+          set -euo pipefail
+          python3 -m py_compile tools/analyze_audio_loopback.py scripts/test-audio-loopback.py
+          python3 scripts/test-audio-loopback.py
 
       - name: Testar decodificação do protocolo MIDI
         run: node scripts/midi-protocol-tests.mjs
@@ -763,15 +781,15 @@ jobs:
           from pathlib import Path
           import re
           s = Path("app/build.gradle").read_text()
-          if not re.search(r"versionCode\s+19", s):
-              raise SystemExit("versionCode não foi atualizado para 19")
-          if not re.search(r"versionName\s+['\"]19\.0['\"]", s):
-              raise SystemExit("versionName não foi atualizado para 19.0")
+          if not re.search(r"versionCode\s+20", s):
+              raise SystemExit("versionCode não foi atualizado para 20")
+          if not re.search(r"versionName\s+['\"]20\.0['\"]", s):
+              raise SystemExit("versionName não foi atualizado para 20.0")
           if not re.search(r"compileSdk\s+36", s) or not re.search(r"targetSdk\s+36", s):
               raise SystemExit("compileSdk/targetSdk não foram atualizados para API 36")
-          print("Metadados v19 conferidos.")
+          print("Metadados v20 conferidos.")
           PY
-          zip -qr "$RUNNER_TEMP/PadStage37-source-v19.zip" app index.html *.js *.css manifest.json icon.svg
+          zip -qr "$RUNNER_TEMP/PadStage37-source-v20.zip" app index.html *.js *.css manifest.json icon.svg
 
       - name: Compilar APK de teste
         run: gradle --no-daemon :app:assembleDebug
@@ -779,7 +797,7 @@ jobs:
       - name: Publicar código-fonte efetivamente compilado
         uses: actions/upload-artifact@v4
         with:
-          name: PadStage37-source-v19
+          name: PadStage37-source-v20
           path: ${{ runner.temp }}/PadStage37-source-v19.zip
           if-no-files-found: error
           retention-days: 14
@@ -787,7 +805,7 @@ jobs:
       - name: Publicar APK debug
         uses: actions/upload-artifact@v4
         with:
-          name: PadStage37-Android-v19-debug
+          name: PadStage37-Android-v20-debug
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
@@ -808,7 +826,7 @@ jobs:
         if: env.KEYSTORE_B64 != '' && env.KEYSTORE_PASSWORD != '' && env.KEY_ALIAS != '' && env.KEY_PASSWORD != ''
         uses: actions/upload-artifact@v4
         with:
-          name: PadStage37-Android-v19-release-assinado
+          name: PadStage37-Android-v20-release-assinado
           path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 30

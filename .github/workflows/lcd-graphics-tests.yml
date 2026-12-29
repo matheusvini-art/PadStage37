@@ -6,11 +6,13 @@ on:
     paths:
       - 'lcd-graphics.js'
       - 'scripts/lcd-graphics-tests.mjs'
+      - 'scripts/lcd-graphics-roundtrip-tests.mjs'
       - '.github/workflows/lcd-graphics-tests.yml'
   pull_request:
     paths:
       - 'lcd-graphics.js'
       - 'scripts/lcd-graphics-tests.mjs'
+      - 'scripts/lcd-graphics-roundtrip-tests.mjs'
       - '.github/workflows/lcd-graphics-tests.yml'
 jobs:
   rgb565:
@@ -20,7 +22,16 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Test RGB565 conversion and frame chunking
+      - name: Test RGB565 color conversion
         run: node scripts/lcd-graphics-tests.mjs
-
-# Re-run after correcting the exact final chunk expectation.
+      - name: Generate custom 240x240 frame and verify chunk round trips
+        run: node scripts/lcd-graphics-roundtrip-tests.mjs
+      - name: Upload generated test frame and RGB565 bytes
+        uses: actions/upload-artifact@v4
+        with:
+          name: padstage37-lcd-test-frame
+          path: |
+            artifacts/padstage37-lcd-test-card.ppm
+            artifacts/padstage37-lcd-test-card.rgb565
+            artifacts/padstage37-lcd-test-card.json
+          if-no-files-found: error

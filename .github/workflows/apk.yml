@@ -736,7 +736,7 @@ jobs:
           if not re.search(r"versionCode\s+19", s):
               raise SystemExit("versionCode não foi atualizado para 19")
           if not re.search(r"versionName\s+['\"]19\.0['\"]", s):
-              raise SystemExit("versionName não foi atualizado para 18.0")
+              raise SystemExit("versionName não foi atualizado para 19.0")
           if not re.search(r"compileSdk\s+36", s) or not re.search(r"targetSdk\s+36", s):
               raise SystemExit("compileSdk/targetSdk não foram atualizados para API 36")
           print("Metadados v19 conferidos.")

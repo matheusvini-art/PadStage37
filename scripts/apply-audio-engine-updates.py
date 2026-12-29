@@ -254,8 +254,6 @@ new_note = """    void noteOn(int voiceId, int midiNote, float velocity, String 
         return ((deviceId & 0xffffffffL) << 8) | (channel & 0x0f);
     }
 """
-if (! (ROOT)) {}
-
 replace(E, old_note, new_note, "native note engine")
 
 insert_before(E, "    private static final class Sample {", """    private static final class MidiPerformanceConfig {

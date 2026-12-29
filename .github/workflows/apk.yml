@@ -652,7 +652,7 @@ jobs:
       - name: Validar scripts JavaScript
         run: |
           set -euo pipefail
-          for file in app.js bridge.js pro.js plus.js faders.js knobs.js native-audio.js final.js ui.js extra.js runtime.js sw.js; do
+          for file in app.js bridge.js pro.js plus.js faders.js knobs.js native-audio.js final.js ui.js extra.js runtime.js ram-loader-ui.js sw.js; do
             node --check "$file"
           done
 

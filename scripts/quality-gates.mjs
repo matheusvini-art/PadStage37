@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 const required = [
   'index.html', 'app.js', 'bridge.js', 'pro.js', 'plus.js',
   'faders.js', 'knobs.js', 'native-audio.js', 'final.js',
-  'ui.js', 'extra.js', 'runtime.js', 'style.css', 'design.css',
+  'ui.js', 'extra.js', 'runtime.js', 'ram-loader-ui.js', 'style.css', 'design.css',
   'ui.css', 'plus.css', 'manifest.json'
 ];
 for (const file of required) {
@@ -16,9 +16,22 @@ const scripts = [...html.matchAll(/<script\s+src="([^"]+)"/g)].map(m => m[1]);
 const expectedOrder = [
   'bridge.js', 'app.js', 'pro.js', 'plus.js', 'faders.js',
   'knobs.js', 'native-audio.js', 'final.js', 'ui.js',
-  'extra.js', 'runtime.js'
+  'extra.js', 'runtime.js', 'ram-loader-ui.js'
 ];
 assert.deepEqual(scripts, expectedOrder, 'A ordem de inicialização dos scripts mudou; revisar dependências antes de compilar.');
+
+
+const ramLoaderUi = readFileSync('ram-loader-ui.js', 'utf8');
+const ramProtocol = readFileSync('app/src/main/java/com/padstage/app/PadStageRamProtocol.java', 'utf8');
+const ramLoader = readFileSync('app/src/main/java/com/padstage/app/PadStageRamLoader.java', 'utf8');
+assert.ok(html.includes('<script src="ram-loader-ui.js"></script>'), 'Interface do carregador RAM não foi conectada.');
+assert.ok(html.includes('id="ram-load"'), 'Botão para carregar firmware RAM ausente.');
+assert.ok(ramLoaderUi.includes('Android.requestRamLoad()'), 'Ponte JavaScript do carregador RAM ausente.');
+assert.match(activity, /PadStageRamController/, 'Controlador Android do carregador RAM ausente.');
+assert.match(activity, /jellybean37_ram\.bin/, 'Firmware visual não está sendo carregado dos assets.');
+assert.match(ramProtocol, /WRITE_MEMORY\s*=\s*0xFB06/, 'Comando SCSI WRITE_MEMORY ausente.');
+assert.match(ramProtocol, /JUMP_TO_MEMORY\s*=\s*0xFB08/, 'Comando SCSI JUMP_TO_MEMORY ausente.');
+assert.ok(ramLoader.includes('USB_CLASS_MASS_STORAGE'), 'Transporte USB Mass Storage não foi implementado.');
 
 const app = readFileSync('app.js', 'utf8');
 const ui = readFileSync('ui.js', 'utf8');

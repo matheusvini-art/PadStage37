@@ -149,3 +149,8 @@ A estrutura do produto foi reorganizada para reduzir a carga de leitura e deixar
 A escala de espaçamento usa tokens comuns, as descrições estão separadas dos controles e os rótulos dos campos passam a ser elementos visíveis acima das entradas. Os handlers existentes dos controles são preservados; o botão de bloqueio não recebe uma ação substituta durante a reorganização.
 
 A camada responsiva foi consolidada para reduzir regras concorrentes e manter breakpoints explícitos para celulares estreitos/padrão, tablets, desktop, proporções altas e paisagem curta. Os quality gates incluem verificações de agrupamento visual, rótulos, perfis e preservação do handler de bloqueio.
+
+
+### Separação dos estados de sinal
+
+A entrada MIDI e a saída de áudio mantêm estados independentes. O cartão MIDI apresenta somente o estado do controlador e das mensagens recebidas. O cartão de áudio apresenta desligado, ativo ou falha, e o nome de rota disponível fica exposto como descrição acessível. Uma falha de áudio não altera mais o texto da entrada MIDI. Isso evita que a pessoa confunda ausência de controlador com falha de saída de áudio.

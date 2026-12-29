@@ -139,8 +139,10 @@ final class PadStageRamLoader {
         }
         String vendor = new String(inquiry, 8, 8, StandardCharsets.US_ASCII).trim().toUpperCase(Locale.US);
         String product = new String(inquiry, 16, 16, StandardCharsets.US_ASCII).trim().toUpperCase(Locale.US);
-        if (!(vendor.contains("JIELI") || product.startsWith("UBOOT") ||
-                product.startsWith("UDISK") || product.startsWith("DEVICE"))) {
+        /* UDISK/DEVICE alone are generic names and can describe an ordinary
+         * USB drive. Only accept the JieLi vendor or an explicit UBOOT product.
+         * Fail closed before sending the first WRITE_MEMORY command. */
+        if (!(vendor.contains("JIELI") || product.startsWith("UBOOT"))) {
             throw new IOException("O dispositivo USB não se identificou como JieLi UBOOT (vendor=" +
                     vendor + ", product=" + product + "). Nenhum bloco foi gravado.");
         }

@@ -191,7 +191,7 @@ public class MainActivity extends Activity implements PadAudioEngine.Listener {
                 audioEngine.restart(selectedDevice);
             else if (audioEngine != null && audioEngine.isRunning()) audioEngine.setPreferredDevice(selectedDevice);
             if (audioEngine != null && audioEngine.isRunning())
-                audioEngine.setMirrorDevice(isSmkAudio(selectedDevice) ? null : findSmkUsbAudio());
+                audioEngine.setMirrorDevice(isSmkAudio(selectedDevice) ? findBuiltinSpeaker() : findSmkUsbAudio());
         } else if (selected < 0 && pendingUsb) {
             AudioDeviceInfo reconnected = findUsbAudio();
             if (reconnected != null) {
@@ -199,7 +199,7 @@ public class MainActivity extends Activity implements PadAudioEngine.Listener {
                         .putBoolean(PREF_SELECTED_USB, true).putBoolean(PREF_PENDING_USB, false).apply();
                 if (audioEngine != null && audioEngine.isRunning()) {
                     audioEngine.restart(reconnected);
-                    audioEngine.setMirrorDevice(isSmkAudio(reconnected) ? null : findSmkUsbAudio());
+                    audioEngine.setMirrorDevice(isSmkAudio(reconnected) ? findBuiltinSpeaker() : findSmkUsbAudio());
                 }
                 js("window.__audioUsbReconnected&&__audioUsbReconnected()");
             }
@@ -579,7 +579,7 @@ public class MainActivity extends Activity implements PadAudioEngine.Listener {
         boolean started = audioEngine != null && audioEngine.start(target);
         if (started && audioEngine != null) {
             AudioDeviceInfo smkAudio = findSmkUsbAudio();
-            audioEngine.setMirrorDevice(isSmkAudio(target) ? null : smkAudio);
+            audioEngine.setMirrorDevice(isSmkAudio(target) ? findBuiltinSpeaker() : smkAudio);
         }
         return started;
     }

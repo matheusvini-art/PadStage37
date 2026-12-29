@@ -114,6 +114,20 @@ jobs:
                   raise SystemExit(f"Refusing emulator instrumentation: {label}: expected one match, got {count}")
               src = src.replace(old, new)
 
+          # USB string descriptors are optional for enumeration. If one is absent,
+          # record the failure and still continue to SET_CONFIGURATION and MIDI tests.
+          old_error = "            Err(e) => return self.fail(e),\\n"
+          new_error = (
+              "            Err(e) if matches!(step, Step::JackString32 | Step::JackString33 | Step::JackString34) => {\\n"
+              "                eprintln!(\\"PADSTAGE_V016_STRING_ERROR={:?}\\", e);\\n"
+              "                Vec::new()\\n"
+              "            }\\n"
+              "            Err(e) => return self.fail(e),\\n"
+          )
+          if src.count(old_error) != 1:
+              raise SystemExit("Refusing to alter optional string handling: error arm not unique")
+          src = src.replace(old_error, new_error)
+
           usb.write_text(src)
           print("Temporary emulator-only MIDI string and cable instrumentation installed.")
           PY

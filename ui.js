@@ -329,17 +329,22 @@ open=i=>{
 };
 decoratePads();refreshKnobs();
 
+let midiStatusMessage='Aguardando controlador MIDI';
+$('status').textContent=midiStatusMessage;
 $('status').dataset.state='info';
 const midiStatusBase=window.__midiStatus;
 window.__midiStatus=message=>{
   midiStatusBase?.(message);
-  $('status').textContent=message;
-  $('status').dataset.state=/conectado/i.test(message)?'connected':/falha|erro|não foi possível/i.test(message)?'error':'info';
+  midiStatusMessage=String(message||'Aguardando controlador MIDI');
+  $('status').textContent=midiStatusMessage;
+  $('status').dataset.state=/conectado/i.test(midiStatusMessage)?'connected':/falha|erro|não foi possível|indisponível/i.test(midiStatusMessage)?'error':'info';
 };
 const audioErrorBase=window.__audioError;
 window.__audioError=message=>{
   audioErrorBase?.(message);
   audioErrorMessage=String(message||'Não foi possível iniciar o áudio.');
+  $('status').textContent=midiStatusMessage;
+  $('status').dataset.state=/conectado/i.test(midiStatusMessage)?'connected':/indisponível/i.test(midiStatusMessage)?'error':'info';
   refreshAudioState();
 };
 // Performance actions are grouped by task in the console.

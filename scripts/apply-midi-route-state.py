@@ -185,4 +185,24 @@ if disconnect_new not in source:
     source = source.replace(disconnect_old, disconnect_new, 1)
 
 ACTIVITY.write_text(source, encoding="utf-8")
-print("MIDI route-state protection applied.")
+
+ENGINE = ROOT / "app/src/main/java/com/padstage/app/PadAudioEngine.java"
+engine_source = ENGINE.read_text(encoding="utf-8")
+stop_old = """        voices.clear();
+        commands.clear();
+    }"""
+stop_new = """        voices.clear();
+        commands.clear();
+        synchronized (midiStateLock) {
+            midiHeldVoices.clear();
+            midiSustainedVoices.clear();
+            midiSustainChannels.clear();
+        }
+    }"""
+if stop_new not in engine_source:
+    if engine_source.count(stop_old) != 1:
+        raise SystemExit("AudioTrack stop cleanup anchor not found exactly once.")
+    engine_source = engine_source.replace(stop_old, stop_new, 1)
+ENGINE.write_text(engine_source, encoding="utf-8")
+
+print("MIDI route-state protection and AudioTrack restart cleanup applied.")

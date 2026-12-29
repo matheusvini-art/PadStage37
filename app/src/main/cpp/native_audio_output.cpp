@@ -9,6 +9,8 @@
 #include <memory>
 #include <mutex>
 #include <string>
+#include <limits>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -92,6 +94,7 @@ public:
     }
     int bufferFrames() const {auto s=getStream();return s?s->getBufferSizeInFrames():0;}
     int burstFrames() const {auto s=getStream();return s?s->getFramesPerBurst():0;}
+    int bufferCapacityFrames() const {auto s=getStream();return s?s->getBufferCapacityInFrames():0;}
 private:
     std::shared_ptr<oboe::AudioStream> getStream() const {
         std::lock_guard<std::mutex> lock(streamMutex_);

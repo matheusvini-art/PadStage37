@@ -133,3 +133,19 @@ Esta revisão foi motivada por problemas de leitura, densidade e separação ent
 Nenhuma função musical foi removida. Os mesmos elementos e controles são movidos para agrupamentos mais claros, preservando seus IDs e handlers. Não foram alteradas rotinas de áudio, MIDI, samples, gravação, repertório ou persistência. A alteração de leitura do Mixer apenas reflete em texto o valor que os controles já possuem.
 
 A validação inclui a compilação Android, quality gates estáticos e renderização das cinco telas em celular, tablet e desktop. A aprovação visual definitiva ainda requer o teste do WebView em aparelhos físicos.
+
+
+## Consolidação e revisão final da experiência v20
+
+A estrutura do produto foi reorganizada para reduzir a carga de leitura e deixar explícito o caminho do sinal:
+
+- **Conexão:** o cartão de entrada MIDI mostra o controlador e seu estado; o cartão de saída apresenta o estado do áudio e o seletor de rota disponível; ativação e bloqueio ficam juntos nas ações do sistema.
+- **Tocar:** cabeçalho da sessão, teclado, oito controles K, faders e pads são separados por nível de importância.
+- **Pads:** banco, aprendizado MIDI e edição ficam numa barra própria; timbre contínuo tem rótulo independente.
+- **Mixer:** canais e percentuais, comandos Mute/Solo e medidor de saída são agrupados em blocos independentes.
+- **Músicas:** repertório, andamento, música atual, gravação, parada de emergência, loop, navegação e backup recebem painéis separados.
+- **Ajustes:** teclado, saída/equalização, efeitos, loop, aparência, tela, orientação e suporte têm agrupamentos com rótulos próprios.
+
+A escala de espaçamento usa tokens comuns, as descrições estão separadas dos controles e os rótulos dos campos passam a ser elementos visíveis acima das entradas. Os handlers existentes dos controles são preservados; o botão de bloqueio não recebe uma ação substituta durante a reorganização.
+
+A camada responsiva foi consolidada para reduzir regras concorrentes e manter breakpoints explícitos para celulares estreitos/padrão, tablets, desktop, proporções altas e paisagem curta. Os quality gates incluem verificações de agrupamento visual, rótulos, perfis e preservação do handler de bloqueio.

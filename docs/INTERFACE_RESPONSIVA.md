@@ -90,3 +90,20 @@ Esta etapa entrega cinco melhorias estritamente visuais. Não foram criados novo
 5. **Identidade de marca:** novo desenho coordenado do ícone PWA/Android, monograma no cabeçalho, tela de abertura e cores do manifesto.
 
 As variações Estúdio/Compacto são automáticas por dimensão e capacidade de entrada. O perfil Palco usa somente a classe visual já definida pela função de palco. Nenhuma função musical ou lógica de áudio/MIDI foi modificada.
+
+
+## Correções da auditoria visual — v19
+
+A inspeção renderizada encontrou excesso de largura causado pelo modelo content-box, uma composição de duas colunas estreita no celular e uma abertura sem posicionamento de sobreposição. As correções aplicadas foram:
+
+1. Reset global de `box-sizing: border-box`, remoção da margem padrão do navegador e largura máxima coerente para o conteúdo.
+2. No perfil de celular, faders e pads da tela **Tocar** passam a ocupar linhas separadas, com largura limitada ao painel. Tablet e desktop preservam adaptação por viewport.
+3. A tela de abertura volta a ser uma camada fixa, centralizada, não interativa e com encerramento visual automático; respeita movimento reduzido.
+4. Rótulos, controles K, pads e navegação receberam limites tipográficos mínimos para evitar compressão excessiva nos aparelhos estreitos.
+5. Os tokens principais de âmbar acompanham a cor de tema que já existia no seletor. A regra fixa que forçava duas colunas na tela Tocar foi removida; os breakpoints ficam centralizados em `styles/responsive.css`.
+
+### Verificação visual em navegador
+
+O build-fonte foi renderizado em Chromium com os módulos locais carregados. Foram conferidos 320×720, 390×844, 768×1024 e 1280×800, incluindo as cinco páginas. A largura do documento permaneceu igual à largura do viewport em todos os quatro tamanhos testados; os painéis de Tocar empilharam no celular e ficaram lado a lado na tela ampla. A abertura passou a ficar oculta após a animação inicial e a cor escolhida atualizou os tokens de tema.
+
+Esses testes de navegador são uma verificação visual complementar. A homologação final ainda depende do WebView Android em aparelhos físicos, nas duas orientações, com o SMK37 conectado.

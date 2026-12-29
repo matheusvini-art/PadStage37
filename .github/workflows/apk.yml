@@ -669,9 +669,10 @@ jobs:
       - name: Aplicar motor de áudio profissional e MIDI nativo v18
         run: |
           set -euo pipefail
-          python3 -m py_compile scripts/apply-audio-engine-updates.py scripts/apply-midi-route-state.py
+          python3 -m py_compile scripts/apply-audio-engine-updates.py
           python3 scripts/apply-audio-engine-updates.py
-          python3 scripts/apply-midi-route-state.py
+          # The v20 MainActivity and native C++ event path replace the v18
+          # Java route-state patch; do not run that obsolete insertion script.
           gzip -dc scripts/apply-audio-engine-v18.py.gz > "$RUNNER_TEMP/apply-audio-engine-v18.py"
           python3 -m py_compile "$RUNNER_TEMP/apply-audio-engine-v18.py"
           python3 "$RUNNER_TEMP/apply-audio-engine-v18.py"

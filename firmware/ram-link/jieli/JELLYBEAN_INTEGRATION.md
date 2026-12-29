@@ -86,8 +86,7 @@ Android also stops its local timer when MidiManager reports that the SMK MIDI de
 
 1. Wait for the current LCD SPI1 transfer to finish and deassert LCD CS.
 2. Halt Core 1 and stop ALNK0 audio DMA, SPI2 matrix-scan DMA and Timer 5.
-3. Halt Core 1 and stop ALNK0 audio DMA, SPI2 matrix-scan DMA and Timer 5.
-4. Request the documented P33 software reset by setting POWER-register bit 4 at `0x10000`.
+3. Request the documented P33 software reset by setting POWER-register bit 4 at `0x10000`.
 5. Do not write `usb_update_mode` to retained SRAM. That string is the separate handoff used to enter MaskROM/UBOOT download mode.
 
 The P33 reset bit and the retained `usb_update_mode` handoff are separate mechanisms in the published AC791N boot-chain specification. The reset routine uses the P33 bit-4 operation directly and leaves the rest of retained RAM alone. The stock-return outcome still requires a physical Pro V016 test: the spec confirms the reset primitive, but it does not provide an end-to-end test of this exact PadStage37 RAM image returning to the unchanged stock screen.

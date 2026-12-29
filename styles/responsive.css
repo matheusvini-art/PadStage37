@@ -1031,11 +1031,18 @@ dialog select {
   #start {
     grid-column: 2;
     grid-row: 2 / 4;
-    min-width: 84px;
+    min-width: 76px;
+    padding-inline: 6px;
+    font-size: 9px;
   }
 
   #lock {
-    display: none;
+    display: inline-flex;
+    grid-column: 3;
+    grid-row: 2 / 4;
+    min-width: 52px;
+    padding-inline: 4px;
+    font-size: 9px;
   }
 
   .performance-deck {

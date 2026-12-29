@@ -24,6 +24,7 @@ assert.deepEqual(scripts, expectedOrder, 'A ordem de inicialização dos scripts
 const ramLoaderUi = readFileSync('ram-loader-ui.js', 'utf8');
 const ramProtocol = readFileSync('app/src/main/java/com/padstage/app/PadStageRamProtocol.java', 'utf8');
 const ramLoader = readFileSync('app/src/main/java/com/padstage/app/PadStageRamLoader.java', 'utf8');
+const activity = readFileSync('app/src/main/java/com/padstage/app/MainActivity.java', 'utf8');
 assert.ok(html.includes('<script src="ram-loader-ui.js"></script>'), 'Interface do carregador RAM não foi conectada.');
 assert.ok(html.includes('id="ram-load"'), 'Botão para carregar firmware RAM ausente.');
 assert.ok(ramLoaderUi.includes('Android.requestRamLoad()'), 'Ponte JavaScript do carregador RAM ausente.');
@@ -36,7 +37,6 @@ assert.ok(ramLoader.includes('USB_CLASS_MASS_STORAGE'), 'Transporte USB Mass Sto
 const app = readFileSync('app.js', 'utf8');
 const ui = readFileSync('ui.js', 'utf8');
 const extra = readFileSync('extra.js', 'utf8');
-const activity = readFileSync('app/src/main/java/com/padstage/app/MainActivity.java', 'utf8');
 const enginePath = 'app/src/main/java/com/padstage/app/PadAudioEngine.java';
 assert.ok(existsSync(enginePath), 'Motor Android de áudio ausente.');
 const engine = readFileSync(enginePath, 'utf8');

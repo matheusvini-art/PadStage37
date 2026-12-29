@@ -110,6 +110,13 @@ for (const selector of [
 }
 assert.ok(responsive.includes('.drum-pad-card h2 button:first-of-type'), 'Ações do banco de pads sem regra de quebra responsiva.');
 
+assert.ok(css.includes('--ps-accent: #f2b451'), 'Identidade grafite/âmbar do produto foi alterada.');
+assert.ok(css.includes('knob-bank:before'), 'Hierarquia dos controles K1–K8 ausente.');
+assert.ok(css.includes('body[data-page="Mixer"] #mix label input[type="range"]'), 'Faders do mixer sem orientação vertical.');
+assert.ok(responsive.includes('.repertoire-list > p button:not(:first-child)') && responsive.includes('display: inline-flex !important'), 'Ações do repertório devem continuar visíveis em telas estreitas.');
+assert.ok(css.includes('.repertoire-card .repertoire-search') && css.includes('.sound-settings-card'), 'Cartões de repertório e configurações sem identidade visual.');
+
+
 const sw = readFileSync('sw.js','utf8');
 assert.ok(sw.includes("const C='padstage-v10'"), 'Cache offline não foi versionado para a nova composição.');
 assert.ok(sw.includes("'manifest.json'"), 'Manifesto PWA não está incluído no cache offline.');

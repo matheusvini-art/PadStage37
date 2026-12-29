@@ -81,7 +81,7 @@ assert.ok(nativeEngine.includes('class EventQueue'), 'Fila MIDI nativa pré-aloc
 assert.ok(nativeEngine.includes('kMaxVoices = 96') || nativeHeader.includes('kMaxVoices = 96'), 'Pool fixo de 96 vozes ausente.');
 assert.ok(nativeEngine.includes('void AudioEngine::render(float* out,int frames)'), 'Renderizador nativo C++ ausente.');
 assert.ok(nativeEngine.includes('sfizz_render_block'), 'Sampler SFZ não é renderizado pelo núcleo C++.');
-assert.ok(nativeEngine.includes('fluid_synth_write_float'), 'Sampler SF2/SF3 não é renderizado pelo núcleo C++.');
+assert.ok(nativeEngine.includes('fluid_synth_write_float'), 'Sampler SF2 não é renderizado pelo núcleo C++.');
 assert.ok(nativeEngine.includes('sfizz_load_file') && nativeEngine.includes('fluid_synth_sfload'), 'Loaders SFZ/SF2 ausentes.');
 assert.ok(nativeEngine.includes('pendingSampler') && nativeEngine.includes('maybeSwapSampler'), 'Troca de instrumentos fora do callback não está isolada.');
 assert.ok(nativeEngine.includes('compressorEnvelope') && nativeEngine.includes('limiterGain'), 'Compressor/limiter nativo ausente.');

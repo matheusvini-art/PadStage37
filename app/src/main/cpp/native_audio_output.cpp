@@ -381,6 +381,31 @@ extern "C" JNIEXPORT jfloat JNICALL
 Java_com_padstage_app_NativeAudioOutput_nativeMeterPeak(JNIEnv*,jclass) {
     auto* e=getEngine();return e?e->meterPeak():0.0f;
 }
+
+extern "C" JNIEXPORT jint JNICALL
+Java_com_padstage_app_NativeAudioOutput_nativeRoutedDeviceId(JNIEnv*,jclass) {
+    auto output=getMain();return output?output->deviceId():-1;
+}
+extern "C" JNIEXPORT jint JNICALL
+Java_com_padstage_app_NativeAudioOutput_nativeMirrorDeviceId(JNIEnv*,jclass) {
+    auto output=getMirror();return output?output->deviceId():-1;
+}
+extern "C" JNIEXPORT jint JNICALL
+Java_com_padstage_app_NativeAudioOutput_nativeXRunCount(JNIEnv*,jclass,jboolean mirror) {
+    auto output=mirror==JNI_TRUE?getMirror():getMain();return output?output->xRuns():-1;
+}
+extern "C" JNIEXPORT jint JNICALL
+Java_com_padstage_app_NativeAudioOutput_nativeBufferFrames(JNIEnv*,jclass,jboolean mirror) {
+    auto output=mirror==JNI_TRUE?getMirror():getMain();return output?output->bufferFrames():0;
+}
+extern "C" JNIEXPORT jint JNICALL
+Java_com_padstage_app_NativeAudioOutput_nativeBufferCapacityFrames(JNIEnv*,jclass,jboolean mirror) {
+    auto output=mirror==JNI_TRUE?getMirror():getMain();return output?output->bufferCapacityFrames():0;
+}
+extern "C" JNIEXPORT jint JNICALL
+Java_com_padstage_app_NativeAudioOutput_nativeBurstFrames(JNIEnv*,jclass,jboolean mirror) {
+    auto output=mirror==JNI_TRUE?getMirror():getMain();return output?output->burstFrames():0;
+}
 extern "C" JNIEXPORT jstring JNICALL
 Java_com_padstage_app_NativeAudioOutput_nativeStats(JNIEnv* env,jclass) {
     auto* e=getEngine();if(!e)return env->NewStringUTF("{}");

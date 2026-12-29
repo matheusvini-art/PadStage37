@@ -181,3 +181,12 @@ assert.ok(ui.includes('connection-midi') && ui.includes('connection-audio'), 'En
 assert.ok(!ui.includes("$('lock').onclick ="), 'O redesign não deve sobrescrever a ação original de bloqueio.');
 assert.ok(responsive.includes('min-width: 360px') && responsive.includes('min-width: 600px') && responsive.includes('min-width: 840px'), 'Os perfis de largura precisam cobrir telefone, tablet e desktop.');
 assert.ok(responsive.includes('max-aspect-ratio') && responsive.includes('orientation: landscape'), 'Os perfis por proporção e orientação estão incompletos.');
+
+
+/* Signal-path separation: the MIDI input status must never absorb audio state. */
+assert.ok(ui.includes("$('status').textContent=message;"), 'O estado da entrada MIDI precisa exibir apenas a mensagem MIDI.');
+assert.ok(ui.includes("audioChip.dataset.state='error'"), 'Falhas de áudio devem aparecer no indicador de saída.');
+assert.ok(ui.includes("audioChip.setAttribute('aria-label',audioChip.title)"), 'O estado/rota de áudio precisa ser acessível.');
+assert.ok(!ui.includes("message+' · '+audio"), 'Não misturar mensagens de entrada MIDI com estado da saída de áudio.');
+assert.ok(responsive.includes('#drums.grid') && responsive.includes('#keys.grid'), 'Pads de disparo e pads contínuos precisam de grades móveis próprias.');
+assert.ok(responsive.includes('.session-workspace') && responsive.includes('.settings-workspace'), 'Músicas e Ajustes precisam se reorganizar em telas estreitas.');

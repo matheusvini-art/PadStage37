@@ -60,6 +60,8 @@ assert.match(engine, /midiSustain\(int deviceId, int channel, boolean enabled\)/
 assert.match(engine, /void releaseMidiDevice\(int deviceId\)/, 'Liberação MIDI por dispositivo ausente.');
 assert.match(activity, /dispatchMidiMessage\(info.getId\(\), status, d1, d2\)/, 'Eventos MIDI não passam pelo roteador nativo.');
 assert.ok(activity.includes('setMidiLearnPending(boolean pending)'), 'MIDI Learn nativo não está conectado.');
+assert.ok(activity.includes('nativeMidiNoteRoutes') && activity.includes('javascriptMidiNoteRoutes'), 'Rastreamento da rota Note On/Off ausente.');
+assert.ok(activity.includes('consumeMidiRoute(') && activity.includes('clearMidiRouteCounts(id)'), 'Liberação de notas na rota correspondente/desconexão ausente.');
 assert.ok(activity.includes('audioEngine.pitchBend((bend14 / 8192f) * 2f)'), 'Pitch bend não chega diretamente ao motor.');
 assert.ok(activity.includes('audioEngine.aftertouch(note / 127f)'), 'Channel aftertouch não chega diretamente ao motor.');
 assert.ok(activity.includes('audioEngine.polyAftertouch(note, value / 127f)'), 'Polyphonic aftertouch não chega diretamente ao motor.');

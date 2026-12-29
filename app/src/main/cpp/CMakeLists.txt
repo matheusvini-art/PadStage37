@@ -33,7 +33,7 @@ foreach(option_name
     enable-network enable-oss enable-dsound enable-wasapi enable-waveout
     enable-portaudio enable-pulseaudio enable-pipewire enable-readline
     enable-sdl3 enable-systemd enable-openmp enable-native-dls enable-signalsmith)
-    set(\${option_name} OFF CACHE BOOL "" FORCE)
+    set(${option_name} OFF CACHE BOOL "" FORCE)
 endforeach()
 FetchContent_Declare(fluidsynth
     GIT_REPOSITORY https://github.com/FluidSynth/fluidsynth.git

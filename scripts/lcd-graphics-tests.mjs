@@ -16,7 +16,7 @@ assert.equal(frame[1], 0x00);
 const chunks = G.splitFrame(frame, 256);
 assert.equal(chunks.length, 225);
 assert.equal(chunks[0].bytes.length, 512);
-assert.equal(chunks.at(-1).pixelCount, 160);
+assert.equal(chunks.at(-1).pixelCount, 256);
 assert.equal(chunks.reduce((n,c)=>n+c.pixelCount,0), G.PIXELS);
 assert.equal(G.stats(frame).chunkCount, 225);
 assert.throws(() => G.rgbaToRgb565(new Uint8Array(4)), /240×240/);

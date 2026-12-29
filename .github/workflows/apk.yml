@@ -112,6 +112,12 @@ jobs:
           cp manifest.json "$RUNNER_TEMP/padstage-manifest.json"
           cp app/src/main/res/drawable/icon.xml "$RUNNER_TEMP/padstage-android-icon.xml"
           cp app/src/main/java/com/padstage/app/MainActivity.java "$RUNNER_TEMP/padstage-mainactivity.java"
+          cp app/src/main/java/com/padstage/app/PadAudioEngine.java "$RUNNER_TEMP/padstage-audio-engine.java"
+          cp app/src/main/java/com/padstage/app/NativeAudioOutput.java "$RUNNER_TEMP/padstage-native-audio-output.java"
+          cp app/src/main/cpp/CMakeLists.txt "$RUNNER_TEMP/padstage-audio-cmake.txt"
+          cp app/src/main/cpp/native_audio_output.cpp "$RUNNER_TEMP/padstage-native-output.cpp"
+          cp app/src/main/cpp/padstage_audio_engine.cpp "$RUNNER_TEMP/padstage-native-engine.cpp"
+          cp app/src/main/cpp/padstage_audio_engine.h "$RUNNER_TEMP/padstage-native-engine.h"
           cp app/src/main/java/com/padstage/app/PadStageLinkProtocol.java "$RUNNER_TEMP/padstage-link-protocol.java"
           cp app/src/main/java/com/padstage/app/PadStageRamProtocol.java "$RUNNER_TEMP/padstage-ram-protocol.java"
           cp app/src/main/java/com/padstage/app/PadStageRamLoader.java "$RUNNER_TEMP/padstage-ram-loader.java"
@@ -132,6 +138,13 @@ jobs:
           cp "$RUNNER_TEMP/padstage-manifest.json" manifest.json
           cp "$RUNNER_TEMP/padstage-android-icon.xml" app/src/main/res/drawable/icon.xml
           cp "$RUNNER_TEMP/padstage-mainactivity.java" app/src/main/java/com/padstage/app/MainActivity.java
+          cp "$RUNNER_TEMP/padstage-audio-engine.java" app/src/main/java/com/padstage/app/PadAudioEngine.java
+          cp "$RUNNER_TEMP/padstage-native-audio-output.java" app/src/main/java/com/padstage/app/NativeAudioOutput.java
+          mkdir -p app/src/main/cpp app/src/main/java/com/padstage/app
+          cp "$RUNNER_TEMP/padstage-audio-cmake.txt" app/src/main/cpp/CMakeLists.txt
+          cp "$RUNNER_TEMP/padstage-native-output.cpp" app/src/main/cpp/native_audio_output.cpp
+          cp "$RUNNER_TEMP/padstage-native-engine.cpp" app/src/main/cpp/padstage_audio_engine.cpp
+          cp "$RUNNER_TEMP/padstage-native-engine.h" app/src/main/cpp/padstage_audio_engine.h
           cp "$RUNNER_TEMP/padstage-link-protocol.java" app/src/main/java/com/padstage/app/PadStageLinkProtocol.java
           cp "$RUNNER_TEMP/padstage-ram-protocol.java" app/src/main/java/com/padstage/app/PadStageRamProtocol.java
           cp "$RUNNER_TEMP/padstage-ram-loader.java" app/src/main/java/com/padstage/app/PadStageRamLoader.java

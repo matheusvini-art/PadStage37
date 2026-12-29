@@ -35,7 +35,7 @@ public:
     bool enqueueMidiPolyPressure(int device, int channel, int note, float pressure);
     bool enqueueDeviceRelease(int device);
 
-    bool enqueueVoice(int voiceId, int note, float velocity, int timbre,
+    bool enqueueVoice(int voiceId, int note, float velocity, int timbre, int layer,
                       float brightness, float attack, float gain, float pan);
     bool enqueueVoiceOff(int voiceId, float releaseSeconds);
     bool enqueuePad(int sound, float pitch, float velocity, float volume, float pan,

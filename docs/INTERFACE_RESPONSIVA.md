@@ -154,3 +154,6 @@ A camada responsiva foi consolidada para reduzir regras concorrentes e manter br
 ### Separação dos estados de sinal
 
 A entrada MIDI e a saída de áudio mantêm estados independentes. O cartão MIDI apresenta somente o estado do controlador e das mensagens recebidas. O cartão de áudio apresenta desligado, ativo ou falha, e o nome de rota disponível fica exposto como descrição acessível. Uma falha de áudio não altera mais o texto da entrada MIDI. Isso evita que a pessoa confunda ausência de controlador com falha de saída de áudio.
+
+
+A publicação dos estados Web MIDI também foi alinhada ao cartão de entrada: a ausência de teclado é descrita como “Nenhum controlador MIDI conectado” e uma falha de acesso é descrita como “MIDI indisponível neste navegador”. As mensagens de erro/estado do áudio não substituem mais esse texto; aparecem exclusivamente no indicador de saída.

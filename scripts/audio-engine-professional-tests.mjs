@@ -30,7 +30,7 @@ for (const [label, marker] of [
   ['per-channel RPN pitch range', 'rpnMsb'],
   ['pitch bend reaches oscillator', 'channel->bend'],
   ['mod wheel vibrato', 'modulation * 0.22f'],
-  ['channel pressure gain', 'channel->pressure'],
+  ['channel pressure gain', 'cs->pressure'],
   ['per-channel reverb send', 'channelReverb'],
   ['per-channel chorus send', 'channelChorus'],
   ['custom sample memory cap', 'kMaxSampleBytes'],

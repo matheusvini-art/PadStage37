@@ -13,7 +13,7 @@ for (const [label, marker] of [
   ['96 voice pool', 'kMaxVoices = 96'],
   ['native C++ renderer', 'void AudioEngine::render(float* out,int frames)'],
   ['SFZ sampler', 'sfizz_render_block'],
-  ['SF2/SF3 sampler', 'fluid_synth_write_float'],
+  ['SF2 sampler', 'fluid_synth_write_float'],
   ['SFZ file loading', 'sfizz_load_file'],
   ['SoundFont loading', 'fluid_synth_sfload'],
   ['velocity zones', 'minVelocity'],

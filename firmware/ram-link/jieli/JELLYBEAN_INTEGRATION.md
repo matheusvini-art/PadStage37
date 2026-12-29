@@ -72,14 +72,14 @@ Do not enable the Jellybean audio/DAC engine for this screen-only target. The ph
 
 ## Connect the supplied pro.c animation
 
-The user-supplied renderer is designed around `screen_blit(x,y,w,h,pixels,count)`, native RGB565 pixels and 240x16 bands. Add that `pro.c` source to the RAM target and add `pro_screen_blit_adapter.c` from this repository. The adapter validates each band, byte-swaps into an aligned 240x16 DMA buffer, then calls Jellybean's `st7789_set_window()` and `st7789_write_pixels()`. It does not allocate memory dynamically.
+The supplied five-theme renderer is now included as `pro_animation.c` with its interface in `pro_animation.h`. It uses `screen_blit(x,y,w,h,pixels,count)`, native RGB565 pixels and 240x16 bands. Add `pro_animation.c` and `pro_screen_blit_adapter.c` from this repository to the RAM target. The adapter validates each band, byte-swaps into an aligned 240x16 DMA buffer, then calls Jellybean's `st7789_set_window()` and `st7789_write_pixels()`. It does not allocate memory dynamically.
 
 In the screen-only `gui_task()` branch:
 
 1. Do not call LVGL `hal_display_init()` or the original `app_init()` mixer/synth UI. The panel has already been initialized by `st7789_init()` in the MCU startup.
-2. Initialize the renderer with `viz_init()`, start the session with `ps37_ram_link_start()`, then draw the 60-frame startup sequence using `viz_intro(frame)`.
-3. While showing the intro, continue calling `mcu_usb_poll()` and `ps37_ram_link_poll()` so the READY messages are delivered and the startup watchdog stays serviced.
-4. In the main control loop, call `mcu_usb_poll()`, `ps37_ram_link_poll()`, and `hal_input_poll()`; call `viz_frame(theme)` at the chosen animation frame rate (target 30 FPS, not every 10 ms task tick).
+2. Call `viz_init()`, then `ps37_ram_link_start()`, then draw the 60-frame startup sequence with `viz_intro(frame)`.
+3. While showing the intro, continue calling `mcu_usb_poll()` and `ps37_ram_link_poll()` so READY messages are delivered and the startup watchdog stays serviced.
+4. In the main control loop, call `mcu_usb_poll()`, `ps37_ram_link_poll()`, and `hal_input_poll()`; call `viz_frame(PADSTAGE37_THEME_PADS)` at the chosen animation frame rate (target 30 FPS, not every 10 ms task tick).
 
 In `mcu_midi_process_rx_packet()`, inside the incoming USB-MIDI Note Off / Note On cases, call `viz_note(note, 0)` for Note Off and `viz_note(note, velocity != 0)` for Note On. The renderer's note callback only updates small per-note state; it is safe to keep the drawing itself in the GUI/control task. In a `PADSTAGE37_SCREEN_ONLY` build, do not enqueue those note events to `hal_synth_midi_event_from_isr()`.
 

@@ -12,8 +12,8 @@ import json
 from pathlib import Path
 import re
 
-PC_RE = re.compile(r"(?<![0-9A-Za-z])(?:0x)?([0-9a-fA-F]{6,8}):(?:\\s|$)")
-CALL_RE = re.compile(r":\\s*([0-9a-fA-F]{6,8})\\s*>")
+PC_RE = re.compile(r"(?<![0-9A-Za-z])(?:0x)?([0-9a-fA-F]{6,8}):(?:\s|$)")
+CALL_RE = re.compile(r":\s*([0-9a-fA-F]{6,8})\s*>")
 
 USB_PCS = (
     0x020077AA, 0x020078E4, 0x02007D18, 0x02008D0C, 0x02008DE8,
@@ -36,7 +36,7 @@ def parse_disassembly(path: Path):
         if not match:
             continue
         pc = int(match.group(1), 16)
-        asm = line.split("\\t")[-1].strip().lower()
+        asm = line.split("\t")[-1].strip().lower()
         by_pc[pc] = asm
         if asm.startswith("call "):
             target = CALL_RE.search(asm)
@@ -53,8 +53,8 @@ def parse_disassembly(path: Path):
         if asm.startswith("call "): return "call"
         if asm.startswith(("if ", "goto ", "jz", "jnz", "ifs", "ifns")): return "branch"
         if "[" in asm and "]" in asm:
-            if re.match(r"\\[[^]]+\\]\\s*=", asm): return "memory-write"
-            if re.search(r"=\\s*\\[", asm): return "memory-read"
+            if re.match(r"\[[^]]+\]\s*=", asm): return "memory-write"
+            if re.search(r"=\s*\[", asm): return "memory-read"
             return "memory-op"
         if asm.startswith(("push", "pop", "rts", "reti", "rti")): return "stack/control"
         return "compute"
@@ -120,7 +120,7 @@ def main():
     parser.add_argument("--top", type=int, default=30)
     args = parser.parse_args()
     data = summarize(args.disassembly,args.profile_dir,args.top)
-    rendered = json.dumps(data,indent=2) + "\\n"
+    rendered = json.dumps(data,indent=2) + "\n"
     args.output.write_text(rendered)
     print(rendered,end="")
 

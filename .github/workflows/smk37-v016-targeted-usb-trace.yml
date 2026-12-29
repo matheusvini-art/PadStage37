@@ -70,13 +70,12 @@ jobs:
           FM1_USB_TRACE: '1'
           FM1_SKIP_FROM: '1060'
           FM1_NO_PLAY: '1'
-          FM1_TPROF: '$RUNNER_TEMP/v016-targeted.trace,1020,1060'
           FM1_USB_SEND: '1000:F0003245000000407FF7'
           PADSTAGE_TRACE_PCS: '020077AA,020078E4,02007D18,02008D0C,02008DE8,0200995A,0201190E,02036CD2,0203721E,020396BC,02039866,02039882,0203989A,020398EC,02039996,02071680,02004FEE,0201B452,0201EB4A,020244F4,0202E004,02004E20,02004FD6,0201B41C,0201B552,0201E1A0,020244E6,0202DDB6,0202DE62,020913CA'
           PADSTAGE_TRACE_LIMIT: '2'
         run: |
           set -euo pipefail
-          mkdir -p artifacts
+          mkdir -p artifacts "$RUNNER_TEMP/v016-targeted"
           for cable in baseline 0 1 2; do
             echo "===== V016 emulator trace: $cable ====="
             if [ "$cable" = baseline ]; then
@@ -86,7 +85,7 @@ jobs:
                   FM1_TPROF="$RUNNER_TEMP/v016-targeted/baseline.prof,1020,1060" \
                   ./target/release/fm1-live \
                     --fwsc ../upstream-open/sdk/firmware/SMK37-Pro-V16.fwsc \
-                    --usb --shot 1300 --lcd-only --no-play
+                    --usb --shot 1300 --lcd-only
               ) > "artifacts/baseline.log" 2>&1
             else
               (
@@ -95,7 +94,7 @@ jobs:
                   FM1_TPROF="$RUNNER_TEMP/v016-targeted/cable-$cable.prof,1020,1060" \
                   ./target/release/fm1-live \
                     --fwsc ../upstream-open/sdk/firmware/SMK37-Pro-V16.fwsc \
-                    --usb --shot 1300 --lcd-only --no-play
+                    --usb --shot 1300 --lcd-only
               ) > "artifacts/cable-$cable.log" 2>&1
             fi
           done
@@ -108,7 +107,7 @@ jobs:
           for name in ("baseline","cable-0","cable-1","cable-2"):
               path = Path(f"artifacts/{name}.log")
               log = path.read_text(errors="replace")
-              traces = re.findall(r"PADSTAGE_PC_TRACE[^\\r\\n]*", log)
+              traces = re.findall(r"PADSTAGE_PC_TRACE[^\r\n]*", log)
               usb_out = re.findall(r"usb out:\\s+(.+)", log)
               usb_in = re.findall(r"usb in:\\s+(.+)", log)
               result["sessions"][name] = {
@@ -119,10 +118,9 @@ jobs:
                   "identity_response_observed": any("00 32 45" in x for x in usb_in),
               }
           Path("artifacts/targeted-usb-trace-summary.json").write_text(
-              json.dumps(result,indent=2)+"\\n")
+              json.dumps(result,indent=2) + "\\n")
           print(json.dumps(result,indent=2))
           PY
-          mkdir -p "$RUNNER_TEMP/v016-targeted"
           for f in baseline cable-0 cable-1 cable-2; do
             if [ -f "$RUNNER_TEMP/v016-targeted/$f.prof" ]; then
               cp "$RUNNER_TEMP/v016-targeted/$f.prof" "artifacts/$f.prof"

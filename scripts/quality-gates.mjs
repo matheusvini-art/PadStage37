@@ -109,7 +109,7 @@ for (const selector of [
 ]) {
   assert.ok(responsive.includes(selector), `Composição focada de Pads ausente: ${selector}`);
 }
-assert.ok(responsive.includes('.drum-pad-card h2 button:first-of-type'), 'Ações do banco de pads sem regra de quebra responsiva.');
+assert.ok(responsive.includes('.pad-management-toolbar button'), 'Ações do banco de pads sem regra de quebra responsiva.');
 
 assert.ok(css.includes('--ps-accent: #f2b451'), 'Identidade grafite/âmbar do produto foi alterada.');
 assert.ok(css.includes('knob-bank:before'), 'Hierarquia dos controles K1–K8 ausente.');
@@ -173,3 +173,11 @@ for (const marker of [
   assert.ok(responsive.includes(marker), `Sistema visual ou espaçamento ausente: ${marker}`);
 }
 assert.ok(ui.includes("setMix = (key, value) => { setMixBaseForReadout(key, value); updateMixerReadouts(); }"), 'Leituras de volume do mixer sem atualização visual.');
+
+
+/* V20: field clarity and preservation of original control handlers. */
+assert.ok(ui.includes('normalizeFieldLabel'), 'Campos precisam de rótulos visíveis e separados dos controles.');
+assert.ok(ui.includes('connection-midi') && ui.includes('connection-audio'), 'Entradas MIDI e saídas de áudio precisam de áreas próprias.');
+assert.ok(!ui.includes("$('lock').onclick ="), 'O redesign não deve sobrescrever a ação original de bloqueio.');
+assert.ok(responsive.includes('min-width: 360px') && responsive.includes('min-width: 600px') && responsive.includes('min-width: 840px'), 'Os perfis de largura precisam cobrir telefone, tablet e desktop.');
+assert.ok(responsive.includes('max-aspect-ratio') && responsive.includes('orientation: landscape'), 'Os perfis por proporção e orientação estão incompletos.');

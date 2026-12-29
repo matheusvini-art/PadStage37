@@ -52,6 +52,7 @@ assert.ok(activity.includes('SCREEN_ORIENTATION_SENSOR_LANDSCAPE'), 'Bloqueio ho
 assert.ok(ui.includes('orientation-settings-card'), 'Preferência de orientação não aparece em Ajustes.');
 assert.ok(ui.includes('padstage-ui-preferences'), 'Preferência de orientação não é persistida localmente.');
 assert.ok(ui.includes('play-tools-group'), 'Atalhos de performance não estão agrupados por função.');
+const css = readFileSync('ui.css', 'utf8');
 const responsive = readFileSync('styles/responsive.css', 'utf8');
 assert.ok(responsive.includes('nav button svg'), 'Geometria reservada dos ícones de navegação ausente.');
 assert.ok(responsive.includes('max-height: 600px'), 'Perfil de navegação para paisagem curta ausente.');

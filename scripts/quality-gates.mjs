@@ -129,3 +129,18 @@ for (const asset of ['ui.css','styles/responsive.css','manifest.json','icon.svg'
 
 console.log('Quality gates estáticos aprovados: pacote, ordem dos scripts, áudio, MIDI, interface e configuração Android.');
 console.log('Atenção: estes testes não substituem testes de execução, latência ou homologação com SMK37 físico.');
+
+/* v18 visual-design regression gates. These assert styling assets only. */
+assert.ok(css.includes('--ps-motion-surface'), 'Tokens de microinteração visual ausentes.');
+assert.ok(css.includes('@keyframes ps-pad-strike'), 'Feedback visual de acionamento dos pads ausente.');
+assert.ok(css.includes('@media (prefers-contrast: more)'), 'Ajuste visual para alto contraste ausente.');
+assert.ok(css.includes('.brand-name::before') && css.includes('background: url("icon.svg")'), 'Identidade visual do cabeçalho ausente.');
+assert.ok(responsive.includes('@media (min-width: 1180px) and (pointer: fine)'), 'Perfil visual Estúdio ausente.');
+assert.ok(responsive.includes('@media (max-width: 599px)'), 'Perfil visual Compacto ausente.');
+assert.ok(responsive.includes('body.stage #performance-console .drum-pad-card'), 'Perfil visual Palco ausente.');
+const brandIcon = readFileSync('icon.svg', 'utf8');
+const androidIcon = readFileSync('app/src/main/res/drawable/icon.xml', 'utf8');
+const appManifest = JSON.parse(readFileSync('manifest.json', 'utf8'));
+assert.ok(brandIcon.includes('aria-label="PadStage 37"') && brandIcon.includes('#ffd58a'), 'Ícone vetorial PWA fora da identidade PadStage.');
+assert.ok(androidIcon.includes('#FFD58A') && androidIcon.includes('#090D12'), 'Ícone Android fora da identidade PadStage.');
+assert.equal(appManifest.theme_color, '#090d12', 'Cor de marca do manifesto incompatível com o tema.');

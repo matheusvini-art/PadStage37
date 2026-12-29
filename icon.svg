@@ -1,7 +1,20 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="PadStage 37">
-  <rect width="100" height="100" rx="24" fill="#0a0d12"/>
-  <rect x="16" y="17" width="27" height="27" rx="8" fill="#f2b451"/>
-  <rect x="57" y="17" width="27" height="27" rx="8" fill="#273443" stroke="#617184" stroke-width="2"/>
-  <rect x="16" y="56" width="27" height="27" rx="8" fill="#273443" stroke="#617184" stroke-width="2"/>
-  <path d="M56 70h7l5-13 7 27 6-14h5" fill="none" stroke="#ffd58a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <defs>
+    <linearGradient id="shell" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1a2735"/>
+      <stop offset="1" stop-color="#0c121a"/>
+    </linearGradient>
+    <linearGradient id="amber" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffe0a0"/>
+      <stop offset="1" stop-color="#e5a13e"/>
+    </linearGradient>
+  </defs>
+  <rect width="100" height="100" rx="25" fill="#090d12"/>
+  <rect x="7.5" y="7.5" width="85" height="85" rx="22" fill="url(#shell)" stroke="#344456" stroke-width="1.5"/>
+  <rect x="17" y="17" width="28" height="28" rx="8" fill="url(#amber)"/>
+  <rect x="55" y="17" width="28" height="28" rx="8" fill="#263747" stroke="#718297" stroke-opacity=".65" stroke-width="1.5"/>
+  <rect x="17" y="55" width="28" height="28" rx="8" fill="#263747" stroke="#718297" stroke-opacity=".65" stroke-width="1.5"/>
+  <rect x="55" y="55" width="28" height="28" rx="8" fill="#172330" stroke="#718297" stroke-opacity=".65" stroke-width="1.5"/>
+  <path d="M59 70h5l4-8 5 16 4-9h5" fill="none" stroke="#ffd58a" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="31" cy="31" r="4" fill="#fff0ce" fill-opacity=".8"/>
 </svg>

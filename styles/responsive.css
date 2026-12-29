@@ -1407,3 +1407,84 @@ body[data-page="Pads"] #main-content > .midi-input-settings {
     padding-inline: 16px 18px;
   }
 }
+
+/* v18 — perfis visuais automáticos por dispositivo, sem controles ou lógica novos. */
+
+/* Perfil Estúdio: mais respiro e módulos bem definidos em telas amplas. */
+@media (min-width: 1180px) and (pointer: fine) {
+  main {
+    padding-inline: clamp(28px, 3vw, 52px);
+  }
+  .page-context {
+    margin-bottom: 19px;
+    padding-bottom: 18px;
+  }
+  body[data-page="Tocar"] #performance-console {
+    gap: 19px;
+    padding: 20px;
+  }
+  body[data-page="Tocar"] #performance-console .performance-deck {
+    grid-template-columns: minmax(270px, .58fr) minmax(0, 1.42fr);
+    gap: 16px;
+  }
+  body[data-page="Tocar"] #performance-console .fader-bank {
+    padding: 16px 12px;
+  }
+  body[data-page="Tocar"] #performance-console .drum-pad-card {
+    padding: 17px;
+  }
+  body[data-page="Tocar"] #drums .pad {
+    min-height: 94px;
+  }
+}
+
+/* Perfil Compacto: densidade controlada sem comprimir os alvos de toque. */
+@media (max-width: 599px) {
+  .page-context {
+    gap: 8px;
+    padding-bottom: 11px;
+  }
+  .page-context h2 {
+    letter-spacing: -.04em;
+  }
+  main > section,
+  #performance-console,
+  .repertoire-card,
+  .sound-settings-card {
+    border-radius: 15px;
+  }
+  body[data-page="Tocar"] #performance-console {
+    gap: 12px;
+  }
+  body[data-page="Tocar"] #performance-console .knob-bank {
+    gap: 7px;
+  }
+  body[data-page="Tocar"] #performance-console .drum-pad-card {
+    padding: 11px;
+  }
+  nav {
+    box-shadow: 0 12px 34px rgba(0, 0, 0, .52), inset 0 1px rgba(255,255,255,.06);
+  }
+}
+
+/* Perfil Palco: pads com área ampliada, sem retirar qualquer controle. */
+body.stage #performance-console .drum-pad-card {
+  border-color: rgba(255, 207, 132, .32);
+}
+@media (min-width: 840px) {
+  body.stage #performance-console .drum-pad-card {
+    padding: 18px;
+  }
+  body.stage #drums .pad {
+    min-height: 102px;
+  }
+}
+@media (max-width: 599px) {
+  body.stage #drums .pad {
+    min-height: 88px;
+    aspect-ratio: 1.12;
+  }
+  body.stage nav button {
+    min-height: 50px;
+  }
+}

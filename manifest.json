@@ -1,10 +1,10 @@
 {
-  "name": "PadStage 37 — Performance Control",
+  "name": "PadStage 37 — Performance Workspace",
   "short_name": "PadStage 37",
   "start_url": ".",
   "display": "standalone",
-  "background_color": "#0a0d12",
-  "theme_color": "#0a0d12",
+  "background_color": "#090d12",
+  "theme_color": "#090d12",
   "icons": [
     {
       "src": "icon.svg",

@@ -78,3 +78,15 @@ Esta etapa é exclusivamente de apresentação: os arquivos de aplicação, os h
 5. **Estados de tela:** estilos para avisos, áreas vazias e carregamento, além de mensagens visuais neutras nos contêineres de pads/mixer/repertório quando estiverem vazios.
 
 A adaptação dos diálogos acompanha celular compacto, orientação paisagem e telas maiores. Não foram adicionados passos obrigatórios, novas confirmações, temporizadores, eventos, campos ou comportamentos. A homologação visual final ainda exige abrir o APK em aparelhos reais.
+
+## Refinamento da identidade visual — v18
+
+Esta etapa entrega cinco melhorias estritamente visuais. Não foram criados novos botões, seletores, preferências, eventos ou comportamentos.
+
+1. **Perfis visuais automáticos:** layouts Estúdio (telas largas), Compacto (celulares) e Palco (modo palco já existente), com densidade e áreas de destaque adaptadas por CSS.
+2. **Painéis modulares:** cartões, controles K, faders, pads, teclado virtual e ferramentas seguem uma linguagem comum de superfícies, bordas e hierarquia visual. A organização existente foi preservada; não há arrastar, ocultar ou reordenar painéis nesta etapa.
+3. **Tema e contraste:** tokens de cor centralizados e variação de alto contraste quando solicitada pelo sistema operacional. Grafite e âmbar continuam sendo a identidade padrão.
+4. **Microinterações:** respostas visuais leves para pads, controles selecionados, navegação e foco; respeitam a preferência por movimento reduzido.
+5. **Identidade de marca:** novo desenho coordenado do ícone PWA/Android, monograma no cabeçalho, tela de abertura e cores do manifesto.
+
+As variações Estúdio/Compacto são automáticas por dimensão e capacidade de entrada. O perfil Palco usa somente a classe visual já definida pela função de palco. Nenhuma função musical ou lógica de áudio/MIDI foi modificada.

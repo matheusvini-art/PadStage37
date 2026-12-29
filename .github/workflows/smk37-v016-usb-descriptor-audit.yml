@@ -46,11 +46,11 @@ jobs:
           from pathlib import Path
           p = Path("fm1-emu/crates/fm1-soc/src/usb.rs")
           src = p.read_text()
-          needle = "            Step::SetConfig => {\\n"
+          needle = "            Step::SetConfig => {\n"
           injected = (
               needle
-              + '                eprintln!("PADSTAGE_V016_DEVICE_DESC={:?}", self.dev_desc);\\n'
-              + '                eprintln!("PADSTAGE_V016_CONFIGURATION={:?}", self.conf);\\n'
+              + '                eprintln!("PADSTAGE_V016_DEVICE_DESC={:?}", self.dev_desc);\n'
+              + '                eprintln!("PADSTAGE_V016_CONFIGURATION={:?}", self.conf);\n'
           )
           if src.count(needle) != 1:
               raise SystemExit("Refusing patch: expected exactly one SetConfig branch")

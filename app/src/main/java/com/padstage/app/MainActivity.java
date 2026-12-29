@@ -430,6 +430,7 @@ public class MainActivity extends Activity implements PadAudioEngine.Listener {
             js("window.__padStageRamSession&&__padStageRamSession(false,'MIDI IN indisponível')");
             return;
         }
+        if (ramLoader != null) ramLoader.onRamReady();
         Integer currentNonce = ramNonces.get(deviceId);
         if (ramSessions.contains(deviceId) && currentNonce != null && currentNonce == nonce) return;
         ramNonces.put(deviceId, nonce);

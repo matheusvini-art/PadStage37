@@ -882,6 +882,10 @@ void AudioEngine::render(float* out,int frames) noexcept {
     const int revSize2=clampi(static_cast<int>(kSampleRate*(.07f+.04f*impl_->mix.reverbSize)),1,12288);
     for(int frame=0;frame<frames;frame++){
         float drumL=0,drumR=0,keyL=left[frame],keyR=right[frame];
+        // The sampler's native send defaults are conservative; synth voices can
+        // override reverb/chorus sends per MIDI channel and performance layer.
+        float reverbSendL=left[frame]*.20f,reverbSendR=right[frame]*.20f;
+        float chorusSendL=left[frame]*.25f,chorusSendR=right[frame]*.25f;
         for(auto& v:impl_->voices){
             if(!v.active)continue;
             ChannelState* cs=nullptr;
@@ -891,11 +895,25 @@ void AudioEngine::render(float* out,int frames) noexcept {
             float chGain=cs?cs->volume*cs->expression*cs->pressure:1.0f;
             float pan=clampf(v.pan+(cs?cs->pan:0),-1,1);
             float lg=std::sqrt((1-pan)*.5f),rg=std::sqrt((1+pan)*.5f);
-            if(v.pad){drumL+=s*lg*chGain;drumR+=s*rg*chGain;}
+            float channelReverb=cs?cs->reverbSend:1.0f;
+            float channelChorus=cs?cs->chorusSend:1.0f;
+            if(v.pad){
+                drumL+=s*lg*chGain;drumR+=s*rg*chGain;
+                reverbSendL+=s*lg*chGain*channelReverb*.20f;
+                reverbSendR+=s*rg*chGain*channelReverb*.20f;
+                chorusSendL+=s*lg*chGain*channelChorus*.20f;
+                chorusSendR+=s*rg*chGain*channelChorus*.20f;
+            }
             else {
                 float layerGain = v.layer >= 0 && v.layer < 4 ? impl_->mix.faders[v.layer] : 1.0f;
-                keyL += s*lg*chGain*v.layerGain*layerGain;
-                keyR += s*rg*chGain*v.layerGain*layerGain;
+                float layerReverb = v.layer >= 0 && v.layer < 4 ? impl_->mix.layerReverb[v.layer] : .20f;
+                float voiceGain=s*chGain*v.layerGain;
+                keyL += voiceGain*lg*layerGain;
+                keyR += voiceGain*rg*layerGain;
+                reverbSendL += voiceGain*lg*channelReverb*layerReverb;
+                reverbSendR += voiceGain*rg*channelReverb*layerReverb;
+                chorusSendL += voiceGain*lg*channelChorus;
+                chorusSendR += voiceGain*rg*channelChorus;
             }
         }
         float dVol=impl_->mix.drums*(impl_->mix.muteDrums||impl_->mix.soloBus==2?0.0f:1.0f);
@@ -914,8 +932,8 @@ void AudioEngine::render(float* out,int frames) noexcept {
             int readL = (impl_->chorusIndex - delayL + 4096) % 4096;
             int readR = (impl_->chorusIndex - delayR + 4096) % 4096;
             float cL = impl_->chorusL[readL], cR = impl_->chorusR[readR];
-            impl_->chorusL[impl_->chorusIndex] = bandL;
-            impl_->chorusR[impl_->chorusIndex] = bandR;
+            impl_->chorusL[impl_->chorusIndex] = chorusSendL;
+            impl_->chorusR[impl_->chorusIndex] = chorusSendR;
             float wet = impl_->mix.chorusMix * .5f;
             bandL = bandL * (1.0f - wet) + cL * wet;
             bandR = bandR * (1.0f - wet) + cR * wet;
@@ -931,10 +949,10 @@ void AudioEngine::render(float* out,int frames) noexcept {
         int r1=impl_->reverbIndex1-revSize1;if(r1<0)r1+=8191;
         int r2=impl_->reverbIndex2-revSize2;if(r2<0)r2+=12289;
         float rvL=impl_->reverbL1[r1],rvR=impl_->reverbR1[r1],rv2L=impl_->reverbL2[r2],rv2R=impl_->reverbR2[r2];
-        impl_->reverbL1[impl_->reverbIndex1]=bandL+rvL*.68f+rv2R*.12f;
-        impl_->reverbR1[impl_->reverbIndex1]=bandR+rvR*.68f+rv2L*.12f;
-        impl_->reverbL2[impl_->reverbIndex2]=bandL+rv2L*.62f+rvL*.10f;
-        impl_->reverbR2[impl_->reverbIndex2]=bandR+rv2R*.62f+rvR*.10f;
+        impl_->reverbL1[impl_->reverbIndex1]=reverbSendL+rvL*.68f+rv2R*.12f;
+        impl_->reverbR1[impl_->reverbIndex1]=reverbSendR+rvR*.68f+rv2L*.12f;
+        impl_->reverbL2[impl_->reverbIndex2]=reverbSendL+rv2L*.62f+rvL*.10f;
+        impl_->reverbR2[impl_->reverbIndex2]=reverbSendR+rv2R*.62f+rvR*.10f;
         float wetL=bandL+dL*impl_->mix.delayMix+rvL*impl_->mix.reverbMix*.55f+rv2L*impl_->mix.ambienceMix*.22f;
         float wetR=bandR+dR*impl_->mix.delayMix+rvR*impl_->mix.reverbMix*.55f+rv2R*impl_->mix.ambienceMix*.22f;
         impl_->delayIndex=(impl_->delayIndex+1)%(kSampleRate*2);

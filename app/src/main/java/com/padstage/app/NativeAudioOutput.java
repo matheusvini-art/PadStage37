@@ -49,9 +49,9 @@ final class NativeAudioOutput {
     }
     static void releaseDevice(int device) { if (LOADED) nativeReleaseDevice(device); }
 
-    static boolean voice(int id, int note, float velocity, int timbre,
+    static boolean voice(int id, int note, float velocity, int timbre, int layer,
                          float brightness, float attack, float gain, float pan) {
-        return LOADED && safe(() -> nativeVoice(id, note, velocity, timbre, brightness, attack, gain, pan));
+        return LOADED && safe(() -> nativeVoice(id, note, velocity, timbre, layer, brightness, attack, gain, pan));
     }
     static void voiceOff(int id, float release) { if (LOADED) nativeVoiceOff(id, release); }
     static void pad(int sound, float pitch, float velocity, float volume, float pan,
@@ -132,7 +132,7 @@ final class NativeAudioOutput {
     private static native boolean nativeMidiPressure(int device, int channel, float value);
     private static native boolean nativeMidiPolyPressure(int device, int channel, int note, float value);
     private static native void nativeReleaseDevice(int device);
-    private static native boolean nativeVoice(int id, int note, float velocity, int timbre, float brightness, float attack, float gain, float pan);
+    private static native boolean nativeVoice(int id, int note, float velocity, int timbre, int layer, float brightness, float attack, float gain, float pan);
     private static native void nativeVoiceOff(int id, float release);
     private static native void nativePad(int sound, float pitch, float velocity, float volume, float pan, float low, float high, int delayMs);
     private static native void nativeTone(float fromHz, float toHz, float duration, float amplitude, int wave, int delayMs);

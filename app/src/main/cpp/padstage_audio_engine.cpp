@@ -158,7 +158,8 @@ struct ChannelState {
 };
 
 struct Voice {
-    bool active = false, keyDown = true, pad = false, sampleLoop = false;
+    bool active = false, keyDown = true, pad = false, sampleLoop = false, samplerProxy = false;
+    int layer = -1;
     VoiceType type = VoiceType::Instrument;
     int id = 0, timbre = 0, sound = -1, note = -1, device = -1, channel = 0, delayFrames = 0;
     int noiseFilter = 0, loopStart = -1, loopEnd = -1, sampleRate = AudioEngine::kSampleRate;
@@ -320,7 +321,7 @@ struct AudioEngine::Impl {
             Voice v{};
             v.active = true; v.type = zone ? VoiceType::Sample : VoiceType::Instrument;
             v.id = static_cast<int>((midiProcessed.fetch_add(1, std::memory_order_relaxed) & 0x3fffffff) + 1);
-            v.device = e.device; v.channel = e.channel; v.note = note; v.timbre = timbre;
+            v.device = e.device; v.channel = e.channel; v.note = note; v.timbre = timbre; v.layer = layer;
             v.frequency = 440.0f * std::pow(2.0f, (transposed - 69) / 12.0f);
             v.amplitude = shapedVelocity * .24f; v.brightness = brightness;
             v.attack = attack; v.pan = cs.pan; v.layerGain = splitBass ? std::max(performance.volumes[0], .75f) : performance.volumes[layer];
@@ -552,17 +553,24 @@ struct AudioEngine::Impl {
                 break;
             case EventType::VoiceOn: {
                 Voice v{}; v.active = true; v.type = VoiceType::Instrument;
-                v.id=e.a; v.note=e.b; v.timbre=e.c; v.frequency=e.f0; v.amplitude=e.f1;
+                v.id=e.a; v.note=e.b; v.timbre=e.c; v.layer=e.d; v.frequency=e.f0; v.amplitude=e.f1;
                 v.attack=e.f2; v.brightness=e.f3; v.pan=e.f4; v.layerGain=e.f5;
-                if (activeSampler && activeSampler->kind == SamplerKind::Sfz && v.timbre == 0)
-                    sfizz_send_note_on(activeSampler->sfz,0,clampi(v.note,0,127),clampi(static_cast<int>(v.amplitude*127/.24f),1,127));
-                else if (activeSampler && activeSampler->kind == SamplerKind::Sf2 && v.timbre == 0)
-                    fluid_synth_noteon(activeSampler->fluid,0,clampi(v.note,0,127),clampi(static_cast<int>(v.amplitude*127/.24f),1,127));
-                else addVoice(v);
+                if (activeSampler && v.timbre == 0) {
+                    int velocity = clampi(static_cast<int>(v.amplitude * 127.0f / .24f), 1, 127);
+                    if (activeSampler->kind == SamplerKind::Sfz) sfizz_send_note_on(activeSampler->sfz, 0, clampi(v.note,0,127), velocity);
+                    else if (activeSampler->kind == SamplerKind::Sf2) fluid_synth_noteon(activeSampler->fluid, 0, clampi(v.note,0,127), velocity);
+                    v.samplerProxy = true; v.amplitude = 0.0f; addVoice(v);
+                } else addVoice(v);
                 break;
             }
             case EventType::VoiceOff:
-                for (auto& v : voices) if (v.active && v.id == e.a) releaseVoice(v,e.f0);
+                for (auto& v : voices) if (v.active && v.id == e.a) {
+                    if (v.samplerProxy && activeSampler) {
+                        if (activeSampler->kind == SamplerKind::Sfz) sfizz_send_note_off(activeSampler->sfz, 0, clampi(v.note,0,127), 0);
+                        else if (activeSampler->kind == SamplerKind::Sf2) fluid_synth_noteoff(activeSampler->fluid, 0, clampi(v.note,0,127));
+                        v.active = false;
+                    } else releaseVoice(v,e.f0);
+                }
                 break;
             case EventType::Pad: {
                 Voice v{}; v.active=true; v.type=VoiceType::Pad; v.pad=true;
@@ -688,8 +696,8 @@ bool AudioEngine::enqueueMidiPolyPressure(int device,int channel,int note,float 
 }
 bool AudioEngine::enqueueDeviceRelease(int device) { Event e{}; e.type=EventType::DeviceRelease; e.device=device; return impl_->push(e); }
 
-bool AudioEngine::enqueueVoice(int voiceId,int note,float velocity,int timbre,float brightness,float attack,float gain,float pan) {
-    Event e{}; e.type=EventType::VoiceOn; e.a=voiceId; e.b=note; e.c=timbre;
+bool AudioEngine::enqueueVoice(int voiceId,int note,float velocity,int timbre,int layer,float brightness,float attack,float gain,float pan) {
+    Event e{}; e.type=EventType::VoiceOn; e.a=voiceId; e.b=note; e.c=timbre; e.d=layer;
     e.f0=440.0f*std::pow(2.0f,(note-69)/12.0f); e.f1=clampf(velocity,0,1)*.24f*clampf(gain,0,1.5f);
     e.f2=clampf(attack,.001f,2); e.f3=clampf(brightness,0,1); e.f4=clampf(pan,-1,1); e.f5=clampf(gain,0,1.5f);
     return impl_->push(e);
@@ -850,7 +858,11 @@ void AudioEngine::render(float* out,int frames) noexcept {
             float pan=clampf(v.pan+(cs?cs->pan:0),-1,1);
             float lg=std::sqrt((1-pan)*.5f),rg=std::sqrt((1+pan)*.5f);
             if(v.pad){drumL+=s*lg*chGain;drumR+=s*rg*chGain;}
-            else {keyL+=s*lg*chGain*v.layerGain;keyR+=s*rg*chGain*v.layerGain;}
+            else {
+                float layerGain = v.layer >= 0 && v.layer < 4 ? impl_->mix.faders[v.layer] : 1.0f;
+                keyL += s*lg*chGain*v.layerGain*layerGain;
+                keyR += s*rg*chGain*v.layerGain*layerGain;
+            }
         }
         float dVol=impl_->mix.drums*(impl_->mix.muteDrums||impl_->mix.soloBus==2?0.0f:1.0f);
         float kVol=impl_->mix.keys*(impl_->mix.muteKeys||impl_->mix.soloBus==1?0.0f:1.0f);
@@ -862,6 +874,21 @@ void AudioEngine::render(float* out,int frames) noexcept {
         impl_->midStateL+=.19f*(inL-impl_->midStateL);impl_->midStateR+=.19f*(inR-impl_->midStateR);
         float bandL=impl_->lowStateL*lowG+(impl_->midStateL-impl_->lowStateL)*midG+(inL-impl_->midStateL)*highG;
         float bandR=impl_->lowStateR*lowG+(impl_->midStateR-impl_->lowStateR)*midG+(inR-impl_->midStateR)*highG;
+        if (impl_->mix.chorusMix > .001f) {
+            int delayL = 900 + static_cast<int>(std::sin(impl_->chorusPhase) * 220.0f);
+            int delayR = 900 + static_cast<int>(std::sin(impl_->chorusPhase + 1.5707963f) * 220.0f);
+            int readL = (impl_->chorusIndex - delayL + 4096) % 4096;
+            int readR = (impl_->chorusIndex - delayR + 4096) % 4096;
+            float cL = impl_->chorusL[readL], cR = impl_->chorusR[readR];
+            impl_->chorusL[impl_->chorusIndex] = bandL;
+            impl_->chorusR[impl_->chorusIndex] = bandR;
+            float wet = impl_->mix.chorusMix * .5f;
+            bandL = bandL * (1.0f - wet) + cL * wet;
+            bandR = bandR * (1.0f - wet) + cR * wet;
+            impl_->chorusPhase += static_cast<float>(2.0 * M_PI * .23 / kSampleRate);
+            if (impl_->chorusPhase >= static_cast<float>(2.0 * M_PI)) impl_->chorusPhase -= static_cast<float>(2.0 * M_PI);
+            impl_->chorusIndex = (impl_->chorusIndex + 1) % 4096;
+        }
         int read=(impl_->delayIndex-delaySamples);
         if(read<0)read+=kSampleRate*2;
         float dL=impl_->delayL[read],dR=impl_->delayR[read];

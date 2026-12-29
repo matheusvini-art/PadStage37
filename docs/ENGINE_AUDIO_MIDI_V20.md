@@ -8,8 +8,8 @@ O núcleo possui fila de eventos pré-alocada, pool fixo de 96 vozes, DSP com bu
 
 ## Samplers e formatos
 
-- SFZ usa sfizz, fixado no commit 4e70dc0bef53b41f2853ed46e26f5911114c92d0. O SFZ referencia WAVs estéreo e configura velocity layers, round robins, release triggers, loops e envelopes. A leitura dos samples referenciados é feita sob demanda pelo sampler.
-- SF2/SF3 usa FluidSynth, fixado no commit 60f610be7eac80b1c44b2b95d13ccacdddf2ed7f. SoundFonts são carregados pela API do FluidSynth e podem ocupar memória proporcional ao banco; este caminho não é streaming de disco igual ao SFZ.
+- SFZ usa sfizz, fixado no commit 4e70dc0bef53b41f2853ed46e26f5911114c92d0. O SFZ referencia WAVs estéreo e configura velocity layers, round robins, release triggers, loops e envelopes. sfizz usa uma área de preload pequena e lê o restante sob demanda. FluidSynth carrega SoundFont SF2 em memória, com limite de arquivo de 512 MB para evitar importações descontroladas.
+- SF2 usa FluidSynth, fixado no commit 60f610be7eac80b1c44b2b95d13ccacdddf2ed7f. SoundFonts são carregados pela API do FluidSynth e podem ocupar memória proporcional ao banco; este caminho não é streaming de disco igual ao SFZ.
 - sfizz tem licença BSD-2-Clause. FluidSynth tem licença LGPL-2.1 e é construído como biblioteca dinâmica; a distribuição precisa entregar avisos, fontes/materiais exigidos e permitir substituição da biblioteca conforme a licença.
 - A documentação e o inventário de terceiros estão em THIRD_PARTY_NOTICES_V20.md. A auditoria de dependências transitivas permanece obrigatória antes de distribuição comercial.
 
@@ -17,7 +17,7 @@ O núcleo possui fila de eventos pré-alocada, pool fixo de 96 vozes, DSP com bu
 
 O Salamander Grand Piano V3 é um candidato para um pacote opcional: a página do fornecedor descreve samples estéreo, 16 camadas de velocity e licença CC-BY-3.0. O pacote completo divulgado passa de 390 MB. Ele não foi incorporado ao APK nem ao repositório nesta etapa.
 
-O bridge Android disponibiliza métodos para carregar SFZ e SF2/SF3 apenas de arquivos sob o diretório privado files/PadStageInstruments. Ainda falta o gestor/importador de pacotes de instrumentos, adicionar o pacote Salamander completo, validar as atribuições e fazer QA auditivo. Portanto, não anunciar um piano Salamander como já incluído.
+O bridge Android disponibiliza métodos para carregar SFZ e SF2 apenas de arquivos sob o diretório privado files/PadStageInstruments. Ainda falta o gestor/importador de pacotes de instrumentos, adicionar o pacote Salamander completo, validar as atribuições e fazer QA auditivo. Portanto, não anunciar um piano Salamander como já incluído.
 
 ## Saída dupla celular + SMK-37
 
@@ -44,7 +44,7 @@ Repita pelo menos algumas centenas de ataques, em intensidades e acordes distint
 ## Limitações que ainda impedem declarar nota 10
 
 1. Banco acústico profissional Salamander e gestor de pacotes não estão incluídos.
-2. SF2/SF3 é carregado para memória pelo FluidSynth; SFZ é o caminho preparado para streaming sob demanda.
+2. SF2 é carregado para memória pelo FluidSynth; SFZ é o caminho preparado para streaming sob demanda.
 3. Os eventos SFZ C API disponíveis aqui não incluem um argumento de canal MIDI explícito; o uso atual do sampler SFZ é essencialmente uma instância de performance. Testar e evoluir para instâncias/canais independentes antes de declarar suporte multicanal SFZ irrestrito.
 4. A saída dupla ainda precisa de medição acústica e calibração fixa entre sinks.
 5. Não há resultado físico de latência do Samsung M34 + SMK-37 nesta entrega.

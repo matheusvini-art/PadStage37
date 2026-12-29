@@ -64,7 +64,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/v016-usb-audit"
+          mkdir -p artifacts
           cd fm1-emu
           FM1_USB_TRACE=1 ./target/release/fm1-live \
             --fwsc ../upstream-open/sdk/firmware/SMK37-Pro-V16.fwsc \
@@ -73,11 +73,11 @@ jobs:
           cd ..
           python3 tools/v016/analyze_stock_v016_usb_descriptors.py \
             "$RUNNER_TEMP/v016-usb-audit/emulator.log" \
-            --output "$RUNNER_TEMP/v016-usb-audit/usb-descriptors.json"
+            --output artifacts/v016-usb-descriptors.json
           cat "$RUNNER_TEMP/v016-usb-audit/usb-descriptors.json"
       - name: Upload descriptor report
         uses: actions/upload-artifact@v4
         with:
           name: smk37-v016-usb-descriptor-audit
-          path: "$RUNNER_TEMP/v016-usb-audit/usb-descriptors.json"
+          path: artifacts/v016-usb-descriptors.json
           if-no-files-found: error

@@ -135,10 +135,12 @@ final class PadStageRamController {
 
             PadStageRamLoader.upload(usbManager, device, image, (written, total) -> {
                 int percent = total <= 0 ? 0 : (int) ((written * 100L) / total);
+                /* The loader reports the final block immediately before JUMP_TO_MEMORY.
+                 * Arm the latch here so the first READY frame cannot race past us. */
+                if (total > 0 && written >= total) awaitingReady = true;
                 publish("Enviando para SRAM: " + written + " / " + total + " bytes", percent, false, false);
             });
 
-            awaitingReady = true;
             publish("Salto solicitado. Aguardando confirmação RAM_READY do teclado…",
                     100, false, false);
             CountDownLatch latch = readyLatch;

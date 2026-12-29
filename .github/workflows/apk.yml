@@ -178,7 +178,8 @@ jobs:
           # packaged HTTPS asset origin; file/content URLs and mixed content are disabled.
           activity_source = activity.read_text()
           import_anchor = "import androidx.webkit.WebViewAssetLoader;"
-          import_replacement = """import android.widget.FrameLayout;
+          import_replacement = """import android.content.pm.ActivityInfo;
+          import android.widget.FrameLayout;
           import androidx.core.graphics.Insets;
           import androidx.core.view.ViewCompat;
           import androidx.core.view.WindowCompat;
@@ -504,6 +505,22 @@ jobs:
               activity_source = activity_source.replace(poly_bridge_anchor, poly_bridge, 1)
           elif "@JavascriptInterface public void polyAftertouch(int note, float pressure)" not in activity_source:
               raise SystemExit("Não encontrei a ponte de aftertouch polifônico.")
+          orientation_anchor = "        @JavascriptInterface public void polyAftertouch(int note, float pressure) { if (audioEngine != null) audioEngine.polyAftertouch(note, pressure); }"
+          orientation_bridge = orientation_anchor + """\n        @JavascriptInterface public void setOrientation(String mode) {
+                  final int orientation;
+                  if ("portrait".equals(mode)) {
+                      orientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT;
+                  } else if ("landscape".equals(mode)) {
+                      orientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE;
+                  } else {
+                      orientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
+                  }
+                  ui.post(() -> setRequestedOrientation(orientation));
+              }"""
+          if orientation_anchor in activity_source:
+              activity_source = activity_source.replace(orientation_anchor, orientation_bridge, 1)
+          elif "@JavascriptInterface public void setOrientation(String mode)" not in activity_source:
+              raise SystemExit("Não encontrei a ponte MIDI para incluir preferência de orientação.")
           activity.write_text(activity_source)
 
           # Surface metrics only inside the diagnostics panel, not during performance.
@@ -553,7 +570,11 @@ jobs:
           for asset in ("ui.css", "ui.js", "styles/responsive.css", "extra.js", "runtime.js"):
               if asset not in worker:
                   raise SystemExit("Asset essencial ausente do cache offline: " + asset)
-          print("Perfis responsivos, viewport, CSS modular e cache offline verificados.")
+          if "orientation" not in css or "max-height: 600px" not in css:
+              raise SystemExit("Regras de orientação vertical/horizontal incompletas.")
+          if "nav button svg" not in css or "play-tools-group" not in Path("ui.js").read_text():
+              raise SystemExit("Ícones ou grupos de ações da interface sem regras próprias.")
+          print("Perfis responsivos, orientação, viewport, CSS modular e cache offline verificados.")
           PY
 
       - name: Testar decodificação do protocolo MIDI

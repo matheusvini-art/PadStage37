@@ -179,7 +179,7 @@ struct MirrorRing {
     std::atomic<uint64_t> underruns{0}, overruns{0};
     double readPosition = 0.0;
     std::atomic<float> correction{1.0f};
-    uint64_t targetFrames = 768;
+    uint64_t targetFrames = 384;
 };
 } // namespace
 
@@ -885,8 +885,8 @@ void AudioEngine::render(float* out,int frames) noexcept {
             float wet = impl_->mix.chorusMix * .5f;
             bandL = bandL * (1.0f - wet) + cL * wet;
             bandR = bandR * (1.0f - wet) + cR * wet;
-            impl_->chorusPhase += static_cast<float>(2.0 * M_PI * .23 / kSampleRate);
-            if (impl_->chorusPhase >= static_cast<float>(2.0 * M_PI)) impl_->chorusPhase -= static_cast<float>(2.0 * M_PI);
+            impl_->chorusPhase += static_cast<float>(2.0 * kPi * .23 / kSampleRate);
+            if (impl_->chorusPhase >= static_cast<float>(2.0 * kPi)) impl_->chorusPhase -= static_cast<float>(2.0 * M_PI);
             impl_->chorusIndex = (impl_->chorusIndex + 1) % 4096;
         }
         int read=(impl_->delayIndex-delaySamples);
@@ -950,9 +950,6 @@ void AudioEngine::render(float* out,int frames) noexcept {
         }
         impl_->mirror.writeFrame.store(write+frames,std::memory_order_release);
     }
-    uint64_t elapsed=nowNs();
-    impl_->renderLatency[impl_->renderLatencyCursor.fetch_add(1)%512].store(elapsed,std::memory_order_relaxed);
-    impl_->renderLatencyCount.fetch_add(1,std::memory_order_relaxed);
     impl_->renderActive.fetch_sub(1,std::memory_order_acq_rel);
 }
 
@@ -966,7 +963,7 @@ void AudioEngine::renderMirror(float* out,int frames) noexcept {
     float correction=impl_->mirror.correction.load(std::memory_order_relaxed);
     correction=clampf(correction+static_cast<float>(error*0.00000008),.9995f,1.0005f);
     impl_->mirror.correction.store(correction,std::memory_order_relaxed);
-    double position=static_cast<double>(read);
+    double position=std::max(static_cast<double>(read),impl_->mirror.readPosition);
     for(int i=0;i<frames;i++){
         write=impl_->mirror.writeFrame.load(std::memory_order_acquire);
         uint64_t base=static_cast<uint64_t>(position);
@@ -1036,12 +1033,12 @@ std::string AudioEngine::diagnostics(int mainRouteId,int mirrorRouteId,int mainX
         "\"mainBufferFrames\":%d,\"mirrorBufferFrames\":%d,\"activeVoices\":%d,"
         "\"peak\":%.5f,\"rms\":%.5f,\"midiEvents\":%llu,\"midiQueueOverflows\":%llu,"
         "\"renderUnderruns\":%llu,\"mirrorUnderruns\":%llu,\"mirrorOverruns\":%llu,"
-        "\"mirrorQueuedFrames\":%d,\"mirrorDriftPpm\":%.2f}",
+        "\"mirrorQueuedFrames\":%d,\"mirrorDriftPpm\":%.2f,\"midiP50Ms\":%.3f,\"midiP95Ms\":%.3f,\"midiP99Ms\":%.3f,\"renderP95Ms\":%.3f}",
         samplerName(),samplerKind(),mainRouteId,mirrorRouteId,mainXruns,mirrorXruns,mainBufferFrames,mirrorBufferFrames,
         activeVoices(),meterPeak(),meterRms(),static_cast<unsigned long long>(midiEventsProcessed()),
         static_cast<unsigned long long>(midiQueueOverflows()),static_cast<unsigned long long>(renderUnderruns()),
         static_cast<unsigned long long>(mirrorUnderruns()),static_cast<unsigned long long>(mirrorOverruns()),
-        mirrorQueuedFrames(),mirrorDriftPpm());
+        mirrorQueuedFrames(),mirrorDriftPpm(),midiP50Ms(),midiP95Ms(),midiP99Ms(),renderP95Ms());
     return b;
 }
 

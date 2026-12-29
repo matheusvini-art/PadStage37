@@ -384,7 +384,7 @@ setTimeout(() => {
     const connectionPanel = div('connection-panel', inputCard, outputCard, connectionActions);
     headerActionsNode?.remove();
     /* lockButton is already attached to connectionActions above; keep it visible. */
-    main.insertBefore(connectionPanel, pageContext);
+    main.insertBefore(connectionPanel, pageContext.nextSibling);
 
     /* Give pad-bank actions a dedicated toolbar instead of squeezing them into the title. */
     const padHeading = secs[0].querySelector('h2');
